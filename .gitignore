@@ -11,3 +11,4 @@ test-results/
 .env
 .env.*
 /TK Prompt Canvas.exe
+/启动 TK Prompt Canvas.cmd
