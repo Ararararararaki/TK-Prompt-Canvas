@@ -1,0 +1,323 @@
+import { create } from "zustand";
+import type { Asset, CharacterReference } from "../../shared/model";
+import type { GraphPromptOptions } from "../../shared/graph-prompt-options";
+import {
+  characterEvidenceText,
+  createGraphNode,
+  isGraphImage,
+  type GraphRole,
+  type GraphImageSource,
+  type PromptGraphNode,
+  graphConnectionProblem,
+  enabledGraphInputs,
+  graphNodeStatus,
+  graphNodeText,
+  graphReplacementInputs,
+  graphTask,
+  isGenerationNode,
+  type GraphInferenceReply,
+  type PromptGraph,
+} from "../../shared/prompt-graph";
+import { useStore } from "./store";
+
+type RunStatus = { state: "running" | "failed"; error?: string };
+export const usePromptGraphRun = create<{
+  statuses: Record<string, RunStatus>;
+}>(() => ({ statuses: {} }));
+
+function setRunStatus(id: string, status: RunStatus | null) {
+  usePromptGraphRun.setState(({ statuses }) => {
+    const update = { ...statuses };
+    if (status) update[id] = status;
+    else delete update[id];
+    return { statuses: update };
+  });
+}
+
+export function updatePromptGraph(
+  change: (graph: PromptGraph) => PromptGraph,
+): boolean {
+  const state = useStore.getState();
+  const graph = change(state.project.promptGraph);
+  return state.command({ kind: "prompt-graph", graph });
+}
+
+export function commitGraphInstruction(id: string, instruction: string) {
+  const node = useStore
+    .getState()
+    .project.promptGraph.nodes.find((item) => item.id === id);
+  if (!node || (node.kind !== "transform" && node.kind !== "combine"))
+    return false;
+  if (node.instruction === instruction) return true;
+  return updatePromptGraph((graph) => ({
+    ...graph,
+    nodes: graph.nodes.map((item) =>
+      item === node ? { ...node, instruction } : item,
+    ),
+  }));
+}
+
+export function connectGraphNodes(from: string, to: string): boolean {
+  const state = useStore.getState();
+  const problem = graphConnectionProblem(state.project.promptGraph, from, to);
+  if (problem) {
+    state.notify(problem);
+    return false;
+  }
+  return updatePromptGraph((graph) => {
+    const source = graph.nodes.find((node) => node.id === from);
+    return {
+      ...graph,
+      nodes: graph.nodes.map((node) => {
+        if (
+          node.id !== to ||
+          node.kind !== "transform" ||
+          node.role !== "replacement" ||
+          source?.kind !== "reference"
+        )
+          return node;
+        if (!node.anchorId && isGraphImage(source))
+          return { ...node, anchorId: from };
+        return node;
+      }),
+      edges: [...graph.edges, { from, to }],
+    };
+  });
+}
+
+export function disconnectGraphNodes(from: string, to: string): boolean {
+  return updatePromptGraph((graph) => ({
+    ...graph,
+    nodes: graph.nodes.map((node) =>
+      node.id === to &&
+      node.kind === "transform" &&
+      (node.anchorId === from || node.identityId === from)
+        ? {
+            ...node,
+            anchorId: node.anchorId === from ? undefined : node.anchorId,
+            identityId: node.identityId === from ? undefined : node.identityId,
+          }
+        : node,
+    ),
+    edges: graph.edges.filter((edge) => edge.from !== from || edge.to !== to),
+  }));
+}
+
+export function setGraphReplacementIdentity(
+  target: string,
+  source: PromptGraphNode,
+  asIdentity = true,
+): boolean {
+  return updatePromptGraph((graph) => {
+    const node = graph.nodes.find((item) => item.id === target);
+    const replacement = node && graphReplacementInputs(graph, node);
+    if (
+      !replacement ||
+      source.id === replacement.anchor?.id ||
+      source.kind === "output"
+    )
+      return graph;
+    const purpose = asIdentity ? ("identity" as const) : ("context" as const);
+    const edges = graph.edges.map((edge) =>
+      edge.to === target && edge.from === source.id
+        ? { ...edge, purpose }
+        : edge,
+    );
+    if (!edges.some((edge) => edge.from === source.id && edge.to === target))
+      edges.push({ from: source.id, to: target, purpose });
+    const nodes = [...graph.nodes];
+    if (!nodes.some((item) => item.id === source.id)) nodes.push(source);
+    return { nodes, edges };
+  });
+}
+
+const active = new Map<string, Promise<string>>();
+
+function currentProject(projectId: string) {
+  const { project } = useStore.getState();
+  if (project.id !== projectId) throw Error("项目已切换，原任务结果不会写入");
+  return project;
+}
+
+function visit(projectId: string, id: string, force: boolean): Promise<string> {
+  const key = `${projectId}/${id}`;
+  const inProgress = active.get(key);
+  if (inProgress) return inProgress;
+
+  const run = async () => {
+    const initial = currentProject(projectId);
+    const node = initial.promptGraph.nodes.find((item) => item.id === id);
+    if (!node) throw Error("卡片已删除");
+    if (node.disabled) throw Error("此卡已停用，请先恢复");
+    if (
+      graphNodeStatus(initial, id) === "ready" &&
+      (!force || node.kind === "reference" || node.manual?.trim())
+    ) {
+      setRunStatus(id, null);
+      return graphNodeText(initial, id);
+    }
+    if (node.kind === "reference")
+      throw Error(
+        node.gallery
+          ? "请在画廊节点选一张输出图"
+          : "请为引用卡添加有效的图片、文字或角色",
+      );
+    setRunStatus(id, { state: "running" });
+
+    const replacement = graphReplacementInputs(initial.promptGraph, node);
+    if (replacement?.problem) throw Error(replacement.problem);
+    const inputs = enabledGraphInputs(initial.promptGraph, id);
+    if (!inputs.length) throw Error("请先连接或恢复上游卡片");
+    const branches = await Promise.allSettled(
+      inputs.map((upstreamId) => visit(projectId, upstreamId, false)),
+    );
+    const failed = branches.findIndex((branch) => branch.status === "rejected");
+    if (failed !== -1) {
+      const name =
+        initial.promptGraph.nodes.find((item) => item.id === inputs[failed])
+          ?.label || "上游卡片";
+      throw Error(`「${name}」需要处理，已完成的支线已保留`);
+    }
+
+    const project = currentProject(projectId);
+    const latest = project.promptGraph.nodes.find((item) => item.id === id);
+    if (!latest || latest.disabled || latest.kind !== node.kind)
+      throw Error("卡片已变化，请重新运行");
+    if (latest.manual?.trim()) return graphNodeText(project, id);
+    const latestReplacement = graphReplacementInputs(
+      project.promptGraph,
+      latest,
+    );
+    if (latestReplacement?.problem) throw Error(latestReplacement.problem);
+    const task = graphTask(project, id);
+    if (!task) throw Error("上游内容已变化，请重新运行");
+
+    let result: GraphInferenceReply;
+    if (latest.kind === "output") {
+      const text = task.inputs
+        .filter((item) => !isGenerationNode(latest) || item.kind !== "image")
+        .map((item) => {
+          if (item.kind === "image") throw Error("请先为图片连接提取或组合卡");
+          return item.kind === "text"
+            ? item.text
+            : characterEvidenceText(item.character);
+        })
+        .join("\n\n");
+      if (text.length > 20000)
+        throw Error("输出超过 20,000 字，请先用组合卡归纳");
+      if (!text.trim()) throw Error("上游没有可输出的提示词");
+      result = { text };
+    } else {
+      result = await window.desktop.promptGraphRun(project, id);
+    }
+    const current = currentProject(projectId);
+    const now = current.promptGraph.nodes.find((item) => item.id === id);
+    if (
+      !now ||
+      now.kind === "reference" ||
+      now.manual?.trim() ||
+      graphTask(current, id)?.signature !== task.signature
+    )
+      throw Error("任务期间输入已变化，请重新运行");
+    if (
+      !updatePromptGraph((graph) => ({
+        ...graph,
+        nodes: graph.nodes.map((item) =>
+          item.id === id && item.kind !== "reference"
+            ? "failure" in result
+              ? { ...item, lastFailure: result.failure }
+              : {
+                  ...item,
+                  lastFailure: undefined,
+                  result: { ...result, signature: task.signature },
+                }
+            : item,
+        ),
+      }))
+    )
+      throw Error("未能写入工作流结果");
+    if ("failure" in result) throw Error(result.failure.message);
+    return result.text;
+  };
+  const promise = Promise.resolve()
+    .then(run)
+    .then(
+      (text) => {
+        setRunStatus(id, null);
+        return text;
+      },
+      (error) => {
+        setRunStatus(id, {
+          state: "failed",
+          error: (error instanceof Error
+            ? error.message
+            : String(error)
+          ).replace(/^Error invoking remote method '[^']+': (?:Error: )?/, ""),
+        });
+        throw error;
+      },
+    )
+    .finally(() => active.delete(key));
+  active.set(key, promise);
+  return promise;
+}
+
+/** Failures stay on their own cards, leaving completed branches available for retry. */
+export async function runPromptGraph(
+  targetId: string,
+  force = false,
+): Promise<string> {
+  try {
+    return await visit(useStore.getState().project.id, targetId, force);
+  } catch {
+    return "";
+  }
+}
+
+/** Run the same WD14 and caption pipeline without adding temporary cards to the saved canvas. */
+export function runQuickImagePrompt(
+  asset: Asset,
+  role: GraphRole,
+  character: CharacterReference | null,
+  instruction: string,
+  source?: GraphImageSource,
+  fromGallery = false,
+  promptOptions?: GraphPromptOptions,
+) {
+  const { project } = useStore.getState();
+  const present = project.assets.some((item) => item.id === asset.id);
+  if (!present && !fromGallery) throw Error("这张图已从项目素材移除");
+  if (role === "replacement" && !character) throw Error("请先选择新人物");
+  const reference: Extract<PromptGraphNode, { kind: "reference" }> = {
+    ...createGraphNode("reference", 0, 0),
+    label: asset.name.slice(0, 200),
+    source: source ?? { kind: "image", assetId: asset.id },
+  };
+  const identity =
+    role === "replacement" && character
+      ? {
+          ...createGraphNode("reference", 0, 0),
+          source: { kind: "character" as const, character },
+        }
+      : null;
+  const transform = {
+    ...createGraphNode("transform", 0, 0),
+    role,
+    instruction: instruction.trim(),
+    promptOptions,
+    anchorId: identity ? reference.id : undefined,
+    identityId: identity?.id,
+  };
+  const inputs = identity ? [reference, identity] : [reference];
+  return window.desktop.promptGraphRun(
+    {
+      ...project,
+      assets: present ? project.assets : [...project.assets, asset],
+      promptGraph: {
+        nodes: [...inputs, transform],
+        edges: inputs.map(({ id }) => ({ from: id, to: transform.id })),
+      },
+    },
+    transform.id,
+  );
+}

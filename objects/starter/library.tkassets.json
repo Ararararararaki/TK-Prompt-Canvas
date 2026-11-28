@@ -1,0 +1,439 @@
+{
+  "format": "tk-object-library/1",
+  "id": "starter",
+  "name": "基础物件 · 16 件",
+  "items": [
+    {
+      "id": "table",
+      "file": "images/table.png",
+      "name": "方桌",
+      "metadata": {
+        "description": "a rectangular light wooden dining table with four square legs, seen from an elevated three-quarter angle",
+        "tags": [
+          "方桌",
+          "table"
+        ],
+        "category": "家具家居",
+        "layoutLabel": "object",
+        "crop": [
+          0,
+          0,
+          1,
+          1
+        ],
+        "provenance": {
+          "library": "Kenney Furniture Pack 1.0",
+          "source": "https://opengameart.org/content/furniture-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "preferredSize": 260
+      }
+    },
+    {
+      "id": "tableRound",
+      "file": "images/tableRound.png",
+      "name": "圆桌",
+      "metadata": {
+        "description": "a low polygonal round wooden coffee table with a pale tan top",
+        "tags": [
+          "圆桌",
+          "tableRound"
+        ],
+        "category": "家具家居",
+        "layoutLabel": "object",
+        "crop": [
+          0,
+          0,
+          1,
+          1
+        ],
+        "provenance": {
+          "library": "Kenney Furniture Pack 1.0",
+          "source": "https://opengameart.org/content/furniture-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "preferredSize": 210
+      }
+    },
+    {
+      "id": "chair",
+      "file": "images/chair.png",
+      "name": "木椅",
+      "metadata": {
+        "description": "a simple wooden chair with a straight slatted back and a pale square seat",
+        "tags": [
+          "木椅",
+          "chair"
+        ],
+        "category": "家具家居",
+        "layoutLabel": "object",
+        "crop": [
+          0,
+          0,
+          1,
+          1
+        ],
+        "provenance": {
+          "library": "Kenney Furniture Pack 1.0",
+          "source": "https://opengameart.org/content/furniture-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "preferredSize": 180
+      }
+    },
+    {
+      "id": "chairCushion",
+      "file": "images/chairCushion.png",
+      "name": "软垫椅",
+      "metadata": {
+        "description": "a wooden dining chair with a red-orange cushioned seat and an upright back",
+        "tags": [
+          "软垫椅",
+          "chairCushion"
+        ],
+        "category": "家具家居",
+        "layoutLabel": "object",
+        "crop": [
+          0,
+          0,
+          1,
+          1
+        ],
+        "provenance": {
+          "library": "Kenney Furniture Pack 1.0",
+          "source": "https://opengameart.org/content/furniture-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "preferredSize": 180
+      }
+    },
+    {
+      "id": "bookcaseOpen",
+      "file": "images/bookcaseOpen.png",
+      "name": "书架",
+      "metadata": {
+        "description": "a tall open wooden bookcase with four pale shelves",
+        "tags": [
+          "书架",
+          "bookcaseOpen"
+        ],
+        "category": "家具家居",
+        "layoutLabel": "object",
+        "crop": [
+          0,
+          0,
+          1,
+          1
+        ],
+        "provenance": {
+          "library": "Kenney Furniture Pack 1.0",
+          "source": "https://opengameart.org/content/furniture-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "preferredSize": 240
+      }
+    },
+    {
+      "id": "bedDouble",
+      "file": "images/bedDouble.png",
+      "name": "双人床",
+      "metadata": {
+        "description": "a double bed with a light wooden frame, two white pillows and an orange blanket",
+        "tags": [
+          "双人床",
+          "bedDouble"
+        ],
+        "category": "家具家居",
+        "layoutLabel": "object",
+        "crop": [
+          0,
+          0,
+          1,
+          1
+        ],
+        "provenance": {
+          "library": "Kenney Furniture Pack 1.0",
+          "source": "https://opengameart.org/content/furniture-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "preferredSize": 300
+      }
+    },
+    {
+      "id": "plantSmall1",
+      "file": "images/plantSmall1.png",
+      "name": "盆栽",
+      "metadata": {
+        "description": "a small green succulent in a round brown flowerpot",
+        "tags": [
+          "盆栽",
+          "plantSmall1"
+        ],
+        "category": "花草树木",
+        "layoutLabel": "object",
+        "crop": [
+          0,
+          0,
+          1,
+          1
+        ],
+        "provenance": {
+          "library": "Kenney Furniture Pack 1.0",
+          "source": "https://opengameart.org/content/furniture-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "preferredSize": 90
+      }
+    },
+    {
+      "id": "televisionModern",
+      "file": "images/televisionModern.png",
+      "name": "电视机",
+      "metadata": {
+        "description": "a thin flat-screen television with a light blue screen, dark frame and a central stand",
+        "tags": [
+          "电视机",
+          "televisionModern"
+        ],
+        "category": "电器数码",
+        "layoutLabel": "object",
+        "crop": [
+          0,
+          0,
+          1,
+          1
+        ],
+        "provenance": {
+          "library": "Kenney Furniture Pack 1.0",
+          "source": "https://opengameart.org/content/furniture-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "preferredSize": 210
+      }
+    },
+    {
+      "id": "rugRound",
+      "file": "images/rugRound.png",
+      "name": "圆地毯",
+      "metadata": {
+        "description": "a round terracotta-orange rug with a darker circular border",
+        "tags": [
+          "圆地毯",
+          "rugRound"
+        ],
+        "category": "家具家居",
+        "layoutLabel": "object",
+        "crop": [
+          0,
+          0,
+          1,
+          1
+        ],
+        "provenance": {
+          "library": "Kenney Furniture Pack 1.0",
+          "source": "https://opengameart.org/content/furniture-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "preferredSize": 210
+      }
+    },
+    {
+      "id": "books",
+      "file": "images/books.png",
+      "name": "一组书",
+      "metadata": {
+        "description": "a small group of upright books with red, cream and dark covers",
+        "tags": [
+          "一组书",
+          "books"
+        ],
+        "category": "文具办公",
+        "layoutLabel": "object",
+        "crop": [
+          0,
+          0,
+          1,
+          1
+        ],
+        "provenance": {
+          "library": "Kenney Furniture Pack 1.0",
+          "source": "https://opengameart.org/content/furniture-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "preferredSize": 90
+      }
+    },
+    {
+      "id": "red_apple",
+      "file": "images/red_apple.png",
+      "name": "红苹果",
+      "metadata": {
+        "description": "a glossy red apple with a single bright green leaf",
+        "tags": [
+          "红苹果",
+          "red apple"
+        ],
+        "category": "水果蔬菜",
+        "layoutLabel": "object",
+        "crop": [
+          0.0625,
+          0.09375,
+          0.875,
+          0.84375
+        ],
+        "provenance": {
+          "library": "Microsoft Fluent Emoji",
+          "source": "https://github.com/microsoft/fluentui-emoji/tree/1ffb34c752ecf5d402f04cfb4b392c77f57c54bc",
+          "license": "MIT",
+          "author": "Microsoft Corporation"
+        },
+        "preferredSize": 150
+      }
+    },
+    {
+      "id": "banana",
+      "file": "images/banana.png",
+      "name": "香蕉",
+      "metadata": {
+        "description": "a peeled yellow banana with three curved peel sections",
+        "tags": [
+          "香蕉",
+          "banana"
+        ],
+        "category": "水果蔬菜",
+        "layoutLabel": "object",
+        "crop": [
+          0.06640625,
+          0.09375,
+          0.87109375,
+          0.84375
+        ],
+        "provenance": {
+          "library": "Microsoft Fluent Emoji",
+          "source": "https://github.com/microsoft/fluentui-emoji/tree/1ffb34c752ecf5d402f04cfb4b392c77f57c54bc",
+          "license": "MIT",
+          "author": "Microsoft Corporation"
+        },
+        "preferredSize": 160
+      }
+    },
+    {
+      "id": "open_book",
+      "file": "images/open_book.png",
+      "name": "翻开的书",
+      "metadata": {
+        "description": "an open book with pale pages and a blue cover",
+        "tags": [
+          "翻开的书",
+          "open book"
+        ],
+        "category": "文具办公",
+        "layoutLabel": "object",
+        "crop": [
+          0.0625,
+          0.24609375,
+          0.875,
+          0.71875
+        ],
+        "provenance": {
+          "library": "Microsoft Fluent Emoji",
+          "source": "https://github.com/microsoft/fluentui-emoji/tree/1ffb34c752ecf5d402f04cfb4b392c77f57c54bc",
+          "license": "MIT",
+          "author": "Microsoft Corporation"
+        },
+        "preferredSize": 180
+      }
+    },
+    {
+      "id": "teacup_without_handle",
+      "file": "images/teacup_without_handle.png",
+      "name": "茶杯",
+      "metadata": {
+        "description": "a steaming pale ceramic teacup on a saucer with a green tea-bag tag hanging over the rim",
+        "tags": [
+          "茶杯",
+          "teacup without handle"
+        ],
+        "category": "厨房餐具",
+        "layoutLabel": "object",
+        "crop": [
+          0.06640625,
+          0.0703125,
+          0.8671875,
+          0.8671875
+        ],
+        "provenance": {
+          "library": "Microsoft Fluent Emoji",
+          "source": "https://github.com/microsoft/fluentui-emoji/tree/1ffb34c752ecf5d402f04cfb4b392c77f57c54bc",
+          "license": "MIT",
+          "author": "Microsoft Corporation"
+        },
+        "preferredSize": 140
+      }
+    },
+    {
+      "id": "soccer_ball",
+      "file": "images/soccer_ball.png",
+      "name": "足球",
+      "metadata": {
+        "description": "a round football with blue pentagonal and white hexagonal panels",
+        "tags": [
+          "足球",
+          "soccer ball"
+        ],
+        "category": "运动器材",
+        "layoutLabel": "object",
+        "crop": [
+          0.0859375,
+          0.08984375,
+          0.83203125,
+          0.82421875
+        ],
+        "provenance": {
+          "library": "Microsoft Fluent Emoji",
+          "source": "https://github.com/microsoft/fluentui-emoji/tree/1ffb34c752ecf5d402f04cfb4b392c77f57c54bc",
+          "license": "MIT",
+          "author": "Microsoft Corporation"
+        },
+        "preferredSize": 150
+      }
+    },
+    {
+      "id": "blossom",
+      "file": "images/blossom.png",
+      "name": "花朵",
+      "metadata": {
+        "description": "a lavender five-petalled flower with a yellow center, a green stem and two leaves",
+        "tags": [
+          "花朵",
+          "blossom"
+        ],
+        "category": "花草树木",
+        "layoutLabel": "object",
+        "crop": [
+          0.15234375,
+          0.06640625,
+          0.69921875,
+          0.875
+        ],
+        "provenance": {
+          "library": "Microsoft Fluent Emoji",
+          "source": "https://github.com/microsoft/fluentui-emoji/tree/1ffb34c752ecf5d402f04cfb4b392c77f57c54bc",
+          "license": "MIT",
+          "author": "Microsoft Corporation"
+        },
+        "preferredSize": 170
+      }
+    }
+  ]
+}

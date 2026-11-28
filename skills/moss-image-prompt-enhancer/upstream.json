@@ -1,0 +1,11 @@
+{
+  "repository": "https://github.com/OpenMOSS/MOSS-Image",
+  "revision": "1961ca3d111b828e65278656cde0c8f94484f4dd",
+  "license": "Apache-2.0",
+  "files": {
+    "SKILL.md": "72cd39883af0b6c6997038b068af2d858dcd968ca43466ebf93fea21833878a0",
+    "references/layout.md": "e3d74ded6ab402ef69131fc7609117affff5ee1c6d14a49752d44c865b79525c",
+    "scripts/compile_prompt.py": "1d75780cf9f22f9ebed1a33d8100158f8d73ebfe59a5d435c1cc8c8e1374a8a3",
+    "LICENSE": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+  }
+}

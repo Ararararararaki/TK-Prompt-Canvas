@@ -1,0 +1,5564 @@
+{
+  "format": "tk-object-library/1",
+  "id": "kenney-food",
+  "name": "低多边形 · 食物与厨房",
+  "items": [
+    {
+      "id": "advocado-half",
+      "file": "images/advocado-half.png",
+      "name": "牛油果半个",
+      "metadata": {
+        "description": "a avocado half",
+        "tags": [
+          "牛油果半个",
+          "avocado half",
+          "餐食料理"
+        ],
+        "category": "餐食料理",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.25,
+          0.234375,
+          0.453125,
+          0.5625
+        ]
+      }
+    },
+    {
+      "id": "apple-half",
+      "file": "images/apple-half.png",
+      "name": "苹果半个",
+      "metadata": {
+        "description": "a apple half",
+        "tags": [
+          "苹果半个",
+          "apple half",
+          "水果蔬菜"
+        ],
+        "category": "水果蔬菜",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.203125,
+          0.34375,
+          0.5,
+          0.46875
+        ]
+      }
+    },
+    {
+      "id": "apple",
+      "file": "images/apple.png",
+      "name": "苹果",
+      "metadata": {
+        "description": "a apple",
+        "tags": [
+          "苹果",
+          "apple",
+          "水果蔬菜"
+        ],
+        "category": "水果蔬菜",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.234375,
+          0.25,
+          0.53125,
+          0.546875
+        ]
+      }
+    },
+    {
+      "id": "avocado",
+      "file": "images/avocado.png",
+      "name": "牛油果",
+      "metadata": {
+        "description": "a avocado",
+        "tags": [
+          "牛油果",
+          "avocado",
+          "水果蔬菜"
+        ],
+        "category": "水果蔬菜",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.296875,
+          0.21875,
+          0.40625,
+          0.578125
+        ]
+      }
+    },
+    {
+      "id": "bacon-raw",
+      "file": "images/bacon-raw.png",
+      "name": "培根生",
+      "metadata": {
+        "description": "a bacon raw",
+        "tags": [
+          "培根生",
+          "bacon raw",
+          "餐食料理"
+        ],
+        "category": "餐食料理",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.109375,
+          0.359375,
+          0.78125,
+          0.25
+        ]
+      }
+    },
+    {
+      "id": "bacon",
+      "file": "images/bacon.png",
+      "name": "培根",
+      "metadata": {
+        "description": "a bacon",
+        "tags": [
+          "培根",
+          "bacon",
+          "餐食料理"
+        ],
+        "category": "餐食料理",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.109375,
+          0.359375,
+          0.78125,
+          0.25
+        ]
+      }
+    },
+    {
+      "id": "bag-flat",
+      "file": "images/bag-flat.png",
+      "name": "纸袋扁平",
+      "metadata": {
+        "description": "a bag flat",
+        "tags": [
+          "纸袋扁平",
+          "bag flat",
+          "厨房餐具"
+        ],
+        "category": "厨房餐具",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.109375,
+          0.203125,
+          0.78125,
+          0.59375
+        ]
+      }
+    },
+    {
+      "id": "bag",
+      "file": "images/bag.png",
+      "name": "纸袋",
+      "metadata": {
+        "description": "a bag",
+        "tags": [
+          "纸袋",
+          "bag",
+          "厨房餐具"
+        ],
+        "category": "厨房餐具",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.296875,
+          0.21875,
+          0.40625,
+          0.578125
+        ]
+      }
+    },
+    {
+      "id": "banana",
+      "file": "images/banana.png",
+      "name": "香蕉",
+      "metadata": {
+        "description": "a banana",
+        "tags": [
+          "香蕉",
+          "banana",
+          "水果蔬菜"
+        ],
+        "category": "水果蔬菜",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.109375,
+          0.296875,
+          0.78125,
+          0.359375
+        ]
+      }
+    },
+    {
+      "id": "barrel",
+      "file": "images/barrel.png",
+      "name": "木桶",
+      "metadata": {
+        "description": "a barrel",
+        "tags": [
+          "木桶",
+          "barrel",
+          "厨房餐具"
+        ],
+        "category": "厨房餐具",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.21875,
+          0.171875,
+          0.5625,
+          0.625
+        ]
+      }
+    },
+    {
+      "id": "beet",
+      "file": "images/beet.png",
+      "name": "甜菜",
+      "metadata": {
+        "description": "a beet",
+        "tags": [
+          "甜菜",
+          "beet",
+          "水果蔬菜"
+        ],
+        "category": "水果蔬菜",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.375,
+          0.171875,
+          0.25,
+          0.625
+        ]
+      }
+    },
+    {
+      "id": "bottle-ketchup",
+      "file": "images/bottle-ketchup.png",
+      "name": "瓶子番茄酱",
+      "metadata": {
+        "description": "a bottle ketchup",
+        "tags": [
+          "瓶子番茄酱",
+          "bottle ketchup",
+          "厨房餐具"
+        ],
+        "category": "厨房餐具",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.375,
+          0.25,
+          0.25,
+          0.546875
+        ]
+      }
+    },
+    {
+      "id": "bottle-musterd",
+      "file": "images/bottle-musterd.png",
+      "name": "瓶子芥末酱",
+      "metadata": {
+        "description": "a bottle mustard",
+        "tags": [
+          "瓶子芥末酱",
+          "bottle mustard",
+          "厨房餐具"
+        ],
+        "category": "厨房餐具",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.375,
+          0.25,
+          0.25,
+          0.546875
+        ]
+      }
+    },
+    {
+      "id": "bottle-oil",
+      "file": "images/bottle-oil.png",
+      "name": "瓶子食用油",
+      "metadata": {
+        "description": "a bottle oil",
+        "tags": [
+          "瓶子食用油",
+          "bottle oil",
+          "厨房餐具"
+        ],
+        "category": "厨房餐具",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.40625,
+          0.21875,
+          0.1875,
+          0.578125
+        ]
+      }
+    },
+    {
+      "id": "bowl-broth",
+      "file": "images/bowl-broth.png",
+      "name": "碗高汤",
+      "metadata": {
+        "description": "a bowl broth",
+        "tags": [
+          "碗高汤",
+          "bowl broth",
+          "厨房餐具",
+          "碗"
+        ],
+        "category": "厨房餐具",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.125,
+          0.140625,
+          0.75,
+          0.671875
+        ]
+      }
+    },
+    {
+      "id": "bowl-cereal",
+      "file": "images/bowl-cereal.png",
+      "name": "碗麦片",
+      "metadata": {
+        "description": "a bowl cereal",
+        "tags": [
+          "碗麦片",
+          "bowl cereal",
+          "厨房餐具",
+          "碗"
+        ],
+        "category": "厨房餐具",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.15625,
+          0.296875,
+          0.6875,
+          0.515625
+        ]
+      }
+    },
+    {
+      "id": "bowl-soup",
+      "file": "images/bowl-soup.png",
+      "name": "碗汤",
+      "metadata": {
+        "description": "a bowl soup",
+        "tags": [
+          "碗汤",
+          "bowl soup",
+          "厨房餐具",
+          "碗"
+        ],
+        "category": "厨房餐具",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.109375,
+          0.140625,
+          0.78125,
+          0.625
+        ]
+      }
+    },
+    {
+      "id": "bowl",
+      "file": "images/bowl.png",
+      "name": "碗",
+      "metadata": {
+        "description": "a bowl",
+        "tags": [
+          "碗",
+          "bowl",
+          "厨房餐具"
+        ],
+        "category": "厨房餐具",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.109375,
+          0.140625,
+          0.78125,
+          0.625
+        ]
+      }
+    },
+    {
+      "id": "bread",
+      "file": "images/bread.png",
+      "name": "面包",
+      "metadata": {
+        "description": "a bread",
+        "tags": [
+          "面包",
+          "bread",
+          "甜点烘焙"
+        ],
+        "category": "甜点烘焙",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.09375,
+          0.1875,
+          0.796875,
+          0.59375
+        ]
+      }
+    },
+    {
+      "id": "broccoli",
+      "file": "images/broccoli.png",
+      "name": "西兰花",
+      "metadata": {
+        "description": "a broccoli",
+        "tags": [
+          "西兰花",
+          "broccoli",
+          "水果蔬菜"
+        ],
+        "category": "水果蔬菜",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.1875,
+          0.171875,
+          0.625,
+          0.625
+        ]
+      }
+    },
+    {
+      "id": "burger-cheese-double",
+      "file": "images/burger-cheese-double.png",
+      "name": "汉堡奶酪双层",
+      "metadata": {
+        "description": "a burger cheese double",
+        "tags": [
+          "汉堡奶酪双层",
+          "burger cheese double",
+          "餐食料理"
+        ],
+        "category": "餐食料理",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.25,
+          0.25,
+          0.5,
+          0.546875
+        ]
+      }
+    },
+    {
+      "id": "burger-cheese",
+      "file": "images/burger-cheese.png",
+      "name": "汉堡奶酪",
+      "metadata": {
+        "description": "a burger cheese",
+        "tags": [
+          "汉堡奶酪",
+          "burger cheese",
+          "餐食料理"
+        ],
+        "category": "餐食料理",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.1875,
+          0.25,
+          0.625,
+          0.546875
+        ]
+      }
+    },
+    {
+      "id": "burger-double",
+      "file": "images/burger-double.png",
+      "name": "汉堡双层",
+      "metadata": {
+        "description": "a burger double",
+        "tags": [
+          "汉堡双层",
+          "burger double",
+          "餐食料理"
+        ],
+        "category": "餐食料理",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.25,
+          0.234375,
+          0.484375,
+          0.578125
+        ]
+      }
+    },
+    {
+      "id": "burger",
+      "file": "images/burger.png",
+      "name": "汉堡",
+      "metadata": {
+        "description": "a burger",
+        "tags": [
+          "汉堡",
+          "burger",
+          "餐食料理"
+        ],
+        "category": "餐食料理",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.21875,
+          0.25,
+          0.5625,
+          0.5625
+        ]
+      }
+    },
+    {
+      "id": "cabbage",
+      "file": "images/cabbage.png",
+      "name": "卷心菜",
+      "metadata": {
+        "description": "a cabbage",
+        "tags": [
+          "卷心菜",
+          "cabbage",
+          "水果蔬菜"
+        ],
+        "category": "水果蔬菜",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.15625,
+          0.21875,
+          0.6875,
+          0.578125
+        ]
+      }
+    },
+    {
+      "id": "cake-birthday",
+      "file": "images/cake-birthday.png",
+      "name": "蛋糕生日",
+      "metadata": {
+        "description": "a cake birthday",
+        "tags": [
+          "蛋糕生日",
+          "cake birthday",
+          "甜点烘焙"
+        ],
+        "category": "甜点烘焙",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.203125,
+          0.234375,
+          0.59375,
+          0.578125
+        ]
+      }
+    },
+    {
+      "id": "cake-slicer",
+      "file": "images/cake-slicer.png",
+      "name": "蛋糕切片器",
+      "metadata": {
+        "description": "a cake slicer",
+        "tags": [
+          "蛋糕切片器",
+          "cake slicer",
+          "厨房餐具"
+        ],
+        "category": "厨房餐具",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.25,
+          0.21875,
+          0.484375,
+          0.578125
+        ]
+      }
+    },
+    {
+      "id": "cake",
+      "file": "images/cake.png",
+      "name": "蛋糕",
+      "metadata": {
+        "description": "a cake",
+        "tags": [
+          "蛋糕",
+          "cake",
+          "甜点烘焙"
+        ],
+        "category": "甜点烘焙",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.15625,
+          0.21875,
+          0.6875,
+          0.59375
+        ]
+      }
+    },
+    {
+      "id": "can-open",
+      "file": "images/can-open.png",
+      "name": "罐头打开",
+      "metadata": {
+        "description": "a can open",
+        "tags": [
+          "罐头打开",
+          "can open",
+          "厨房餐具"
+        ],
+        "category": "厨房餐具",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.328125,
+          0.265625,
+          0.34375,
+          0.53125
+        ]
+      }
+    },
+    {
+      "id": "can-small",
+      "file": "images/can-small.png",
+      "name": "罐头小型",
+      "metadata": {
+        "description": "a can small",
+        "tags": [
+          "罐头小型",
+          "can small",
+          "厨房餐具"
+        ],
+        "category": "厨房餐具",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.203125,
+          0.234375,
+          0.59375,
+          0.5625
+        ]
+      }
+    },
+    {
+      "id": "can",
+      "file": "images/can.png",
+      "name": "罐头",
+      "metadata": {
+        "description": "a can",
+        "tags": [
+          "罐头",
+          "can",
+          "厨房餐具"
+        ],
+        "category": "厨房餐具",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.296875,
+          0.203125,
+          0.40625,
+          0.59375
+        ]
+      }
+    },
+    {
+      "id": "candy-bar-wrapper",
+      "file": "images/candy-bar-wrapper.png",
+      "name": "糖果棒包装",
+      "metadata": {
+        "description": "a candy bar wrapper",
+        "tags": [
+          "糖果棒包装",
+          "candy bar wrapper",
+          "甜点烘焙"
+        ],
+        "category": "甜点烘焙",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.28125,
+          0.234375,
+          0.4375,
+          0.578125
+        ]
+      }
+    },
+    {
+      "id": "candy-bar",
+      "file": "images/candy-bar.png",
+      "name": "糖果棒",
+      "metadata": {
+        "description": "a candy bar",
+        "tags": [
+          "糖果棒",
+          "candy bar",
+          "甜点烘焙"
+        ],
+        "category": "甜点烘焙",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.265625,
+          0.21875,
+          0.46875,
+          0.578125
+        ]
+      }
+    },
+    {
+      "id": "carrot",
+      "file": "images/carrot.png",
+      "name": "胡萝卜",
+      "metadata": {
+        "description": "a carrot",
+        "tags": [
+          "胡萝卜",
+          "carrot",
+          "水果蔬菜"
+        ],
+        "category": "水果蔬菜",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.328125,
+          0.21875,
+          0.34375,
+          0.59375
+        ]
+      }
+    },
+    {
+      "id": "carton-small",
+      "file": "images/carton-small.png",
+      "name": "纸盒小型",
+      "metadata": {
+        "description": "a carton small",
+        "tags": [
+          "纸盒小型",
+          "carton small",
+          "厨房餐具"
+        ],
+        "category": "厨房餐具",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.3125,
+          0.28125,
+          0.375,
+          0.53125
+        ]
+      }
+    },
+    {
+      "id": "carton",
+      "file": "images/carton.png",
+      "name": "纸盒",
+      "metadata": {
+        "description": "a carton",
+        "tags": [
+          "纸盒",
+          "carton",
+          "厨房餐具"
+        ],
+        "category": "厨房餐具",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.359375,
+          0.25,
+          0.28125,
+          0.546875
+        ]
+      }
+    },
+    {
+      "id": "cauliflower",
+      "file": "images/cauliflower.png",
+      "name": "花菜",
+      "metadata": {
+        "description": "a cauliflower",
+        "tags": [
+          "花菜",
+          "cauliflower",
+          "水果蔬菜"
+        ],
+        "category": "水果蔬菜",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.15625,
+          0.21875,
+          0.6875,
+          0.578125
+        ]
+      }
+    },
+    {
+      "id": "cheese-cut",
+      "file": "images/cheese-cut.png",
+      "name": "奶酪切块",
+      "metadata": {
+        "description": "a cheese cut",
+        "tags": [
+          "奶酪切块",
+          "cheese cut",
+          "餐食料理"
+        ],
+        "category": "餐食料理",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.109375,
+          0.21875,
+          0.78125,
+          0.5625
+        ]
+      }
+    },
+    {
+      "id": "cheese-slicer",
+      "file": "images/cheese-slicer.png",
+      "name": "奶酪切片器",
+      "metadata": {
+        "description": "a cheese slicer",
+        "tags": [
+          "奶酪切片器",
+          "cheese slicer",
+          "厨房餐具"
+        ],
+        "category": "厨房餐具",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.265625,
+          0.203125,
+          0.5,
+          0.59375
+        ]
+      }
+    },
+    {
+      "id": "cheese",
+      "file": "images/cheese.png",
+      "name": "奶酪",
+      "metadata": {
+        "description": "a cheese",
+        "tags": [
+          "奶酪",
+          "cheese",
+          "餐食料理"
+        ],
+        "category": "餐食料理",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.125,
+          0.203125,
+          0.75,
+          0.59375
+        ]
+      }
+    },
+    {
+      "id": "cherries",
+      "file": "images/cherries.png",
+      "name": "樱桃",
+      "metadata": {
+        "description": "a cherries",
+        "tags": [
+          "樱桃",
+          "cherries",
+          "水果蔬菜"
+        ],
+        "category": "水果蔬菜",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.234375,
+          0.25,
+          0.515625,
+          0.546875
+        ]
+      }
+    },
+    {
+      "id": "chinese",
+      "file": "images/chinese.png",
+      "name": "中式外卖盒",
+      "metadata": {
+        "description": "a chinese takeout box",
+        "tags": [
+          "中式外卖盒",
+          "chinese takeout box",
+          "厨房餐具"
+        ],
+        "category": "厨房餐具",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.21875,
+          0.1875,
+          0.5625,
+          0.609375
+        ]
+      }
+    },
+    {
+      "id": "chocolate-wrapper",
+      "file": "images/chocolate-wrapper.png",
+      "name": "巧克力包装",
+      "metadata": {
+        "description": "a chocolate wrapper",
+        "tags": [
+          "巧克力包装",
+          "chocolate wrapper",
+          "甜点烘焙"
+        ],
+        "category": "甜点烘焙",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.203125,
+          0.234375,
+          0.609375,
+          0.578125
+        ]
+      }
+    },
+    {
+      "id": "chocolate",
+      "file": "images/chocolate.png",
+      "name": "巧克力",
+      "metadata": {
+        "description": "a chocolate",
+        "tags": [
+          "巧克力",
+          "chocolate",
+          "甜点烘焙"
+        ],
+        "category": "甜点烘焙",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.15625,
+          0.234375,
+          0.6875,
+          0.5625
+        ]
+      }
+    },
+    {
+      "id": "chopstic-decorative",
+      "file": "images/chopstic-decorative.png",
+      "name": "筷子装饰",
+      "metadata": {
+        "description": "a chopstick decorative",
+        "tags": [
+          "筷子装饰",
+          "chopstick decorative",
+          "餐食料理"
+        ],
+        "category": "餐食料理",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.109375,
+          0.40625,
+          0.78125,
+          0.203125
+        ]
+      }
+    },
+    {
+      "id": "chopstick",
+      "file": "images/chopstick.png",
+      "name": "筷子",
+      "metadata": {
+        "description": "a chopstick",
+        "tags": [
+          "筷子",
+          "chopstick",
+          "厨房餐具"
+        ],
+        "category": "厨房餐具",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.109375,
+          0.40625,
+          0.78125,
+          0.203125
+        ]
+      }
+    },
+    {
+      "id": "cocktail",
+      "file": "images/cocktail.png",
+      "name": "鸡尾酒",
+      "metadata": {
+        "description": "a cocktail",
+        "tags": [
+          "鸡尾酒",
+          "cocktail",
+          "饮品酒水"
+        ],
+        "category": "饮品酒水",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.296875,
+          0.21875,
+          0.421875,
+          0.578125
+        ]
+      }
+    },
+    {
+      "id": "coconut-half",
+      "file": "images/coconut-half.png",
+      "name": "椰子半个",
+      "metadata": {
+        "description": "a coconut half",
+        "tags": [
+          "椰子半个",
+          "coconut half",
+          "水果蔬菜"
+        ],
+        "category": "水果蔬菜",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.109375,
+          0.09375,
+          0.78125,
+          0.6875
+        ]
+      }
+    },
+    {
+      "id": "coconut",
+      "file": "images/coconut.png",
+      "name": "椰子",
+      "metadata": {
+        "description": "a coconut",
+        "tags": [
+          "椰子",
+          "coconut",
+          "水果蔬菜"
+        ],
+        "category": "水果蔬菜",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.234375,
+          0.203125,
+          0.53125,
+          0.59375
+        ]
+      }
+    },
+    {
+      "id": "cookie-chocolate",
+      "file": "images/cookie-chocolate.png",
+      "name": "饼干巧克力",
+      "metadata": {
+        "description": "a cookie chocolate",
+        "tags": [
+          "饼干巧克力",
+          "cookie chocolate",
+          "甜点烘焙"
+        ],
+        "category": "甜点烘焙",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.15625,
+          0.1875,
+          0.6875,
+          0.625
+        ]
+      }
+    },
+    {
+      "id": "cookie",
+      "file": "images/cookie.png",
+      "name": "饼干",
+      "metadata": {
+        "description": "a cookie",
+        "tags": [
+          "饼干",
+          "cookie",
+          "甜点烘焙"
+        ],
+        "category": "甜点烘焙",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.109375,
+          0.28125,
+          0.78125,
+          0.5
+        ]
+      }
+    },
+    {
+      "id": "cooking-fork",
+      "file": "images/cooking-fork.png",
+      "name": "厨用叉",
+      "metadata": {
+        "description": "a cooking fork",
+        "tags": [
+          "厨用叉",
+          "cooking fork",
+          "厨房餐具"
+        ],
+        "category": "厨房餐具",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.296875,
+          0.1875,
+          0.40625,
+          0.609375
+        ]
+      }
+    },
+    {
+      "id": "cooking-knife-chopping",
+      "file": "images/cooking-knife-chopping.png",
+      "name": "厨用刀砍切",
+      "metadata": {
+        "description": "a cooking knife chopping",
+        "tags": [
+          "厨用刀砍切",
+          "cooking knife chopping",
+          "厨房餐具",
+          "刀具"
+        ],
+        "category": "厨房餐具",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.3125,
+          0.21875,
+          0.453125,
+          0.578125
+        ]
+      }
+    },
+    {
+      "id": "cooking-knife",
+      "file": "images/cooking-knife.png",
+      "name": "厨用刀",
+      "metadata": {
+        "description": "a cooking knife",
+        "tags": [
+          "厨用刀",
+          "cooking knife",
+          "厨房餐具",
+          "刀具"
+        ],
+        "category": "厨房餐具",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.34375,
+          0.25,
+          0.375,
+          0.546875
+        ]
+      }
+    },
+    {
+      "id": "cooking-spatula",
+      "file": "images/cooking-spatula.png",
+      "name": "厨用锅铲",
+      "metadata": {
+        "description": "a cooking spatula",
+        "tags": [
+          "厨用锅铲",
+          "cooking spatula",
+          "厨房餐具"
+        ],
+        "category": "厨房餐具",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.296875,
+          0.171875,
+          0.484375,
+          0.625
+        ]
+      }
+    },
+    {
+      "id": "cooking-spoon",
+      "file": "images/cooking-spoon.png",
+      "name": "厨用勺",
+      "metadata": {
+        "description": "a cooking spoon",
+        "tags": [
+          "厨用勺",
+          "cooking spoon",
+          "厨房餐具"
+        ],
+        "category": "厨房餐具",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.28125,
+          0.1875,
+          0.46875,
+          0.625
+        ]
+      }
+    },
+    {
+      "id": "corn-dog",
+      "file": "images/corn-dog.png",
+      "name": "玉米热狗",
+      "metadata": {
+        "description": "a corn dog",
+        "tags": [
+          "玉米热狗",
+          "corn dog",
+          "水果蔬菜"
+        ],
+        "category": "水果蔬菜",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.28125,
+          0.15625,
+          0.46875,
+          0.640625
+        ]
+      }
+    },
+    {
+      "id": "corn",
+      "file": "images/corn.png",
+      "name": "玉米",
+      "metadata": {
+        "description": "a corn",
+        "tags": [
+          "玉米",
+          "corn",
+          "水果蔬菜"
+        ],
+        "category": "水果蔬菜",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.203125,
+          0.21875,
+          0.5625,
+          0.578125
+        ]
+      }
+    },
+    {
+      "id": "croissant",
+      "file": "images/croissant.png",
+      "name": "牛角包",
+      "metadata": {
+        "description": "a croissant",
+        "tags": [
+          "牛角包",
+          "croissant",
+          "甜点烘焙"
+        ],
+        "category": "甜点烘焙",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.140625,
+          0.296875,
+          0.671875,
+          0.5
+        ]
+      }
+    },
+    {
+      "id": "cup-coffee",
+      "file": "images/cup-coffee.png",
+      "name": "杯子咖啡",
+      "metadata": {
+        "description": "a cup coffee",
+        "tags": [
+          "杯子咖啡",
+          "cup coffee",
+          "厨房餐具",
+          "杯子"
+        ],
+        "category": "厨房餐具",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.125,
+          0.125,
+          0.765625,
+          0.671875
+        ]
+      }
+    },
+    {
+      "id": "cup-saucer",
+      "file": "images/cup-saucer.png",
+      "name": "杯子碟子",
+      "metadata": {
+        "description": "a cup saucer",
+        "tags": [
+          "杯子碟子",
+          "cup saucer",
+          "厨房餐具",
+          "杯子"
+        ],
+        "category": "厨房餐具",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.109375,
+          0.234375,
+          0.78125,
+          0.484375
+        ]
+      }
+    },
+    {
+      "id": "cup-tea",
+      "file": "images/cup-tea.png",
+      "name": "杯子茶",
+      "metadata": {
+        "description": "a cup tea",
+        "tags": [
+          "杯子茶",
+          "cup tea",
+          "厨房餐具",
+          "杯子"
+        ],
+        "category": "厨房餐具",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.171875,
+          0.125,
+          0.6875,
+          0.671875
+        ]
+      }
+    },
+    {
+      "id": "cup",
+      "file": "images/cup.png",
+      "name": "杯子",
+      "metadata": {
+        "description": "a cup",
+        "tags": [
+          "杯子",
+          "cup",
+          "厨房餐具"
+        ],
+        "category": "厨房餐具",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.171875,
+          0.140625,
+          0.671875,
+          0.65625
+        ]
+      }
+    },
+    {
+      "id": "cupcake",
+      "file": "images/cupcake.png",
+      "name": "纸杯蛋糕",
+      "metadata": {
+        "description": "a cupcake",
+        "tags": [
+          "纸杯蛋糕",
+          "cupcake",
+          "甜点烘焙"
+        ],
+        "category": "甜点烘焙",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.28125,
+          0.28125,
+          0.4375,
+          0.515625
+        ]
+      }
+    },
+    {
+      "id": "cutting-board-japanese",
+      "file": "images/cutting-board-japanese.png",
+      "name": "切菜板日式",
+      "metadata": {
+        "description": "a cutting board japanese",
+        "tags": [
+          "切菜板日式",
+          "cutting board japanese",
+          "厨房餐具"
+        ],
+        "category": "厨房餐具",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.109375,
+          0.296875,
+          0.78125,
+          0.390625
+        ]
+      }
+    },
+    {
+      "id": "cutting-board-round",
+      "file": "images/cutting-board-round.png",
+      "name": "切菜板圆形",
+      "metadata": {
+        "description": "a cutting board round",
+        "tags": [
+          "切菜板圆形",
+          "cutting board round",
+          "厨房餐具"
+        ],
+        "category": "厨房餐具",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.109375,
+          0.25,
+          0.78125,
+          0.5
+        ]
+      }
+    },
+    {
+      "id": "cutting-board",
+      "file": "images/cutting-board.png",
+      "name": "切菜板",
+      "metadata": {
+        "description": "a cutting board",
+        "tags": [
+          "切菜板",
+          "cutting board",
+          "厨房餐具"
+        ],
+        "category": "厨房餐具",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.109375,
+          0.28125,
+          0.78125,
+          0.4375
+        ]
+      }
+    },
+    {
+      "id": "dim-sum",
+      "file": "images/dim-sum.png",
+      "name": "中式点心",
+      "metadata": {
+        "description": "a dim sum",
+        "tags": [
+          "中式点心",
+          "dim sum",
+          "餐食料理"
+        ],
+        "category": "餐食料理",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.21875,
+          0.265625,
+          0.5625,
+          0.53125
+        ]
+      }
+    },
+    {
+      "id": "donut-chocolate",
+      "file": "images/donut-chocolate.png",
+      "name": "甜甜圈巧克力",
+      "metadata": {
+        "description": "a donut chocolate",
+        "tags": [
+          "甜甜圈巧克力",
+          "donut chocolate",
+          "甜点烘焙"
+        ],
+        "category": "甜点烘焙",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.109375,
+          0.203125,
+          0.78125,
+          0.59375
+        ]
+      }
+    },
+    {
+      "id": "donut-sprinkles",
+      "file": "images/donut-sprinkles.png",
+      "name": "甜甜圈糖粒",
+      "metadata": {
+        "description": "a donut sprinkles",
+        "tags": [
+          "甜甜圈糖粒",
+          "donut sprinkles",
+          "甜点烘焙"
+        ],
+        "category": "甜点烘焙",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.125,
+          0.21875,
+          0.75,
+          0.578125
+        ]
+      }
+    },
+    {
+      "id": "donut",
+      "file": "images/donut.png",
+      "name": "甜甜圈",
+      "metadata": {
+        "description": "a donut",
+        "tags": [
+          "甜甜圈",
+          "donut",
+          "甜点烘焙"
+        ],
+        "category": "甜点烘焙",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.109375,
+          0.203125,
+          0.78125,
+          0.59375
+        ]
+      }
+    },
+    {
+      "id": "egg-cooked",
+      "file": "images/egg-cooked.png",
+      "name": "鸡蛋熟",
+      "metadata": {
+        "description": "a egg cooked",
+        "tags": [
+          "鸡蛋熟",
+          "egg cooked",
+          "餐食料理"
+        ],
+        "category": "餐食料理",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.09375,
+          0.25,
+          0.78125,
+          0.515625
+        ]
+      }
+    },
+    {
+      "id": "egg-cup",
+      "file": "images/egg-cup.png",
+      "name": "鸡蛋杯子",
+      "metadata": {
+        "description": "a egg cup",
+        "tags": [
+          "鸡蛋杯子",
+          "egg cup",
+          "厨房餐具",
+          "杯子"
+        ],
+        "category": "厨房餐具",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.234375,
+          0.15625,
+          0.53125,
+          0.640625
+        ]
+      }
+    },
+    {
+      "id": "egg-half",
+      "file": "images/egg-half.png",
+      "name": "鸡蛋半个",
+      "metadata": {
+        "description": "a egg half",
+        "tags": [
+          "鸡蛋半个",
+          "egg half",
+          "餐食料理"
+        ],
+        "category": "餐食料理",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.234375,
+          0.15625,
+          0.53125,
+          0.640625
+        ]
+      }
+    },
+    {
+      "id": "egg",
+      "file": "images/egg.png",
+      "name": "鸡蛋",
+      "metadata": {
+        "description": "a egg",
+        "tags": [
+          "鸡蛋",
+          "egg",
+          "餐食料理"
+        ],
+        "category": "餐食料理",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.296875,
+          0.21875,
+          0.40625,
+          0.578125
+        ]
+      }
+    },
+    {
+      "id": "eggplant",
+      "file": "images/eggplant.png",
+      "name": "茄子",
+      "metadata": {
+        "description": "a eggplant",
+        "tags": [
+          "茄子",
+          "eggplant",
+          "水果蔬菜"
+        ],
+        "category": "水果蔬菜",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.328125,
+          0.21875,
+          0.34375,
+          0.578125
+        ]
+      }
+    },
+    {
+      "id": "fish-bones",
+      "file": "images/fish-bones.png",
+      "name": "鱼肉鱼骨",
+      "metadata": {
+        "description": "a fish bones",
+        "tags": [
+          "鱼肉鱼骨",
+          "fish bones",
+          "餐食料理"
+        ],
+        "category": "餐食料理",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.109375,
+          0.34375,
+          0.796875,
+          0.296875
+        ]
+      }
+    },
+    {
+      "id": "fish",
+      "file": "images/fish.png",
+      "name": "鱼肉",
+      "metadata": {
+        "description": "a fish",
+        "tags": [
+          "鱼肉",
+          "fish",
+          "餐食料理"
+        ],
+        "category": "餐食料理",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.109375,
+          0.34375,
+          0.78125,
+          0.4375
+        ]
+      }
+    },
+    {
+      "id": "frappe",
+      "file": "images/frappe.png",
+      "name": "冰沙",
+      "metadata": {
+        "description": "a frappe",
+        "tags": [
+          "冰沙",
+          "frappe",
+          "饮品酒水"
+        ],
+        "category": "饮品酒水",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.34375,
+          0.234375,
+          0.3125,
+          0.578125
+        ]
+      }
+    },
+    {
+      "id": "fries-empty",
+      "file": "images/fries-empty.png",
+      "name": "薯条空",
+      "metadata": {
+        "description": "a fries empty",
+        "tags": [
+          "薯条空",
+          "fries empty",
+          "餐食料理"
+        ],
+        "category": "餐食料理",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.21875,
+          0.171875,
+          0.5625,
+          0.625
+        ]
+      }
+    },
+    {
+      "id": "fries",
+      "file": "images/fries.png",
+      "name": "薯条",
+      "metadata": {
+        "description": "a fries",
+        "tags": [
+          "薯条",
+          "fries",
+          "餐食料理"
+        ],
+        "category": "餐食料理",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.3125,
+          0.234375,
+          0.375,
+          0.5625
+        ]
+      }
+    },
+    {
+      "id": "frikandel-speciaal",
+      "file": "images/frikandel-speciaal.png",
+      "name": "特制荷式炸肉肠",
+      "metadata": {
+        "description": "a special frikandel",
+        "tags": [
+          "特制荷式炸肉肠",
+          "special frikandel",
+          "餐食料理"
+        ],
+        "category": "餐食料理",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.234375,
+          0.203125,
+          0.546875,
+          0.59375
+        ]
+      }
+    },
+    {
+      "id": "frying-pan-lid",
+      "file": "images/frying-pan-lid.png",
+      "name": "煎煎锅锅盖",
+      "metadata": {
+        "description": "a frying pan lid",
+        "tags": [
+          "煎煎锅锅盖",
+          "frying pan lid",
+          "厨房餐具"
+        ],
+        "category": "厨房餐具",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.109375,
+          0.3125,
+          0.78125,
+          0.484375
+        ]
+      }
+    },
+    {
+      "id": "frying-pan",
+      "file": "images/frying-pan.png",
+      "name": "煎煎锅",
+      "metadata": {
+        "description": "a frying pan",
+        "tags": [
+          "煎煎锅",
+          "frying pan",
+          "厨房餐具"
+        ],
+        "category": "厨房餐具",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.09375,
+          0.296875,
+          0.796875,
+          0.3125
+        ]
+      }
+    },
+    {
+      "id": "ginger-bread-cutter",
+      "file": "images/ginger-bread-cutter.png",
+      "name": "姜饼模具",
+      "metadata": {
+        "description": "a ginger bread cutter",
+        "tags": [
+          "姜饼模具",
+          "ginger bread cutter",
+          "厨房餐具"
+        ],
+        "category": "厨房餐具",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.109375,
+          0.234375,
+          0.796875,
+          0.53125
+        ]
+      }
+    },
+    {
+      "id": "ginger-bread",
+      "file": "images/ginger-bread.png",
+      "name": "姜饼",
+      "metadata": {
+        "description": "a ginger bread",
+        "tags": [
+          "姜饼",
+          "ginger bread",
+          "甜点烘焙"
+        ],
+        "category": "甜点烘焙",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.109375,
+          0.25,
+          0.796875,
+          0.546875
+        ]
+      }
+    },
+    {
+      "id": "glass-wine",
+      "file": "images/glass-wine.png",
+      "name": "玻璃葡萄酒",
+      "metadata": {
+        "description": "a glass wine",
+        "tags": [
+          "玻璃葡萄酒",
+          "glass wine",
+          "厨房餐具"
+        ],
+        "category": "厨房餐具",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.359375,
+          0.203125,
+          0.28125,
+          0.59375
+        ]
+      }
+    },
+    {
+      "id": "glass",
+      "file": "images/glass.png",
+      "name": "玻璃",
+      "metadata": {
+        "description": "a glass",
+        "tags": [
+          "玻璃",
+          "glass",
+          "厨房餐具"
+        ],
+        "category": "厨房餐具",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.328125,
+          0.1875,
+          0.34375,
+          0.609375
+        ]
+      }
+    },
+    {
+      "id": "grapes",
+      "file": "images/grapes.png",
+      "name": "葡萄",
+      "metadata": {
+        "description": "a grapes",
+        "tags": [
+          "葡萄",
+          "grapes",
+          "水果蔬菜"
+        ],
+        "category": "水果蔬菜",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.296875,
+          0.140625,
+          0.40625,
+          0.65625
+        ]
+      }
+    },
+    {
+      "id": "honey",
+      "file": "images/honey.png",
+      "name": "蜂蜜",
+      "metadata": {
+        "description": "a honey",
+        "tags": [
+          "蜂蜜",
+          "honey",
+          "餐食料理"
+        ],
+        "category": "餐食料理",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.265625,
+          0.203125,
+          0.46875,
+          0.59375
+        ]
+      }
+    },
+    {
+      "id": "hot-dog-raw",
+      "file": "images/hot-dog-raw.png",
+      "name": "生热狗肠",
+      "metadata": {
+        "description": "a raw hot dog sausage",
+        "tags": [
+          "生热狗肠",
+          "raw hot dog sausage",
+          "餐食料理"
+        ],
+        "category": "餐食料理",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.265625,
+          0.1875,
+          0.46875,
+          0.625
+        ]
+      }
+    },
+    {
+      "id": "hot-dog",
+      "file": "images/hot-dog.png",
+      "name": "热狗",
+      "metadata": {
+        "description": "a hot dog",
+        "tags": [
+          "热狗",
+          "hot dog",
+          "餐食料理"
+        ],
+        "category": "餐食料理",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.21875,
+          0.15625,
+          0.5625,
+          0.65625
+        ]
+      }
+    },
+    {
+      "id": "ice-cream-cne",
+      "file": "images/ice-cream-cne.png",
+      "name": "冰淇淋甜筒",
+      "metadata": {
+        "description": "a ice cream cone",
+        "tags": [
+          "冰淇淋甜筒",
+          "ice cream cone",
+          "甜点烘焙"
+        ],
+        "category": "甜点烘焙",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.28125,
+          0.09375,
+          0.4375,
+          0.703125
+        ]
+      }
+    },
+    {
+      "id": "ice-cream-cup",
+      "file": "images/ice-cream-cup.png",
+      "name": "冰奶油杯子",
+      "metadata": {
+        "description": "a ice cream cup",
+        "tags": [
+          "冰奶油杯子",
+          "ice cream cup",
+          "厨房餐具",
+          "杯子"
+        ],
+        "category": "厨房餐具",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.21875,
+          0.140625,
+          0.5625,
+          0.65625
+        ]
+      }
+    },
+    {
+      "id": "ice-cream-scoop-chocolate",
+      "file": "images/ice-cream-scoop-chocolate.png",
+      "name": "冰奶油球巧克力",
+      "metadata": {
+        "description": "a ice cream scoop chocolate",
+        "tags": [
+          "冰奶油球巧克力",
+          "ice cream scoop chocolate",
+          "甜点烘焙"
+        ],
+        "category": "甜点烘焙",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.21875,
+          0.28125,
+          0.5625,
+          0.515625
+        ]
+      }
+    },
+    {
+      "id": "ice-cream-scoop-mint",
+      "file": "images/ice-cream-scoop-mint.png",
+      "name": "冰奶油球薄荷",
+      "metadata": {
+        "description": "a ice cream scoop mint",
+        "tags": [
+          "冰奶油球薄荷",
+          "ice cream scoop mint",
+          "甜点烘焙"
+        ],
+        "category": "甜点烘焙",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.21875,
+          0.28125,
+          0.5625,
+          0.515625
+        ]
+      }
+    },
+    {
+      "id": "ice-cream",
+      "file": "images/ice-cream.png",
+      "name": "冰淇淋",
+      "metadata": {
+        "description": "a ice cream",
+        "tags": [
+          "冰淇淋",
+          "ice cream",
+          "甜点烘焙"
+        ],
+        "category": "甜点烘焙",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.3125,
+          0.171875,
+          0.375,
+          0.625
+        ]
+      }
+    },
+    {
+      "id": "knife-block",
+      "file": "images/knife-block.png",
+      "name": "刀方块",
+      "metadata": {
+        "description": "a knife block",
+        "tags": [
+          "刀方块",
+          "knife block",
+          "厨房餐具",
+          "刀具"
+        ],
+        "category": "厨房餐具",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.34375,
+          0.34375,
+          0.34375,
+          0.46875
+        ]
+      }
+    },
+    {
+      "id": "leek",
+      "file": "images/leek.png",
+      "name": "韭葱",
+      "metadata": {
+        "description": "a leek",
+        "tags": [
+          "韭葱",
+          "leek",
+          "水果蔬菜"
+        ],
+        "category": "水果蔬菜",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.390625,
+          0.171875,
+          0.21875,
+          0.625
+        ]
+      }
+    },
+    {
+      "id": "lemon-half",
+      "file": "images/lemon-half.png",
+      "name": "柠檬半个",
+      "metadata": {
+        "description": "a lemon half",
+        "tags": [
+          "柠檬半个",
+          "lemon half",
+          "水果蔬菜"
+        ],
+        "category": "水果蔬菜",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.125,
+          0.09375,
+          0.75,
+          0.640625
+        ]
+      }
+    },
+    {
+      "id": "lemon",
+      "file": "images/lemon.png",
+      "name": "柠檬",
+      "metadata": {
+        "description": "a lemon",
+        "tags": [
+          "柠檬",
+          "lemon",
+          "水果蔬菜"
+        ],
+        "category": "水果蔬菜",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.234375,
+          0.203125,
+          0.53125,
+          0.59375
+        ]
+      }
+    },
+    {
+      "id": "loaf-baguette",
+      "file": "images/loaf-baguette.png",
+      "name": "法棍面包",
+      "metadata": {
+        "description": "a loaf baguette",
+        "tags": [
+          "法棍面包",
+          "loaf baguette",
+          "甜点烘焙"
+        ],
+        "category": "甜点烘焙",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.296875,
+          0.234375,
+          0.40625,
+          0.578125
+        ]
+      }
+    },
+    {
+      "id": "loaf-round",
+      "file": "images/loaf-round.png",
+      "name": "面包圆形",
+      "metadata": {
+        "description": "a loaf round",
+        "tags": [
+          "面包圆形",
+          "loaf round",
+          "甜点烘焙"
+        ],
+        "category": "甜点烘焙",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.25,
+          0.265625,
+          0.5,
+          0.53125
+        ]
+      }
+    },
+    {
+      "id": "loaf",
+      "file": "images/loaf.png",
+      "name": "面包",
+      "metadata": {
+        "description": "a loaf",
+        "tags": [
+          "面包",
+          "loaf",
+          "甜点烘焙"
+        ],
+        "category": "甜点烘焙",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.265625,
+          0.203125,
+          0.46875,
+          0.609375
+        ]
+      }
+    },
+    {
+      "id": "lollypop",
+      "file": "images/lollypop.png",
+      "name": "棒棒糖",
+      "metadata": {
+        "description": "a lollypop",
+        "tags": [
+          "棒棒糖",
+          "lollypop",
+          "甜点烘焙"
+        ],
+        "category": "甜点烘焙",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.328125,
+          0.1875,
+          0.34375,
+          0.609375
+        ]
+      }
+    },
+    {
+      "id": "maki-roe",
+      "file": "images/maki-roe.png",
+      "name": "寿司卷鱼子",
+      "metadata": {
+        "description": "a maki roe",
+        "tags": [
+          "寿司卷鱼子",
+          "maki roe",
+          "餐食料理"
+        ],
+        "category": "餐食料理",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.25,
+          0.265625,
+          0.5,
+          0.53125
+        ]
+      }
+    },
+    {
+      "id": "maki-salmon",
+      "file": "images/maki-salmon.png",
+      "name": "寿司卷三文鱼",
+      "metadata": {
+        "description": "a maki salmon",
+        "tags": [
+          "寿司卷三文鱼",
+          "maki salmon",
+          "餐食料理"
+        ],
+        "category": "餐食料理",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.21875,
+          0.21875,
+          0.5625,
+          0.5625
+        ]
+      }
+    },
+    {
+      "id": "maki-vegetable",
+      "file": "images/maki-vegetable.png",
+      "name": "寿司卷蔬菜",
+      "metadata": {
+        "description": "a maki vegetable",
+        "tags": [
+          "寿司卷蔬菜",
+          "maki vegetable",
+          "餐食料理"
+        ],
+        "category": "餐食料理",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.21875,
+          0.21875,
+          0.5625,
+          0.5625
+        ]
+      }
+    },
+    {
+      "id": "meat-cooked",
+      "file": "images/meat-cooked.png",
+      "name": "肉熟",
+      "metadata": {
+        "description": "a meat cooked",
+        "tags": [
+          "肉熟",
+          "meat cooked",
+          "餐食料理"
+        ],
+        "category": "餐食料理",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.09375,
+          0.28125,
+          0.78125,
+          0.40625
+        ]
+      }
+    },
+    {
+      "id": "meat-patty",
+      "file": "images/meat-patty.png",
+      "name": "肉肉饼",
+      "metadata": {
+        "description": "a meat patty",
+        "tags": [
+          "肉肉饼",
+          "meat patty",
+          "餐食料理"
+        ],
+        "category": "餐食料理",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.109375,
+          0.21875,
+          0.78125,
+          0.5625
+        ]
+      }
+    },
+    {
+      "id": "meat-raw",
+      "file": "images/meat-raw.png",
+      "name": "肉生",
+      "metadata": {
+        "description": "a meat raw",
+        "tags": [
+          "肉生",
+          "meat raw",
+          "餐食料理"
+        ],
+        "category": "餐食料理",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.09375,
+          0.28125,
+          0.78125,
+          0.40625
+        ]
+      }
+    },
+    {
+      "id": "meat-ribs",
+      "file": "images/meat-ribs.png",
+      "name": "肉排骨",
+      "metadata": {
+        "description": "a meat ribs",
+        "tags": [
+          "肉排骨",
+          "meat ribs",
+          "餐食料理"
+        ],
+        "category": "餐食料理",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.125,
+          0.234375,
+          0.796875,
+          0.546875
+        ]
+      }
+    },
+    {
+      "id": "meat-sausage",
+      "file": "images/meat-sausage.png",
+      "name": "肉香肠",
+      "metadata": {
+        "description": "a meat sausage",
+        "tags": [
+          "肉香肠",
+          "meat sausage",
+          "餐食料理"
+        ],
+        "category": "餐食料理",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.140625,
+          0.3125,
+          0.78125,
+          0.328125
+        ]
+      }
+    },
+    {
+      "id": "meat-tenderizer",
+      "file": "images/meat-tenderizer.png",
+      "name": "嫩肉锤",
+      "metadata": {
+        "description": "a meat tenderizer",
+        "tags": [
+          "嫩肉锤",
+          "meat tenderizer",
+          "餐食料理"
+        ],
+        "category": "餐食料理",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.265625,
+          0.15625,
+          0.578125,
+          0.640625
+        ]
+      }
+    },
+    {
+      "id": "mincemeat-pie",
+      "file": "images/mincemeat-pie.png",
+      "name": "肉馅派",
+      "metadata": {
+        "description": "a mincemeat pie",
+        "tags": [
+          "肉馅派",
+          "mincemeat pie",
+          "甜点烘焙"
+        ],
+        "category": "甜点烘焙",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.109375,
+          0.203125,
+          0.78125,
+          0.59375
+        ]
+      }
+    },
+    {
+      "id": "mortar-pestle",
+      "file": "images/mortar-pestle.png",
+      "name": "研钵与杵",
+      "metadata": {
+        "description": "a mortar pestle",
+        "tags": [
+          "研钵与杵",
+          "mortar pestle",
+          "厨房餐具"
+        ],
+        "category": "厨房餐具",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.390625,
+          0.21875,
+          0.21875,
+          0.578125
+        ]
+      }
+    },
+    {
+      "id": "mortar",
+      "file": "images/mortar.png",
+      "name": "研钵",
+      "metadata": {
+        "description": "a mortar",
+        "tags": [
+          "研钵",
+          "mortar",
+          "厨房餐具"
+        ],
+        "category": "厨房餐具",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.109375,
+          0.109375,
+          0.78125,
+          0.65625
+        ]
+      }
+    },
+    {
+      "id": "muffin",
+      "file": "images/muffin.png",
+      "name": "松饼",
+      "metadata": {
+        "description": "a muffin",
+        "tags": [
+          "松饼",
+          "muffin",
+          "甜点烘焙"
+        ],
+        "category": "甜点烘焙",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.1875,
+          0.21875,
+          0.625,
+          0.59375
+        ]
+      }
+    },
+    {
+      "id": "mug",
+      "file": "images/mug.png",
+      "name": "马克杯",
+      "metadata": {
+        "description": "a mug",
+        "tags": [
+          "马克杯",
+          "mug",
+          "厨房餐具"
+        ],
+        "category": "厨房餐具",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.28125,
+          0.109375,
+          0.5,
+          0.6875
+        ]
+      }
+    },
+    {
+      "id": "mushroom-half",
+      "file": "images/mushroom-half.png",
+      "name": "蘑菇半个",
+      "metadata": {
+        "description": "a mushroom half",
+        "tags": [
+          "蘑菇半个",
+          "mushroom half",
+          "水果蔬菜",
+          "蘑菇"
+        ],
+        "category": "水果蔬菜",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.21875,
+          0.28125,
+          0.484375,
+          0.5
+        ]
+      }
+    },
+    {
+      "id": "mushroom",
+      "file": "images/mushroom.png",
+      "name": "蘑菇",
+      "metadata": {
+        "description": "a mushroom",
+        "tags": [
+          "蘑菇",
+          "mushroom",
+          "水果蔬菜"
+        ],
+        "category": "水果蔬菜",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.203125,
+          0.171875,
+          0.578125,
+          0.625
+        ]
+      }
+    },
+    {
+      "id": "mussel-open",
+      "file": "images/mussel-open.png",
+      "name": "贻贝打开",
+      "metadata": {
+        "description": "a mussel open",
+        "tags": [
+          "贻贝打开",
+          "mussel open",
+          "餐食料理"
+        ],
+        "category": "餐食料理",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.125,
+          0.296875,
+          0.765625,
+          0.5
+        ]
+      }
+    },
+    {
+      "id": "mussel",
+      "file": "images/mussel.png",
+      "name": "贻贝",
+      "metadata": {
+        "description": "a mussel",
+        "tags": [
+          "贻贝",
+          "mussel",
+          "餐食料理"
+        ],
+        "category": "餐食料理",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.140625,
+          0.265625,
+          0.734375,
+          0.4375
+        ]
+      }
+    },
+    {
+      "id": "onion-half",
+      "file": "images/onion-half.png",
+      "name": "洋葱半个",
+      "metadata": {
+        "description": "a onion half",
+        "tags": [
+          "洋葱半个",
+          "onion half",
+          "水果蔬菜"
+        ],
+        "category": "水果蔬菜",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.21875,
+          0.328125,
+          0.484375,
+          0.46875
+        ]
+      }
+    },
+    {
+      "id": "onion",
+      "file": "images/onion.png",
+      "name": "洋葱",
+      "metadata": {
+        "description": "a onion",
+        "tags": [
+          "洋葱",
+          "onion",
+          "水果蔬菜"
+        ],
+        "category": "水果蔬菜",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.25,
+          0.25,
+          0.515625,
+          0.546875
+        ]
+      }
+    },
+    {
+      "id": "orange",
+      "file": "images/orange.png",
+      "name": "橙子",
+      "metadata": {
+        "description": "a orange",
+        "tags": [
+          "橙子",
+          "orange",
+          "水果蔬菜"
+        ],
+        "category": "水果蔬菜",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.25,
+          0.265625,
+          0.5,
+          0.53125
+        ]
+      }
+    },
+    {
+      "id": "pan-stew",
+      "file": "images/pan-stew.png",
+      "name": "煎锅炖菜",
+      "metadata": {
+        "description": "a pan stew",
+        "tags": [
+          "煎锅炖菜",
+          "pan stew",
+          "厨房餐具"
+        ],
+        "category": "厨房餐具",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.109375,
+          0.234375,
+          0.78125,
+          0.46875
+        ]
+      }
+    },
+    {
+      "id": "pan",
+      "file": "images/pan.png",
+      "name": "煎锅",
+      "metadata": {
+        "description": "a pan",
+        "tags": [
+          "煎锅",
+          "pan",
+          "厨房餐具"
+        ],
+        "category": "厨房餐具",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.109375,
+          0.234375,
+          0.78125,
+          0.46875
+        ]
+      }
+    },
+    {
+      "id": "pancakes",
+      "file": "images/pancakes.png",
+      "name": "煎饼",
+      "metadata": {
+        "description": "a pancakes",
+        "tags": [
+          "煎饼",
+          "pancakes",
+          "餐食料理"
+        ],
+        "category": "餐食料理",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.109375,
+          0.328125,
+          0.78125,
+          0.46875
+        ]
+      }
+    },
+    {
+      "id": "paprika-slice",
+      "file": "images/paprika-slice.png",
+      "name": "甜椒切片",
+      "metadata": {
+        "description": "a paprika slice",
+        "tags": [
+          "甜椒切片",
+          "paprika slice",
+          "水果蔬菜"
+        ],
+        "category": "水果蔬菜",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.109375,
+          0.21875,
+          0.78125,
+          0.546875
+        ]
+      }
+    },
+    {
+      "id": "paprika",
+      "file": "images/paprika.png",
+      "name": "甜椒",
+      "metadata": {
+        "description": "a paprika",
+        "tags": [
+          "甜椒",
+          "paprika",
+          "水果蔬菜"
+        ],
+        "category": "水果蔬菜",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.265625,
+          0.265625,
+          0.46875,
+          0.53125
+        ]
+      }
+    },
+    {
+      "id": "peanut-butter",
+      "file": "images/peanut-butter.png",
+      "name": "花生黄油",
+      "metadata": {
+        "description": "a peanut butter",
+        "tags": [
+          "花生黄油",
+          "peanut butter",
+          "餐食料理"
+        ],
+        "category": "餐食料理",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.3125,
+          0.1875,
+          0.375,
+          0.609375
+        ]
+      }
+    },
+    {
+      "id": "pear-half",
+      "file": "images/pear-half.png",
+      "name": "梨半个",
+      "metadata": {
+        "description": "a pear half",
+        "tags": [
+          "梨半个",
+          "pear half",
+          "水果蔬菜"
+        ],
+        "category": "水果蔬菜",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.28125,
+          0.3125,
+          0.375,
+          0.484375
+        ]
+      }
+    },
+    {
+      "id": "pear",
+      "file": "images/pear.png",
+      "name": "梨",
+      "metadata": {
+        "description": "a pear",
+        "tags": [
+          "梨",
+          "pear",
+          "水果蔬菜"
+        ],
+        "category": "水果蔬菜",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.296875,
+          0.234375,
+          0.40625,
+          0.5625
+        ]
+      }
+    },
+    {
+      "id": "pepper-mill",
+      "file": "images/pepper-mill.png",
+      "name": "胡椒研磨器",
+      "metadata": {
+        "description": "a pepper mill",
+        "tags": [
+          "胡椒研磨器",
+          "pepper mill",
+          "厨房餐具"
+        ],
+        "category": "厨房餐具",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.40625,
+          0.21875,
+          0.1875,
+          0.578125
+        ]
+      }
+    },
+    {
+      "id": "pepper",
+      "file": "images/pepper.png",
+      "name": "胡椒",
+      "metadata": {
+        "description": "a pepper",
+        "tags": [
+          "胡椒",
+          "pepper",
+          "餐食料理"
+        ],
+        "category": "餐食料理",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.09375,
+          0.328125,
+          0.78125,
+          0.34375
+        ]
+      }
+    },
+    {
+      "id": "pie",
+      "file": "images/pie.png",
+      "name": "派",
+      "metadata": {
+        "description": "a pie",
+        "tags": [
+          "派",
+          "pie",
+          "甜点烘焙"
+        ],
+        "category": "甜点烘焙",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.109375,
+          0.234375,
+          0.78125,
+          0.515625
+        ]
+      }
+    },
+    {
+      "id": "pineapple",
+      "file": "images/pineapple.png",
+      "name": "菠萝",
+      "metadata": {
+        "description": "a pineapple",
+        "tags": [
+          "菠萝",
+          "pineapple",
+          "水果蔬菜"
+        ],
+        "category": "水果蔬菜",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.34375,
+          0.1875,
+          0.3125,
+          0.609375
+        ]
+      }
+    },
+    {
+      "id": "pizza-box",
+      "file": "images/pizza-box.png",
+      "name": "披萨纸箱",
+      "metadata": {
+        "description": "a pizza box",
+        "tags": [
+          "披萨纸箱",
+          "pizza box",
+          "厨房餐具"
+        ],
+        "category": "厨房餐具",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.234375,
+          0.296875,
+          0.53125,
+          0.515625
+        ]
+      }
+    },
+    {
+      "id": "pizza-cutter",
+      "file": "images/pizza-cutter.png",
+      "name": "披萨切模",
+      "metadata": {
+        "description": "a pizza cutter",
+        "tags": [
+          "披萨切模",
+          "pizza cutter",
+          "厨房餐具"
+        ],
+        "category": "厨房餐具",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.25,
+          0.203125,
+          0.609375,
+          0.59375
+        ]
+      }
+    },
+    {
+      "id": "pizza",
+      "file": "images/pizza.png",
+      "name": "披萨",
+      "metadata": {
+        "description": "a pizza",
+        "tags": [
+          "披萨",
+          "pizza",
+          "餐食料理"
+        ],
+        "category": "餐食料理",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.109375,
+          0.265625,
+          0.78125,
+          0.484375
+        ]
+      }
+    },
+    {
+      "id": "plate-broken",
+      "file": "images/plate-broken.png",
+      "name": "盘子破碎",
+      "metadata": {
+        "description": "a plate broken",
+        "tags": [
+          "盘子破碎",
+          "plate broken",
+          "厨房餐具"
+        ],
+        "category": "厨房餐具",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.109375,
+          0.234375,
+          0.78125,
+          0.484375
+        ]
+      }
+    },
+    {
+      "id": "plate-deep",
+      "file": "images/plate-deep.png",
+      "name": "盘子深口",
+      "metadata": {
+        "description": "a plate deep",
+        "tags": [
+          "盘子深口",
+          "plate deep",
+          "厨房餐具"
+        ],
+        "category": "厨房餐具",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.109375,
+          0.21875,
+          0.78125,
+          0.515625
+        ]
+      }
+    },
+    {
+      "id": "plate-dinner",
+      "file": "images/plate-dinner.png",
+      "name": "盘子晚餐",
+      "metadata": {
+        "description": "a plate dinner",
+        "tags": [
+          "盘子晚餐",
+          "plate dinner",
+          "厨房餐具"
+        ],
+        "category": "厨房餐具",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.109375,
+          0.28125,
+          0.78125,
+          0.484375
+        ]
+      }
+    },
+    {
+      "id": "plate-rectangle",
+      "file": "images/plate-rectangle.png",
+      "name": "盘子长方形",
+      "metadata": {
+        "description": "a plate rectangle",
+        "tags": [
+          "盘子长方形",
+          "plate rectangle",
+          "厨房餐具"
+        ],
+        "category": "厨房餐具",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.109375,
+          0.203125,
+          0.78125,
+          0.53125
+        ]
+      }
+    },
+    {
+      "id": "plate-sauerkraut",
+      "file": "images/plate-sauerkraut.png",
+      "name": "盘子酸菜",
+      "metadata": {
+        "description": "a plate sauerkraut",
+        "tags": [
+          "盘子酸菜",
+          "plate sauerkraut",
+          "厨房餐具"
+        ],
+        "category": "厨房餐具",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.109375,
+          0.265625,
+          0.78125,
+          0.484375
+        ]
+      }
+    },
+    {
+      "id": "plate",
+      "file": "images/plate.png",
+      "name": "盘子",
+      "metadata": {
+        "description": "a plate",
+        "tags": [
+          "盘子",
+          "plate",
+          "厨房餐具"
+        ],
+        "category": "厨房餐具",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.109375,
+          0.234375,
+          0.78125,
+          0.484375
+        ]
+      }
+    },
+    {
+      "id": "popsicle-chocolate",
+      "file": "images/popsicle-chocolate.png",
+      "name": "冰棒巧克力",
+      "metadata": {
+        "description": "a popsicle chocolate",
+        "tags": [
+          "冰棒巧克力",
+          "popsicle chocolate",
+          "甜点烘焙"
+        ],
+        "category": "甜点烘焙",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.328125,
+          0.171875,
+          0.34375,
+          0.625
+        ]
+      }
+    },
+    {
+      "id": "popsicle",
+      "file": "images/popsicle.png",
+      "name": "冰棒",
+      "metadata": {
+        "description": "a popsicle",
+        "tags": [
+          "冰棒",
+          "popsicle",
+          "甜点烘焙"
+        ],
+        "category": "甜点烘焙",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.359375,
+          0.171875,
+          0.28125,
+          0.625
+        ]
+      }
+    },
+    {
+      "id": "pot-lid",
+      "file": "images/pot-lid.png",
+      "name": "汤锅盖",
+      "metadata": {
+        "description": "a pot lid",
+        "tags": [
+          "汤锅盖",
+          "pot lid",
+          "厨房餐具"
+        ],
+        "category": "厨房餐具",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.09375,
+          0.296875,
+          0.796875,
+          0.484375
+        ]
+      }
+    },
+    {
+      "id": "pot-stew-lid",
+      "file": "images/pot-stew-lid.png",
+      "name": "锅炖菜锅盖",
+      "metadata": {
+        "description": "a pot stew lid",
+        "tags": [
+          "锅炖菜锅盖",
+          "pot stew lid",
+          "厨房餐具"
+        ],
+        "category": "厨房餐具",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.09375,
+          0.296875,
+          0.796875,
+          0.484375
+        ]
+      }
+    },
+    {
+      "id": "pot-stew",
+      "file": "images/pot-stew.png",
+      "name": "锅炖菜",
+      "metadata": {
+        "description": "a pot stew",
+        "tags": [
+          "锅炖菜",
+          "pot stew",
+          "厨房餐具"
+        ],
+        "category": "厨房餐具",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.109375,
+          0.171875,
+          0.78125,
+          0.625
+        ]
+      }
+    },
+    {
+      "id": "pot",
+      "file": "images/pot.png",
+      "name": "汤锅",
+      "metadata": {
+        "description": "a pot",
+        "tags": [
+          "汤锅",
+          "pot",
+          "厨房餐具"
+        ],
+        "category": "厨房餐具",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.109375,
+          0.171875,
+          0.78125,
+          0.625
+        ]
+      }
+    },
+    {
+      "id": "pudding",
+      "file": "images/pudding.png",
+      "name": "布丁",
+      "metadata": {
+        "description": "a pudding",
+        "tags": [
+          "布丁",
+          "pudding",
+          "甜点烘焙"
+        ],
+        "category": "甜点烘焙",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.25,
+          0.25,
+          0.5,
+          0.546875
+        ]
+      }
+    },
+    {
+      "id": "pumpkin-basic",
+      "file": "images/pumpkin-basic.png",
+      "name": "南瓜基础",
+      "metadata": {
+        "description": "a pumpkin basic",
+        "tags": [
+          "南瓜基础",
+          "pumpkin basic",
+          "水果蔬菜"
+        ],
+        "category": "水果蔬菜",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.1875,
+          0.296875,
+          0.625,
+          0.5
+        ]
+      }
+    },
+    {
+      "id": "pumpkin",
+      "file": "images/pumpkin.png",
+      "name": "南瓜",
+      "metadata": {
+        "description": "a pumpkin",
+        "tags": [
+          "南瓜",
+          "pumpkin",
+          "水果蔬菜"
+        ],
+        "category": "水果蔬菜",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.171875,
+          0.25,
+          0.65625,
+          0.5625
+        ]
+      }
+    },
+    {
+      "id": "radish",
+      "file": "images/radish.png",
+      "name": "萝卜",
+      "metadata": {
+        "description": "a radish",
+        "tags": [
+          "萝卜",
+          "radish",
+          "水果蔬菜"
+        ],
+        "category": "水果蔬菜",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.296875,
+          0.234375,
+          0.40625,
+          0.5625
+        ]
+      }
+    },
+    {
+      "id": "rice-ball",
+      "file": "images/rice-ball.png",
+      "name": "饭团",
+      "metadata": {
+        "description": "a rice ball",
+        "tags": [
+          "饭团",
+          "rice ball",
+          "餐食料理"
+        ],
+        "category": "餐食料理",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.25,
+          0.234375,
+          0.5,
+          0.578125
+        ]
+      }
+    },
+    {
+      "id": "rollingPin",
+      "file": "images/rollingPin.png",
+      "name": "擀面杖",
+      "metadata": {
+        "description": "a rolling pin",
+        "tags": [
+          "擀面杖",
+          "rolling pin",
+          "厨房餐具"
+        ],
+        "category": "厨房餐具",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.296875,
+          0.203125,
+          0.40625,
+          0.59375
+        ]
+      }
+    },
+    {
+      "id": "salad",
+      "file": "images/salad.png",
+      "name": "沙拉",
+      "metadata": {
+        "description": "a salad",
+        "tags": [
+          "沙拉",
+          "salad",
+          "餐食料理"
+        ],
+        "category": "餐食料理",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.109375,
+          0.171875,
+          0.78125,
+          0.625
+        ]
+      }
+    },
+    {
+      "id": "sandwich",
+      "file": "images/sandwich.png",
+      "name": "三明治",
+      "metadata": {
+        "description": "a sandwich",
+        "tags": [
+          "三明治",
+          "sandwich",
+          "餐食料理"
+        ],
+        "category": "餐食料理",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.109375,
+          0.3125,
+          0.78125,
+          0.484375
+        ]
+      }
+    },
+    {
+      "id": "sausage-half",
+      "file": "images/sausage-half.png",
+      "name": "香肠半个",
+      "metadata": {
+        "description": "a sausage half",
+        "tags": [
+          "香肠半个",
+          "sausage half",
+          "餐食料理"
+        ],
+        "category": "餐食料理",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.21875,
+          0.28125,
+          0.484375,
+          0.515625
+        ]
+      }
+    },
+    {
+      "id": "sausage",
+      "file": "images/sausage.png",
+      "name": "香肠",
+      "metadata": {
+        "description": "a sausage",
+        "tags": [
+          "香肠",
+          "sausage",
+          "餐食料理"
+        ],
+        "category": "餐食料理",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.25,
+          0.203125,
+          0.5,
+          0.59375
+        ]
+      }
+    },
+    {
+      "id": "shaker-pepper",
+      "file": "images/shaker-pepper.png",
+      "name": "调味瓶胡椒",
+      "metadata": {
+        "description": "a shaker pepper",
+        "tags": [
+          "调味瓶胡椒",
+          "shaker pepper",
+          "厨房餐具"
+        ],
+        "category": "厨房餐具",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.34375,
+          0.234375,
+          0.3125,
+          0.5625
+        ]
+      }
+    },
+    {
+      "id": "shaker-salt",
+      "file": "images/shaker-salt.png",
+      "name": "调味瓶盐",
+      "metadata": {
+        "description": "a shaker salt",
+        "tags": [
+          "调味瓶盐",
+          "shaker salt",
+          "厨房餐具"
+        ],
+        "category": "厨房餐具",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.34375,
+          0.234375,
+          0.3125,
+          0.5625
+        ]
+      }
+    },
+    {
+      "id": "skewer-vegetables",
+      "file": "images/skewer-vegetables.png",
+      "name": "烤串蔬菜",
+      "metadata": {
+        "description": "a skewer vegetables",
+        "tags": [
+          "烤串蔬菜",
+          "skewer vegetables",
+          "餐食料理"
+        ],
+        "category": "餐食料理",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.28125,
+          0.171875,
+          0.453125,
+          0.640625
+        ]
+      }
+    },
+    {
+      "id": "skewer",
+      "file": "images/skewer.png",
+      "name": "烤串",
+      "metadata": {
+        "description": "a skewer",
+        "tags": [
+          "烤串",
+          "skewer",
+          "餐食料理"
+        ],
+        "category": "餐食料理",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.28125,
+          0.1875,
+          0.453125,
+          0.625
+        ]
+      }
+    },
+    {
+      "id": "soda-bottle",
+      "file": "images/soda-bottle.png",
+      "name": "汽水瓶子",
+      "metadata": {
+        "description": "a soda bottle",
+        "tags": [
+          "汽水瓶子",
+          "soda bottle",
+          "厨房餐具"
+        ],
+        "category": "厨房餐具",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.390625,
+          0.21875,
+          0.21875,
+          0.59375
+        ]
+      }
+    },
+    {
+      "id": "soda-can-crushed",
+      "file": "images/soda-can-crushed.png",
+      "name": "汽水罐头压扁",
+      "metadata": {
+        "description": "a soda can crushed",
+        "tags": [
+          "汽水罐头压扁",
+          "soda can crushed",
+          "厨房餐具"
+        ],
+        "category": "厨房餐具",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.21875,
+          0.234375,
+          0.5625,
+          0.5625
+        ]
+      }
+    },
+    {
+      "id": "soda-can",
+      "file": "images/soda-can.png",
+      "name": "汽水罐头",
+      "metadata": {
+        "description": "a soda can",
+        "tags": [
+          "汽水罐头",
+          "soda can",
+          "厨房餐具"
+        ],
+        "category": "厨房餐具",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.328125,
+          0.21875,
+          0.34375,
+          0.578125
+        ]
+      }
+    },
+    {
+      "id": "soda-glass",
+      "file": "images/soda-glass.png",
+      "name": "汽水玻璃",
+      "metadata": {
+        "description": "a soda glass",
+        "tags": [
+          "汽水玻璃",
+          "soda glass",
+          "厨房餐具"
+        ],
+        "category": "厨房餐具",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.28125,
+          0.203125,
+          0.421875,
+          0.609375
+        ]
+      }
+    },
+    {
+      "id": "soda",
+      "file": "images/soda.png",
+      "name": "汽水",
+      "metadata": {
+        "description": "a soda",
+        "tags": [
+          "汽水",
+          "soda",
+          "饮品酒水"
+        ],
+        "category": "饮品酒水",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.328125,
+          0.25,
+          0.34375,
+          0.546875
+        ]
+      }
+    },
+    {
+      "id": "soy",
+      "file": "images/soy.png",
+      "name": "酱油",
+      "metadata": {
+        "description": "a soy",
+        "tags": [
+          "酱油",
+          "soy",
+          "餐食料理"
+        ],
+        "category": "餐食料理",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.125,
+          0.203125,
+          0.75,
+          0.484375
+        ]
+      }
+    },
+    {
+      "id": "steamer",
+      "file": "images/steamer.png",
+      "name": "蒸笼",
+      "metadata": {
+        "description": "a steamer",
+        "tags": [
+          "蒸笼",
+          "steamer",
+          "厨房餐具"
+        ],
+        "category": "厨房餐具",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.28125,
+          0.234375,
+          0.4375,
+          0.578125
+        ]
+      }
+    },
+    {
+      "id": "strawberry",
+      "file": "images/strawberry.png",
+      "name": "草莓",
+      "metadata": {
+        "description": "a strawberry",
+        "tags": [
+          "草莓",
+          "strawberry",
+          "水果蔬菜"
+        ],
+        "category": "水果蔬菜",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.265625,
+          0.1875,
+          0.46875,
+          0.609375
+        ]
+      }
+    },
+    {
+      "id": "styrofoam-dinner",
+      "file": "images/styrofoam-dinner.png",
+      "name": "外带晚餐纸箱",
+      "metadata": {
+        "description": "a takeaway dinner box",
+        "tags": [
+          "外带晚餐纸箱",
+          "takeaway dinner box",
+          "厨房餐具"
+        ],
+        "category": "厨房餐具",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.265625,
+          0.203125,
+          0.46875,
+          0.609375
+        ]
+      }
+    },
+    {
+      "id": "styrofoam",
+      "file": "images/styrofoam.png",
+      "name": "泡沫餐盒",
+      "metadata": {
+        "description": "a styrofoam",
+        "tags": [
+          "泡沫餐盒",
+          "styrofoam",
+          "厨房餐具"
+        ],
+        "category": "厨房餐具",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.265625,
+          0.203125,
+          0.46875,
+          0.609375
+        ]
+      }
+    },
+    {
+      "id": "sub",
+      "file": "images/sub.png",
+      "name": "长三明治",
+      "metadata": {
+        "description": "a sub",
+        "tags": [
+          "长三明治",
+          "sub",
+          "餐食料理"
+        ],
+        "category": "餐食料理",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.109375,
+          0.28125,
+          0.78125,
+          0.46875
+        ]
+      }
+    },
+    {
+      "id": "sundae",
+      "file": "images/sundae.png",
+      "name": "圣代",
+      "metadata": {
+        "description": "a sundae",
+        "tags": [
+          "圣代",
+          "sundae",
+          "餐食料理"
+        ],
+        "category": "餐食料理",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.390625,
+          0.234375,
+          0.21875,
+          0.5625
+        ]
+      }
+    },
+    {
+      "id": "sushi-egg",
+      "file": "images/sushi-egg.png",
+      "name": "玉子寿司",
+      "metadata": {
+        "description": "a sushi egg",
+        "tags": [
+          "玉子寿司",
+          "sushi egg",
+          "餐食料理"
+        ],
+        "category": "餐食料理",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.125,
+          0.21875,
+          0.75,
+          0.546875
+        ]
+      }
+    },
+    {
+      "id": "sushi-salmon",
+      "file": "images/sushi-salmon.png",
+      "name": "三文鱼寿司",
+      "metadata": {
+        "description": "a sushi salmon",
+        "tags": [
+          "三文鱼寿司",
+          "sushi salmon",
+          "餐食料理"
+        ],
+        "category": "餐食料理",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.109375,
+          0.25,
+          0.78125,
+          0.53125
+        ]
+      }
+    },
+    {
+      "id": "taco",
+      "file": "images/taco.png",
+      "name": "塔可",
+      "metadata": {
+        "description": "a taco",
+        "tags": [
+          "塔可",
+          "taco",
+          "餐食料理"
+        ],
+        "category": "餐食料理",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.328125,
+          0.296875,
+          0.34375,
+          0.515625
+        ]
+      }
+    },
+    {
+      "id": "tajine-lid",
+      "file": "images/tajine-lid.png",
+      "name": "塔吉锅锅盖",
+      "metadata": {
+        "description": "a tajine lid",
+        "tags": [
+          "塔吉锅锅盖",
+          "tajine lid",
+          "厨房餐具"
+        ],
+        "category": "厨房餐具",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.21875,
+          0.328125,
+          0.5625,
+          0.46875
+        ]
+      }
+    },
+    {
+      "id": "tajine",
+      "file": "images/tajine.png",
+      "name": "塔吉锅",
+      "metadata": {
+        "description": "a tajine",
+        "tags": [
+          "塔吉锅",
+          "tajine",
+          "厨房餐具"
+        ],
+        "category": "厨房餐具",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.109375,
+          0.203125,
+          0.78125,
+          0.515625
+        ]
+      }
+    },
+    {
+      "id": "tomato-slice",
+      "file": "images/tomato-slice.png",
+      "name": "番茄切片",
+      "metadata": {
+        "description": "a tomato slice",
+        "tags": [
+          "番茄切片",
+          "tomato slice",
+          "水果蔬菜"
+        ],
+        "category": "水果蔬菜",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.109375,
+          0.21875,
+          0.78125,
+          0.5625
+        ]
+      }
+    },
+    {
+      "id": "tomato",
+      "file": "images/tomato.png",
+      "name": "番茄",
+      "metadata": {
+        "description": "a tomato",
+        "tags": [
+          "番茄",
+          "tomato",
+          "水果蔬菜"
+        ],
+        "category": "水果蔬菜",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.203125,
+          0.203125,
+          0.59375,
+          0.609375
+        ]
+      }
+    },
+    {
+      "id": "turkey",
+      "file": "images/turkey.png",
+      "name": "火鸡",
+      "metadata": {
+        "description": "a turkey",
+        "tags": [
+          "火鸡",
+          "turkey",
+          "餐食料理"
+        ],
+        "category": "餐食料理",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.15625,
+          0.203125,
+          0.78125,
+          0.578125
+        ]
+      }
+    },
+    {
+      "id": "utensil-fork",
+      "file": "images/utensil-fork.png",
+      "name": "餐具叉",
+      "metadata": {
+        "description": "a utensil fork",
+        "tags": [
+          "餐具叉",
+          "utensil fork",
+          "厨房餐具"
+        ],
+        "category": "厨房餐具",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.265625,
+          0.21875,
+          0.5,
+          0.578125
+        ]
+      }
+    },
+    {
+      "id": "utensil-knife",
+      "file": "images/utensil-knife.png",
+      "name": "餐具刀",
+      "metadata": {
+        "description": "a utensil knife",
+        "tags": [
+          "餐具刀",
+          "utensil knife",
+          "厨房餐具",
+          "刀具"
+        ],
+        "category": "厨房餐具",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.296875,
+          0.234375,
+          0.421875,
+          0.5625
+        ]
+      }
+    },
+    {
+      "id": "utensil-spoon",
+      "file": "images/utensil-spoon.png",
+      "name": "餐具勺",
+      "metadata": {
+        "description": "a utensil spoon",
+        "tags": [
+          "餐具勺",
+          "utensil spoon",
+          "厨房餐具"
+        ],
+        "category": "厨房餐具",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.265625,
+          0.203125,
+          0.484375,
+          0.59375
+        ]
+      }
+    },
+    {
+      "id": "waffle",
+      "file": "images/waffle.png",
+      "name": "华夫饼",
+      "metadata": {
+        "description": "a waffle",
+        "tags": [
+          "华夫饼",
+          "waffle",
+          "甜点烘焙"
+        ],
+        "category": "甜点烘焙",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.109375,
+          0.234375,
+          0.78125,
+          0.53125
+        ]
+      }
+    },
+    {
+      "id": "watermelon",
+      "file": "images/watermelon.png",
+      "name": "西瓜",
+      "metadata": {
+        "description": "a watermelon",
+        "tags": [
+          "西瓜",
+          "watermelon",
+          "水果蔬菜"
+        ],
+        "category": "水果蔬菜",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.234375,
+          0.21875,
+          0.53125,
+          0.578125
+        ]
+      }
+    },
+    {
+      "id": "whipped-cream",
+      "file": "images/whipped-cream.png",
+      "name": "打发奶油",
+      "metadata": {
+        "description": "a whipped cream",
+        "tags": [
+          "打发奶油",
+          "whipped cream",
+          "甜点烘焙"
+        ],
+        "category": "甜点烘焙",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.234375,
+          0.34375,
+          0.53125,
+          0.4375
+        ]
+      }
+    },
+    {
+      "id": "whisk",
+      "file": "images/whisk.png",
+      "name": "打蛋器",
+      "metadata": {
+        "description": "a whisk",
+        "tags": [
+          "打蛋器",
+          "whisk",
+          "厨房餐具"
+        ],
+        "category": "厨房餐具",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.28125,
+          0.15625,
+          0.484375,
+          0.65625
+        ]
+      }
+    },
+    {
+      "id": "whole-ham",
+      "file": "images/whole-ham.png",
+      "name": "整个火腿",
+      "metadata": {
+        "description": "a whole ham",
+        "tags": [
+          "整个火腿",
+          "whole ham",
+          "餐食料理"
+        ],
+        "category": "餐食料理",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.09375,
+          0.203125,
+          0.78125,
+          0.484375
+        ]
+      }
+    },
+    {
+      "id": "wholer-ham",
+      "file": "images/wholer-ham.png",
+      "name": "整个火腿",
+      "metadata": {
+        "description": "a whole ham",
+        "tags": [
+          "整个火腿",
+          "whole ham",
+          "餐食料理"
+        ],
+        "category": "餐食料理",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.109375,
+          0.28125,
+          0.78125,
+          0.359375
+        ]
+      }
+    },
+    {
+      "id": "wine-red",
+      "file": "images/wine-red.png",
+      "name": "葡萄酒红色",
+      "metadata": {
+        "description": "a wine red",
+        "tags": [
+          "葡萄酒红色",
+          "wine red",
+          "饮品酒水"
+        ],
+        "category": "饮品酒水",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.40625,
+          0.234375,
+          0.1875,
+          0.5625
+        ]
+      }
+    },
+    {
+      "id": "wine-white",
+      "file": "images/wine-white.png",
+      "name": "葡萄酒白色",
+      "metadata": {
+        "description": "a wine white",
+        "tags": [
+          "葡萄酒白色",
+          "wine white",
+          "饮品酒水"
+        ],
+        "category": "饮品酒水",
+        "layoutLabel": "object",
+        "preferredSize": 160,
+        "provenance": {
+          "library": "Kenney Food Kit",
+          "source": "https://kenney.nl/assets/food-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.390625,
+          0.21875,
+          0.21875,
+          0.59375
+        ]
+      }
+    }
+  ]
+}

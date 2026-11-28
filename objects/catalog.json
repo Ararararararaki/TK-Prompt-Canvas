@@ -1,0 +1,11 @@
+{
+  "format": "tk-object-catalog/1",
+  "manifests": [
+    "starter/library.tkassets.json",
+    "fluent/library.tkassets.json",
+    "kenney-food/library.tkassets.json",
+    "kenney-furniture/library.tkassets.json",
+    "kenney-nature/library.tkassets.json",
+    "kenney-space/library.tkassets.json"
+  ]
+}
