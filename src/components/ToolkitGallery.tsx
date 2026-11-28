@@ -1,0 +1,1156 @@
+import {
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type MouseEvent,
+  type KeyboardEvent,
+} from "react";
+import {
+  Archive,
+  ChevronLeft,
+  ChevronRight,
+  ImagePlus,
+  Images,
+  RefreshCw,
+  Search,
+} from "lucide-react";
+import type { GalleryItem, GallerySource } from "../../shared/gallery";
+import { isLibraryAsset, type Asset } from "../../shared/model";
+import { galleryMatchKey } from "../../shared/gallery";
+import {
+  addImported,
+  locateAssetInLibrary,
+  saveAssetsToLibrary,
+} from "../core/actions";
+import { useStore } from "../core/store";
+import ImagePreview from "./ImagePreview";
+import TagSearchInput from "./TagSearchInput";
+import GalleryFilterControl from "./GalleryFilters";
+import GalleryHistory from "./GalleryHistory";
+import GalleryHover, {
+  GalleryThumbnail,
+  useGalleryHover,
+} from "./GalleryHover";
+import {
+  galleryFeedItems,
+  galleryFeedNext,
+  galleryFeedIndexes,
+  type GalleryChunk,
+} from "../core/gallery-feed";
+import AssetMenu from "./AssetMenu";
+import QuickImagePrompt, { type QuickImageRequest } from "./QuickImagePrompt";
+import {
+  emptyGalleryVisit,
+  readGallerySources,
+  readGalleryView,
+  rememberGallerySources,
+  writeGalleryView,
+  editGalleryHistory,
+  type GalleryView,
+  type GalleryVisit,
+} from "../core/gallery-preferences";
+
+const message = (error: unknown) =>
+  (error instanceof Error ? error.message : String(error)).replace(
+    /^Error invoking remote method '[^']+': (?:Error: )?/,
+    "",
+  );
+const localSource = "project";
+const localPageSize = 30;
+
+export default function ToolkitGallery({
+  binding,
+}: {
+  binding?: {
+    nodeId: string;
+    asset?: Asset;
+    select: (asset: Asset) => boolean;
+  };
+} = {}) {
+  const projectId = useStore((s) => s.project.id);
+  const assets = useStore((s) => s.project.assets);
+  const scope = binding ? `node:${projectId}:${binding.nodeId}` : "sidebar";
+  const [view, setView] = useState(() => readGalleryView(scope));
+  const remembered = useRef(view);
+  const [previewAsset, setPreviewAsset] = useState<Asset | null>(null);
+  const [boundKey, setBoundKey] = useState<{
+    key: string;
+    assetId: string;
+  } | null>(null);
+  const importTurn = useRef(0);
+  const bindingRef = useRef(binding);
+  bindingRef.current = binding;
+  const [sources, setSources] = useState<GallerySource[]>(readGallerySources);
+  const [sourceId, setSourceId] = useState(() =>
+    (binding && view.source === localSource) ||
+    sources.some((item) => item.id === view.source)
+      ? view.source
+      : "",
+  );
+  const activeSource = useRef(sourceId);
+  activeSource.current = sourceId;
+  const [chunks, setChunks] = useState<GalleryChunk[]>([]);
+  const chunksRef = useRef(chunks);
+  const feedSignature = useRef("");
+  chunksRef.current = chunks;
+  const feedItems = useMemo(() => galleryFeedItems(chunks), [chunks]);
+  const items = useMemo(() => feedItems.map(({ item }) => item), [feedItems]);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [moreError, setMoreError] = useState("");
+  const [cacheWarning, setCacheWarning] = useState("");
+  const pendingPage = useRef<number | null>(null);
+  const requestId = useRef(crypto.randomUUID());
+  const activeRequest = useRef("");
+  const [preview, setPreview] = useState<GalleryItem | null>(null);
+  const hover = useGalleryHover();
+  const hoverEnabled = view.hoverPreview !== false;
+  const scrollFrame = useRef(0);
+  const [quick, setQuick] = useState<QuickImageRequest | null>(null);
+  const [menu, setMenu] = useState<{
+    item: GalleryItem | Asset;
+    x: number;
+    y: number;
+  } | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+  const [sourceError, setSourceError] = useState("");
+  const [saveError, setSaveError] = useState("");
+  const request = useRef(0);
+  const results = useRef<HTMLDivElement>(null);
+  const restoreScroll = useRef<number | null>(0);
+  const restoring = useRef(false);
+  const pendingJump = useRef<number | null>(null);
+  const source = sources.find((item) => item.id === sourceId);
+  const local = !!binding && sourceId === localSource;
+  const current = view.visits[sourceId] ?? emptyGalleryVisit;
+  const { draft: query, resolved: correction, pages, filters } = current;
+  useEffect(() => {
+    hover.close();
+    return () => cancelAnimationFrame(scrollFrame.current);
+  }, [sourceId, current.query, filters]);
+  const next = galleryFeedNext(chunks, pages);
+  const selected = items.find((item) => item.key === current.selected);
+  const localItems = useMemo(() => {
+    if (!local) return [];
+    const terms = current.query
+      .trim()
+      .split(/\s+/u)
+      .map(galleryMatchKey)
+      .filter(Boolean);
+    return assets.filter((asset) => {
+      if (!isLibraryAsset(asset)) return false;
+      const value = galleryMatchKey(
+        [
+          asset.name,
+          asset.metadata?.description,
+          ...(asset.metadata?.tags ?? []),
+        ].join(" "),
+      );
+      return terms.every((term) => value.includes(term));
+    });
+  }, [assets, local, current.query]);
+  const localPage = Math.min(
+    current.localPage,
+    Math.max(0, Math.ceil(localItems.length / localPageSize) - 1),
+  );
+  const pageIndex = Math.min(
+    current.pageIndex ?? pages.length - 1,
+    local ? localPage : pages.length - 1,
+  );
+
+  function visitFor(id: string) {
+    return remembered.current.visits[id] ?? emptyGalleryVisit;
+  }
+
+  function captureScroll() {
+    const element = results.current;
+    const id = activeSource.current;
+    if (!element || !id || loading || restoring.current) return;
+    patchVisit(id, { scroll: element.scrollTop });
+  }
+
+  function remember(value: GalleryView, scrollOnly = false) {
+    remembered.current = value;
+    if (!scrollOnly) setView(value);
+    writeGalleryView(scope, value, scrollOnly);
+  }
+
+  function patchVisit(
+    id: string,
+    patch: Partial<GalleryVisit>,
+    scrollOnly = false,
+  ) {
+    const updated = { ...visitFor(id), ...patch };
+    remember(
+      {
+        ...remembered.current,
+        visits: { ...remembered.current.visits, [id]: updated },
+      },
+      scrollOnly,
+    );
+    return updated;
+  }
+
+  function cancelSearch() {
+    if (activeRequest.current)
+      void window.desktop.galleryCancel(activeRequest.current).catch(() => {});
+    activeRequest.current = "";
+    pendingPage.current = null;
+  }
+
+  function updateChunks(value: GalleryChunk[]) {
+    chunksRef.current = value;
+    setChunks(value);
+  }
+
+  async function search(id: string, visit: GalleryVisit, refresh = false) {
+    const signature = JSON.stringify([id, visit.query, visit.filters]);
+    const previous =
+      feedSignature.current === signature ? chunksRef.current : [];
+    cancelSearch();
+    const turn = ++request.current;
+    const job = `${requestId.current}:${turn}`;
+    activeRequest.current = job;
+    setSourceId(id);
+    setMenu(null);
+    setSaveError("");
+    setError("");
+    setMoreError("");
+    setCacheWarning("");
+    setLoadingMore(false);
+    pendingJump.current = null;
+    restoreScroll.current = visit.scroll;
+    restoring.current = true;
+    if (binding && id === localSource) {
+      updateChunks([]);
+      setLoading(false);
+      return;
+    }
+    setLoading(true);
+    updateChunks([]);
+    try {
+      const term = visit.resolved || visit.query;
+      const restored: GalleryChunk[] = [];
+      const indices = galleryFeedIndexes(
+        visit.pages,
+        visit.feedStart,
+        visit.loadedPages,
+      );
+      for (const index of indices) {
+        const page = await window.desktop.gallerySearch({
+          source: id,
+          query: term,
+          cursor: visit.pages[index],
+          filters: visit.filters,
+          preferCache: !(
+            refresh && index === (visit.pageIndex ?? visit.pages.length - 1)
+          ),
+          requestId: job,
+        });
+        if (request.current !== turn) return;
+        const used = page.queryUsed || term;
+        const resolved = used !== visit.query && used.length <= 250 ? used : "";
+        if (resolved !== visitFor(id).resolved) patchVisit(id, { resolved });
+        if (page.warning) setCacheWarning(page.warning);
+        restored.push({
+          index,
+          cursor: visit.pages[index],
+          items: page.items,
+          next: page.next,
+        });
+      }
+      updateChunks(restored);
+      feedSignature.current = signature;
+      patchVisit(id, { feedStart: indices[0], loadedPages: indices });
+    } catch (error) {
+      if (request.current === turn) {
+        if (previous.length) {
+          updateChunks(previous);
+          setCacheWarning("刷新失败，已保留之前的图片。" + message(error));
+        } else setError(message(error));
+      }
+    } finally {
+      if (request.current === turn) setLoading(false);
+    }
+  }
+
+  async function loadPage(index: number, jump = false) {
+    const visit = visitFor(sourceId);
+    const existing = chunksRef.current.find((chunk) => chunk.index === index);
+    if (existing) {
+      if (jump) jumpPage(index);
+      return;
+    }
+    if (loading || pendingPage.current !== null) return;
+    const cursor =
+      index < visit.pages.length
+        ? visit.pages[index]
+        : galleryFeedNext(chunksRef.current, visit.pages);
+    if (cursor == null && index !== 0) return;
+    const turn = request.current;
+    const id = sourceId;
+    pendingPage.current = index;
+    setLoadingMore(true);
+    setMoreError("");
+    try {
+      const page = await window.desktop.gallerySearch({
+        source: id,
+        query: visit.resolved || visit.query,
+        cursor,
+        filters: visit.filters,
+        preferCache: true,
+        requestId: activeRequest.current,
+      });
+      if (turn !== request.current) return;
+      const previous = chunksRef.current;
+      const known = new Set(
+        previous.flatMap((chunk) => chunk.items.map((item) => item.key)),
+      );
+      const duplicateOnly =
+        page.items.length > 0 &&
+        page.items.every((item) => known.has(item.key));
+      const added: GalleryChunk = {
+        index,
+        cursor,
+        items: page.items,
+        next: duplicateOnly ? null : page.next,
+      };
+      const updated = [...previous, added].sort((a, b) => a.index - b.index);
+      const cursors =
+        index < visit.pages.length ? visit.pages : [...visit.pages, cursor];
+      patchVisit(id, {
+        pages: cursors,
+        feedStart: updated[0].index,
+        loadedPages: updated.map((chunk) => chunk.index),
+      });
+      if (jump) pendingJump.current = index;
+      updateChunks(updated);
+      if (page.warning) setCacheWarning(page.warning);
+      if (duplicateOnly)
+        setCacheWarning(
+          "图源返回了重复图片，已停止自动续页，可刷新当前页重试。",
+        );
+    } catch (error) {
+      if (turn === request.current) setMoreError(message(error));
+    } finally {
+      if (turn === request.current) {
+        pendingPage.current = null;
+        setLoadingMore(false);
+      }
+    }
+  }
+
+  function jumpPage(index: number) {
+    const target = results.current?.querySelector<HTMLElement>(
+      `[data-gallery-page="${index}"]`,
+    );
+    if (target && results.current) {
+      results.current.scrollTop +=
+        target.getBoundingClientRect().top -
+        results.current.getBoundingClientRect().top;
+      patchVisit(sourceId, {
+        pageIndex: index,
+        scroll: results.current.scrollTop,
+      });
+    } else if (
+      !local &&
+      !chunksRef.current.some((chunk) => chunk.index === index)
+    )
+      void loadPage(index, true);
+    else patchVisit(sourceId, { pageIndex: index });
+  }
+
+  async function load() {
+    cancelSearch();
+    ++request.current;
+    const preferred = remembered.current.source;
+    setSourceError("");
+    setError("");
+    const resume =
+      (binding && preferred === localSource) ||
+      sources.some((item) => item.id === preferred);
+    if (resume) void search(preferred, visitFor(preferred));
+    else setLoading(true);
+    const activeTurn = request.current;
+    try {
+      const available = await window.desktop.gallerySources();
+      if (request.current !== activeTurn) return;
+      const retained =
+        preferred !== localSource &&
+        !available.some((item) => item.id === preferred)
+          ? [...available, ...sources.filter((item) => item.id === preferred)]
+          : available;
+      setSources(retained);
+      rememberGallerySources(retained);
+      if (resume) {
+        if (
+          preferred !== localSource &&
+          !available.some((item) => item.id === preferred)
+        )
+          setSourceError("上次使用的图源暂不可用，已保留浏览记录。");
+        return;
+      }
+      const initial =
+        available.find((item) => item.id === preferred) ??
+        available.find((item) => item.id === "safebooru") ??
+        available[0];
+      if (initial) {
+        if (!preferred) remember({ ...remembered.current, source: initial.id });
+        if (preferred && preferred !== initial.id)
+          setSourceError("上次使用的图源暂不可用，可刷新重试。");
+        void search(initial.id, visitFor(initial.id));
+      } else {
+        setSourceError("当前没有可用的在线图源。");
+        if (binding) void search(localSource, visitFor(localSource));
+        else setLoading(false);
+      }
+    } catch (error) {
+      if (request.current !== activeTurn) return;
+      setSourceError(message(error));
+      if (!resume) {
+        if (binding && !sourceId)
+          void search(localSource, visitFor(localSource));
+        else setLoading(false);
+      }
+    }
+  }
+
+  useEffect(() => {
+    void load();
+    return () => {
+      const element = results.current;
+      if (element && activeSource.current && !restoring.current)
+        patchVisit(activeSource.current, { scroll: element.scrollTop });
+      request.current++;
+      importTurn.current++;
+      cancelSearch();
+      writeGalleryView(scope, remembered.current, false);
+    };
+  }, []);
+
+  useLayoutEffect(() => {
+    if (
+      !loading &&
+      !error &&
+      results.current &&
+      restoreScroll.current !== null
+    ) {
+      results.current.scrollTop = restoreScroll.current;
+      restoreScroll.current = null;
+      restoring.current = false;
+    }
+    if (!loading && pendingJump.current !== null) {
+      const index = pendingJump.current;
+      pendingJump.current = null;
+      jumpPage(index);
+    }
+  }, [sourceId, loading, items, localPage, localItems, error]);
+
+  function chooseSource(id: string) {
+    captureScroll();
+    setSourceError("");
+    remember({ ...remembered.current, source: id });
+    void search(id, visitFor(id));
+  }
+
+  function submit(raw = query, applied = filters) {
+    if (!source) return;
+    const text = source.searchable ? raw.trim() : "";
+    if (text) editGalleryHistory(source.id, "add", text);
+    const visit = patchVisit(source.id, {
+      draft: source.searchable ? raw : "",
+      query: text,
+      resolved: "",
+      filters: applied,
+      pages: [null],
+      feedStart: 0,
+      loadedPages: [0],
+      pageIndex: 0,
+      scroll: 0,
+      selected: "",
+    });
+    void search(source.id, visit, true);
+  }
+
+  function openMenu(item: GalleryItem | Asset) {
+    return {
+      onContextMenu: (event: MouseEvent<HTMLButtonElement>) => {
+        event.preventDefault();
+        event.stopPropagation();
+        hover.close();
+        setMenu({ item, x: event.clientX, y: event.clientY });
+      },
+      onKeyDown: (event: KeyboardEvent<HTMLButtonElement>) => {
+        if (
+          event.key !== "ContextMenu" &&
+          !(event.shiftKey && event.key === "F10")
+        )
+          return;
+        event.preventDefault();
+        event.stopPropagation();
+        hover.close();
+        const rect = event.currentTarget.getBoundingClientRect();
+        setMenu({ item, x: rect.left + 12, y: rect.top + 24 });
+      },
+    };
+  }
+
+  async function withOriginal(
+    item: GalleryItem,
+    action: (asset: Asset) => void,
+  ) {
+    const turn = ++importTurn.current;
+    setSaving(true);
+    setSaveError("");
+    try {
+      const asset = await window.desktop.galleryImport(item.key);
+      if (
+        importTurn.current === turn &&
+        useStore.getState().project.id === projectId
+      )
+        action(asset);
+    } catch (error) {
+      if (importTurn.current === turn) setSaveError(message(error));
+    } finally {
+      if (importTurn.current === turn) setSaving(false);
+    }
+  }
+
+  function bind(item: GalleryItem) {
+    if (
+      !binding ||
+      (boundKey?.key === item.key && boundKey.assetId === binding.asset?.id)
+    )
+      return;
+    void withOriginal(item, (asset) => {
+      if (bindingRef.current?.select(asset))
+        setBoundKey({ key: item.key, assetId: asset.id });
+    });
+  }
+
+  function save(item: GalleryItem, place: boolean) {
+    void withOriginal(item, (asset) => {
+      const state = useStore.getState();
+      if (place) addImported({ assets: [asset], errors: [] });
+      else {
+        const existing = state.project.assets.find(
+          (entry) => entry.id === asset.id,
+        );
+        if (existing && isLibraryAsset(existing)) {
+          state.notify("已保存在项目素材");
+        } else if (
+          existing
+            ? state.command({
+                kind: "asset-library",
+                ids: [existing.id],
+                inLibrary: true,
+              })
+            : state.command({ kind: "add", assets: [asset], nodes: [] })
+        ) {
+          state.notify("已保存在项目素材");
+        }
+      }
+    });
+  }
+
+  function openQuick(item: GalleryItem | Asset, replacement: boolean) {
+    const role = replacement ? "replacement" : undefined;
+    if ("key" in item)
+      void withOriginal(item, (asset) =>
+        setQuick({ asset, role, fromGallery: true }),
+      );
+    else setQuick({ asset: item, role });
+  }
+
+  return (
+    <section
+      className={binding ? "toolkit-gallery graph-gallery" : "toolkit-gallery"}
+      aria-label={binding ? "画廊节点浏览" : "TK 多重画廊"}
+    >
+      <form
+        className="gallery-controls"
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (!local) submit();
+        }}
+      >
+        <div className="gallery-source-row">
+          <select
+            aria-label="画廊图源"
+            value={sourceId}
+            disabled={!binding && !sources.length}
+            onChange={(event) => chooseSource(event.currentTarget.value)}
+          >
+            {!sourceId && <option value="">选择图源</option>}
+            {binding && <option value={localSource}>项目素材</option>}
+            {sources.map((item) => (
+              <option key={item.id} value={item.id}>
+                {item.label}
+              </option>
+            ))}
+          </select>
+          <button
+            type="button"
+            className="icon-button"
+            aria-label="悬浮预览"
+            title="鼠标悬停时查看大图"
+            aria-pressed={hoverEnabled}
+            onClick={() => {
+              hover.close();
+              remember({ ...remembered.current, hoverPreview: !hoverEnabled });
+            }}
+          >
+            <Images size={15} />
+          </button>
+          <button
+            type="button"
+            className="icon-button"
+            aria-label="刷新画廊"
+            title="刷新画廊"
+            onClick={() => {
+              captureScroll();
+              void (source && !sourceError
+                ? search(sourceId, visitFor(sourceId), true)
+                : load());
+            }}
+          >
+            <RefreshCw size={15} />
+          </button>
+        </div>
+        {source && (
+          <GalleryFilterControl
+            key={`filters-${source.id}`}
+            source={source.id}
+            hasQuery={!!query.trim()}
+            value={filters}
+            apply={(applied) => submit(query, applied)}
+          />
+        )}
+        {local && (
+          <input
+            aria-label="搜索项目素材"
+            placeholder="搜索名称、标签或提示词"
+            maxLength={250}
+            value={query}
+            onChange={(event) => {
+              const text = event.currentTarget.value;
+              restoreScroll.current = 0;
+              patchVisit(sourceId, {
+                draft: text,
+                query: text,
+                scroll: 0,
+                localPage: 0,
+                pageIndex: 0,
+              });
+            }}
+          />
+        )}
+        {source?.searchable && (
+          <div className="gallery-query-row" key={source.id}>
+            <TagSearchInput
+              label="搜索画廊"
+              value={query}
+              setValue={(draft) => patchVisit(sourceId, { draft })}
+              onClear={() => submit("")}
+              source={source.id}
+              whole={source.id === "pixiv"}
+            >
+              <button
+                type="submit"
+                className="icon-button"
+                aria-label="搜索图片"
+              >
+                <Search size={14} />
+              </button>
+            </TagSearchInput>
+            <GalleryHistory source={source.id} search={submit} />
+          </div>
+        )}
+      </form>
+      {sourceError && (
+        <p className="hint" role="alert">
+          {sourceError}
+        </p>
+      )}
+      {!binding && saving && (
+        <p className="hint" role="status">
+          正在载入原图…
+        </p>
+      )}
+      {source?.searchable && query.trim() !== current.query && (
+        <p className="gallery-correction">按 Enter 搜索新关键词</p>
+      )}
+      {correction && (
+        <p className="gallery-correction" role="status" title={correction}>
+          已按「{correction}」匹配
+        </p>
+      )}
+      <div
+        className="gallery-results"
+        ref={results}
+        aria-busy={loading}
+        onScroll={(event) => {
+          const element = event.currentTarget;
+          if (hover.value) hover.close();
+          cancelAnimationFrame(scrollFrame.current);
+          scrollFrame.current = requestAnimationFrame(() => {
+            const scroll = element.scrollTop;
+            if (
+              !loading &&
+              !error &&
+              !restoring.current &&
+              sourceId &&
+              (items.length || localItems.length) &&
+              scroll !== visitFor(sourceId).scroll
+            ) {
+              const top = element.getBoundingClientRect().top;
+              const tiles = element.querySelectorAll<HTMLElement>(
+                "[data-gallery-page]",
+              );
+              let low = 0,
+                high = tiles.length;
+              while (low < high) {
+                const middle = (low + high) >>> 1;
+                if (tiles[middle].getBoundingClientRect().bottom > top + 4)
+                  high = middle;
+                else low = middle + 1;
+              }
+              const visible = tiles[low];
+              const index = Number(visible?.dataset.galleryPage ?? pageIndex);
+              patchVisit(
+                sourceId,
+                { scroll, pageIndex: index },
+                index === visitFor(sourceId).pageIndex,
+              );
+              if (
+                element.scrollHeight - scroll - element.clientHeight <
+                Math.max(140, element.clientHeight / 2)
+              ) {
+                if (
+                  local &&
+                  (localPage + 1) * localPageSize < localItems.length
+                )
+                  patchVisit(sourceId, { localPage: localPage + 1 });
+                else if (!local && next && !moreError)
+                  void loadPage(pages.length);
+              }
+            }
+          });
+        }}
+      >
+        {loading ? (
+          <p className="hint" role="status">
+            正在取图…
+          </p>
+        ) : local ? (
+          localItems.length ? (
+            <div className="gallery-grid">
+              {localItems
+                .slice(0, (localPage + 1) * localPageSize)
+                .map((asset, index) => (
+                  <button
+                    type="button"
+                    key={asset.id}
+                    data-gallery-page={Math.floor(index / localPageSize)}
+                    className="gallery-item"
+                    aria-label={asset.name}
+                    aria-pressed={binding.asset?.id === asset.id}
+                    {...openMenu(asset)}
+                    onPointerEnter={(event) => {
+                      if (hoverEnabled && event.pointerType === "mouse")
+                        hover.enter(asset, event.currentTarget);
+                    }}
+                    onPointerLeave={hover.leave}
+                    onClick={() => {
+                      importTurn.current++;
+                      setSaving(false);
+                      setSaveError("");
+                      binding.select(asset);
+                    }}
+                    onDoubleClick={() => {
+                      hover.close();
+                      setPreviewAsset(asset);
+                    }}
+                  >
+                    <span className="gallery-picture">
+                      <GalleryThumbnail src={"tkasset://image/" + asset.id} />
+                    </span>
+                    <span>{asset.name}</span>
+                  </button>
+                ))}
+            </div>
+          ) : (
+            <p className="hint">没有匹配的项目素材。</p>
+          )
+        ) : error ? (
+          <div className="gallery-request-error">
+            <p className="hint" role="alert">
+              {error}
+            </p>
+            <button
+              type="button"
+              className="graph-button"
+              onClick={() => void search(sourceId, visitFor(sourceId))}
+            >
+              重试取图
+            </button>
+            {pages.length > 1 && (
+              <button
+                type="button"
+                className="graph-button"
+                onClick={() =>
+                  void search(
+                    sourceId,
+                    patchVisit(sourceId, {
+                      pages: [null],
+                      feedStart: 0,
+                      loadedPages: [0],
+                      pageIndex: 0,
+                      scroll: 0,
+                    }),
+                    true,
+                  )
+                }
+              >
+                回到第一页
+              </button>
+            )}
+          </div>
+        ) : !items.length ? (
+          !sourceError && (
+            <p className="hint">这一页没有图片，可以换关键词或继续翻页。</p>
+          )
+        ) : (
+          <div className="gallery-grid">
+            {feedItems.map(({ item, pageIndex: itemPage }) => (
+              <button
+                key={item.key}
+                data-gallery-page={itemPage}
+                type="button"
+                aria-label={item.name}
+                aria-pressed={
+                  binding
+                    ? (boundKey?.key === item.key &&
+                        boundKey.assetId === binding.asset?.id) ||
+                      (binding.asset?.metadata?.provenance?.library ===
+                        "TK 多重画廊" &&
+                        binding.asset.name === item.name)
+                    : selected?.key === item.key
+                }
+                className="gallery-item"
+                draggable={!binding}
+                {...openMenu(item)}
+                onPointerEnter={(event) => {
+                  if (hoverEnabled && event.pointerType === "mouse")
+                    hover.enter(item, event.currentTarget);
+                }}
+                onPointerLeave={hover.leave}
+                onDragStart={(event) => {
+                  hover.close();
+                  event.dataTransfer.effectAllowed = "copy";
+                  event.dataTransfer.setData(
+                    "application/x-tk-gallery",
+                    item.key,
+                  );
+                }}
+                title={[
+                  item.width && item.height
+                    ? `${item.width} × ${item.height}`
+                    : "",
+                  item.tags.slice(0, 12).join(" · ") || item.name,
+                ]
+                  .filter(Boolean)
+                  .join("\n")}
+                onClick={() => {
+                  if (binding) void bind(item);
+                  else {
+                    patchVisit(sourceId, { selected: item.key });
+                    setSaveError("");
+                  }
+                }}
+                onDoubleClick={() => {
+                  hover.close();
+                  setPreview(item);
+                }}
+              >
+                <span className="gallery-picture">
+                  <GalleryThumbnail src={`tkasset://gallery/${item.key}`} />
+                </span>
+                <span>{item.name}</span>
+              </button>
+            ))}
+          </div>
+        )}
+        {!loading && !error && !local && (loadingMore || moreError || next) && (
+          <div className="gallery-load-more" aria-live="polite">
+            {moreError && (
+              <p className="hint" role="alert">
+                {moreError}
+              </p>
+            )}
+            <button
+              type="button"
+              className="graph-button"
+              disabled={loadingMore}
+              onClick={() => void loadPage(pages.length)}
+            >
+              {loadingMore
+                ? "正在加载下一页…"
+                : moreError
+                  ? "重试加载下一页"
+                  : "加载更多"}
+            </button>
+          </div>
+        )}
+        {!loading &&
+          !error &&
+          !local &&
+          items.length > 0 &&
+          !next &&
+          !loadingMore && (
+            <p className="gallery-end">已加载 {items.length} 张 · 到底了</p>
+          )}
+      </div>
+      {cacheWarning && (
+        <p className="gallery-correction" role="status" title={cacheWarning}>
+          {cacheWarning}
+        </p>
+      )}
+      {binding && (
+        <div className="gallery-bound-image" aria-live="polite">
+          {binding.asset && (
+            <button
+              type="button"
+              title="查看当前输出图"
+              aria-label="查看当前输出图"
+              onClick={() => setPreviewAsset(binding.asset ?? null)}
+            >
+              <img src={"tkasset://image/" + binding.asset.id} alt="" />
+            </button>
+          )}
+          <span title={binding.asset?.name}>
+            {saving
+              ? "正在载入原图…"
+              : binding.asset
+                ? "当前输出 · " + binding.asset.name
+                : "点击缩略图设为输出"}
+          </span>
+          {binding.asset && !saving && (
+            <button
+              type="button"
+              className="graph-button gallery-bound-archive"
+              title={
+                isLibraryAsset(binding.asset)
+                  ? "已在项目素材 · 点击定位"
+                  : "将当前输出图存入项目素材"
+              }
+              onClick={() => {
+                if (!binding.asset) return;
+                if (isLibraryAsset(binding.asset))
+                  locateAssetInLibrary(binding.asset.id);
+                else saveAssetsToLibrary([binding.asset.id]);
+              }}
+            >
+              <Archive size={12} />
+              {isLibraryAsset(binding.asset) ? "已存素材" : "存入素材"}
+            </button>
+          )}
+        </div>
+      )}
+      {!binding && selected && (
+        <div className="gallery-actions">
+          <button
+            type="button"
+            className="graph-button"
+            onClick={() => setPreview(selected)}
+          >
+            看大图
+          </button>
+          <button
+            type="button"
+            className="graph-button"
+            aria-label="保存到项目素材"
+            title="保存到项目素材"
+            disabled={saving}
+            onClick={() => save(selected, false)}
+          >
+            <Archive size={14} />
+          </button>
+          <button
+            type="button"
+            className="graph-button graph-primary"
+            disabled={saving}
+            onClick={() => save(selected, true)}
+          >
+            <ImagePlus size={14} /> 加入画布
+          </button>
+        </div>
+      )}
+      {saveError && (
+        <p className="hint" role="alert">
+          {saveError}
+        </p>
+      )}
+      {local && localItems.length > localPageSize && (
+        <div className="gallery-pagination">
+          <button
+            type="button"
+            className="icon-button"
+            aria-label="项目素材上一页"
+            disabled={pageIndex === 0}
+            onClick={() => jumpPage(pageIndex - 1)}
+          >
+            <ChevronLeft size={16} />
+          </button>
+          <select
+            aria-label="跳转项目素材已加载页"
+            value={pageIndex}
+            onChange={(event) => jumpPage(Number(event.currentTarget.value))}
+          >
+            {Array.from({ length: localPage + 1 }, (_, index) => (
+              <option key={index} value={index}>
+                第 {index + 1} 页
+              </option>
+            ))}
+          </select>
+          <span>
+            {Math.min((localPage + 1) * localPageSize, localItems.length)} /{" "}
+            {localItems.length} 张
+          </span>
+          <button
+            type="button"
+            className="icon-button"
+            aria-label="项目素材下一页"
+            disabled={
+              pageIndex === localPage &&
+              (localPage + 1) * localPageSize >= localItems.length
+            }
+            onClick={() => {
+              if (pageIndex < localPage) jumpPage(pageIndex + 1);
+              else {
+                pendingJump.current = localPage + 1;
+                patchVisit(sourceId, { localPage: localPage + 1 });
+              }
+            }}
+          >
+            <ChevronRight size={16} />
+          </button>
+        </div>
+      )}
+      {source && !loading && !error && (pages.length > 1 || next) && (
+        <div className="gallery-pagination">
+          <button
+            type="button"
+            className="icon-button"
+            aria-label="画廊上一页"
+            disabled={loadingMore || pageIndex === 0}
+            onClick={() => void loadPage(pageIndex - 1, true)}
+          >
+            <ChevronLeft size={16} />
+          </button>
+          <select
+            aria-label="跳转画廊已浏览页"
+            value={pageIndex}
+            disabled={loadingMore}
+            onChange={(event) =>
+              void loadPage(Number(event.currentTarget.value), true)
+            }
+          >
+            {pages.map((_, index) => (
+              <option key={index} value={index}>
+                第 {index + 1} 页
+              </option>
+            ))}
+          </select>
+          <span>{items.length} 张</span>
+          <button
+            type="button"
+            className="icon-button"
+            aria-label="画廊下一页"
+            disabled={loadingMore || (pageIndex === pages.length - 1 && !next)}
+            onClick={() => void loadPage(pageIndex + 1, true)}
+          >
+            <ChevronRight size={16} />
+          </button>
+        </div>
+      )}
+      {hover.value && !menu && !preview && !previewAsset && !quick && (
+        <GalleryHover
+          key={
+            "key" in hover.value.item
+              ? hover.value.item.key
+              : hover.value.item.id
+          }
+          value={hover.value}
+          stop={hover.stop}
+          leave={hover.leave}
+          close={hover.close}
+          expand={() => {
+            const item = hover.value!.item;
+            hover.close();
+            if ("key" in item) setPreview(item);
+            else setPreviewAsset(item);
+          }}
+          select={() => {
+            const item = hover.value!.item;
+            if (!("key" in item)) binding?.select(item);
+            else if (binding) void bind(item);
+            else patchVisit(sourceId, { selected: item.key });
+          }}
+        />
+      )}
+      {menu && (
+        <AssetMenu
+          name={menu.item.name}
+          x={menu.x}
+          y={menu.y}
+          onClose={() => setMenu(null)}
+          onQuickPrompt={(replacement) => openQuick(menu.item, replacement)}
+          onPreview={() => {
+            if ("key" in menu.item) setPreview(menu.item);
+            else setPreviewAsset(menu.item);
+          }}
+          onArchive={
+            "key" in menu.item
+              ? () => {
+                  if ("key" in menu.item) save(menu.item, false);
+                }
+              : !isLibraryAsset(menu.item)
+                ? () => {
+                    if (!("key" in menu.item))
+                      saveAssetsToLibrary([menu.item.id]);
+                  }
+                : undefined
+          }
+          onAdd={
+            !binding
+              ? () => {
+                  if ("key" in menu.item) save(menu.item, true);
+                }
+              : undefined
+          }
+        />
+      )}
+      {quick && (
+        <QuickImagePrompt request={quick} onClose={() => setQuick(null)} />
+      )}
+      {previewAsset && (
+        <ImagePreview
+          name={previewAsset.name}
+          src={"tkasset://image/" + previewAsset.id + "?full=1"}
+          onClose={() => setPreviewAsset(null)}
+        />
+      )}
+      {preview && (
+        <ImagePreview
+          name={preview.name}
+          src={`tkasset://gallery/${preview.key}?full=1`}
+          onClose={() => setPreview(null)}
+        />
+      )}
+    </section>
+  );
+}

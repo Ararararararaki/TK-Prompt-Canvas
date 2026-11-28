@@ -1,0 +1,102 @@
+{
+  "furnitureArchiveSHA256": "68afa4e6dc8a53942379fb47f1e84ec735d46b77bb1c1ceb968e245693dde067",
+  "fluentCommit": "1ffb34c752ecf5d402f04cfb4b392c77f57c54bc",
+  "files": [
+    {
+      "file": "D:\\TK_Prompt_Canvas\\objects\\starter\\images\\table.png",
+      "bytes": 2572,
+      "sha256": "959789c20d0938832a4e38bc06ff350f208253618887d2b10470410015a35347",
+      "origin": "Isometric/table_SE.png"
+    },
+    {
+      "file": "D:\\TK_Prompt_Canvas\\objects\\starter\\images\\tableRound.png",
+      "bytes": 2066,
+      "sha256": "98293f8e0f08675653a21c72e1c8af71ab6d4b221b622ad503644f132defe234",
+      "origin": "Isometric/tableRound_SE.png"
+    },
+    {
+      "file": "D:\\TK_Prompt_Canvas\\objects\\starter\\images\\chair.png",
+      "bytes": 1965,
+      "sha256": "a9715c171988ff265c9ab1dc68b31296175ded2dbfbb52b00ba5bb1c3ea26852",
+      "origin": "Isometric/chair_SE.png"
+    },
+    {
+      "file": "D:\\TK_Prompt_Canvas\\objects\\starter\\images\\chairCushion.png",
+      "bytes": 1934,
+      "sha256": "9ec93aa07d81c29aeee10db98632e44960f2b24783cab1f7f88fa265454438f4",
+      "origin": "Isometric/chairCushion_SE.png"
+    },
+    {
+      "file": "D:\\TK_Prompt_Canvas\\objects\\starter\\images\\bookcaseOpen.png",
+      "bytes": 3256,
+      "sha256": "ada03f111eb684e3cc9ba98c2312e9e8bb92efef42e4e5e55d8d761c7613b9ff",
+      "origin": "Isometric/bookcaseOpen_SE.png"
+    },
+    {
+      "file": "D:\\TK_Prompt_Canvas\\objects\\starter\\images\\bedDouble.png",
+      "bytes": 5000,
+      "sha256": "75a6917b68b78e9dbe61689281a4c1f30599fdf3e89c295912fa64f6be1777df",
+      "origin": "Isometric/bedDouble_SE.png"
+    },
+    {
+      "file": "D:\\TK_Prompt_Canvas\\objects\\starter\\images\\plantSmall1.png",
+      "bytes": 557,
+      "sha256": "f2188b6a3d1dd118017ccbbe2c478fcb09178b09a1259bf51cc936457072f286",
+      "origin": "Isometric/plantSmall1_SE.png"
+    },
+    {
+      "file": "D:\\TK_Prompt_Canvas\\objects\\starter\\images\\televisionModern.png",
+      "bytes": 2026,
+      "sha256": "c174bc3e331ac025e32a7e7037373895fa043ba0f3e13249a6eb88918b349023",
+      "origin": "Isometric/televisionModern_SE.png"
+    },
+    {
+      "file": "D:\\TK_Prompt_Canvas\\objects\\starter\\images\\rugRound.png",
+      "bytes": 2604,
+      "sha256": "0934b4e0cf7ed2f241536539de69d9d80b1c327c83f1ae5c85a86b132c8747cf",
+      "origin": "Isometric/rugRound_SE.png"
+    },
+    {
+      "file": "D:\\TK_Prompt_Canvas\\objects\\starter\\images\\books.png",
+      "bytes": 1046,
+      "sha256": "aa6e84bbb983f9913f7444489b7c08bd88cdb8a003814dbb9bf12891aa41ffc6",
+      "origin": "Isometric/books_SE.png"
+    },
+    {
+      "file": "D:\\TK_Prompt_Canvas\\objects\\starter\\images\\red_apple.png",
+      "bytes": 43984,
+      "sha256": "7e37f4ad4d227d283f9afad0605fcddf67406bf8c6c4964419efbd23de7ad60c",
+      "origin": "red_apple_3d.png"
+    },
+    {
+      "file": "D:\\TK_Prompt_Canvas\\objects\\starter\\images\\banana.png",
+      "bytes": 25891,
+      "sha256": "b82cd3cc7e56e70026b599aeec5d811568b507adc96473bf854096f5e67d92a5",
+      "origin": "banana_3d.png"
+    },
+    {
+      "file": "D:\\TK_Prompt_Canvas\\objects\\starter\\images\\open_book.png",
+      "bytes": 23903,
+      "sha256": "c6b7de9724d8ca47f900238d8cb34c2ac7346a12c8cea91c176b30f8a39d628d",
+      "origin": "open_book_3d.png"
+    },
+    {
+      "file": "D:\\TK_Prompt_Canvas\\objects\\starter\\images\\teacup_without_handle.png",
+      "bytes": 31178,
+      "sha256": "dfe2e8975bab243637c9d05a2453850c99fe4a4b9c762f55fd8b631dfadff954",
+      "origin": "teacup_without_handle_3d.png"
+    },
+    {
+      "file": "D:\\TK_Prompt_Canvas\\objects\\starter\\images\\soccer_ball.png",
+      "bytes": 47205,
+      "sha256": "bf8597110e987c13b8a3ac0c317d6903cef29499faa04de695b5fc37dbb5a053",
+      "origin": "soccer_ball_3d.png"
+    },
+    {
+      "file": "D:\\TK_Prompt_Canvas\\objects\\starter\\images\\blossom.png",
+      "bytes": 30424,
+      "sha256": "2ff4c5405a79e81d134fa27e563e9a381a8bcae7e46c014f1ac3401f5342c850",
+      "origin": "blossom_3d.png"
+    }
+  ]
+}

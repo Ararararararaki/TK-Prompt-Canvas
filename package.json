@@ -1,0 +1,158 @@
+{
+  "name": "tk-prompt-canvas",
+  "version": "0.11.13",
+  "private": true,
+  "description": "Local-first spatial prompt engineering studio",
+  "author": "TK Prompt Canvas contributors",
+  "license": "MIT",
+  "main": "desktop/electron/main.js",
+  "scripts": {
+    "dev": "node scripts/dev.cjs",
+    "build:desktop": "tsc -p tsconfig.electron.json",
+    "build:launcher": "node scripts/build-launcher.cjs",
+    "build": "tsc --noEmit -p tsconfig.json && npm run build:desktop && vite build",
+    "start": "node scripts/start.cjs",
+    "test": "vitest run",
+    "test:desktop": "node scripts/verify-desktop.cjs",
+    "test:workflow-input": "node scripts/verify-workflow-input.cjs",
+    "test:regions": "node scripts/verify-regions.cjs",
+    "test:direct-results": "node scripts/verify-direct-results.cjs",
+    "test:canonical-layout": "node scripts/verify-canonical-layout.cjs",
+    "test:real-regions": "node scripts/verify-real-regions.cjs",
+    "test:launcher": "node scripts/verify-launcher.cjs",
+    "test:resources": "node scripts/verify-resources.cjs",
+    "test:assets": "node scripts/verify-asset-management.cjs",
+    "test:objects": "node scripts/verify-object-library.cjs",
+    "test:creation": "node scripts/verify-creation.cjs",
+    "test:characters": "node scripts/verify-characters.cjs",
+    "test:canvas-resize": "node scripts/verify-canvas-resize.cjs",
+    "test:background": "node scripts/verify-background.cjs",
+    "test:integrations": "node scripts/verify-integrations.cjs",
+    "test:ai": "node scripts/verify-ai.cjs",
+    "test:model-list": "node scripts/verify-connection-models.cjs",
+    "test:graph-settings": "node scripts/verify-graph-prompt-settings.cjs",
+    "test:gallery": "node scripts/verify-gallery.cjs",
+    "test:gallery-feed": "node scripts/verify-gallery-feed.cjs",
+    "test:agent": "node scripts/verify-agent.cjs",
+    "test:generation": "node scripts/verify-generation.cjs",
+    "test:complex": "node scripts/verify-complex.cjs",
+    "lint:skills": "skill-check check skills",
+    "test:workbench": "node scripts/verify-workbench.cjs",
+    "package:dir": "npm run build && node scripts/package.cjs",
+    "format:check": "prettier --check src shared electron tests scripts *.json *.mts",
+    "sync:skills": "node scripts/sync-skills.cjs",
+    "check:skills": "node scripts/sync-skills.cjs --check"
+  },
+  "dependencies": {
+    "konva": "10.9.1",
+    "lucide-react": "1.66.0",
+    "motion": "14.9.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "react-konva": "19.3.2",
+    "sharp": "0.35.5",
+    "zod": "4.6.7",
+    "zustand": "5.0.16"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@vitejs/plugin-react": "6.2.1",
+    "electron": "45.2.1",
+    "electron-builder": "26.18.0",
+    "playwright": "1.64.1",
+    "prettier": "3.9.10",
+    "skill-check": "^1.2.0",
+    "typescript": "7.0.2",
+    "vite": "8.3.5",
+    "vitest": "5.1.0"
+  },
+  "build": {
+    "appId": "com.tk.promptcanvas",
+    "productName": "TK Prompt Canvas",
+    "asar": true,
+    "asarUnpack": [
+      "node_modules/@img/sharp-win32-x64/**"
+    ],
+    "electronDist": "node_modules/electron/dist",
+    "npmRebuild": false,
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "dist/**",
+      "desktop/**",
+      "package.json",
+      "README.md",
+      "LICENSE",
+      "THIRD-PARTY-NOTICES.md"
+    ],
+    "extraResources": [
+      {
+        "from": "objects",
+        "to": "objects"
+      },
+      {
+        "from": "runtime",
+        "to": "runtime",
+        "filter": [
+          "**/*",
+          "!**/__pycache__/**",
+          "!**/*.pyc"
+        ]
+      },
+      {
+        "from": "backend",
+        "to": "backend",
+        "filter": [
+          "*.py",
+          "requirements.txt",
+          "runtime-packages-lock.txt"
+        ]
+      },
+      {
+        "from": "mcp",
+        "to": "mcp",
+        "filter": [
+          "*.py",
+          "*.md",
+          "*.json"
+        ]
+      },
+      {
+        "from": "licenses",
+        "to": "licenses"
+      },
+      {
+        "from": "README.md",
+        "to": "README.md"
+      },
+      {
+        "from": "THIRD-PARTY-NOTICES.md",
+        "to": "THIRD-PARTY-NOTICES.md"
+      },
+      {
+        "from": "docs",
+        "to": "docs"
+      },
+      {
+        "from": "skills",
+        "to": "skills",
+        "filter": [
+          "**/*.md",
+          "**/*.json",
+          "**/*.py",
+          "**/LICENSE"
+        ]
+      }
+    ],
+    "win": {
+      "icon": "build/icon.ico",
+      "target": [
+        "dir"
+      ],
+      "signExecutable": false
+    }
+  }
+}

@@ -1,0 +1,3333 @@
+{
+  "format": "tk-object-library/1",
+  "id": "kenney-furniture",
+  "name": "低多边形 · 家具与家居",
+  "items": [
+    {
+      "id": "bathroomCabinetDrawer",
+      "file": "images/bathroomCabinetDrawer.png",
+      "name": "浴室柜抽屉",
+      "metadata": {
+        "description": "a bathroom cabinet drawer",
+        "tags": [
+          "浴室柜抽屉",
+          "bathroom cabinet drawer",
+          "家具家居"
+        ],
+        "category": "家具家居",
+        "layoutLabel": "object",
+        "preferredSize": 220,
+        "provenance": {
+          "library": "Kenney Furniture Kit",
+          "source": "https://kenney.nl/assets/furniture-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.0,
+          0.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "id": "bathroomCabinet",
+      "file": "images/bathroomCabinet.png",
+      "name": "浴室柜",
+      "metadata": {
+        "description": "a bathroom cabinet",
+        "tags": [
+          "浴室柜",
+          "bathroom cabinet",
+          "家具家居"
+        ],
+        "category": "家具家居",
+        "layoutLabel": "object",
+        "preferredSize": 220,
+        "provenance": {
+          "library": "Kenney Furniture Kit",
+          "source": "https://kenney.nl/assets/furniture-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.0,
+          0.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "id": "bathroomMirror",
+      "file": "images/bathroomMirror.png",
+      "name": "浴室镜子",
+      "metadata": {
+        "description": "a bathroom mirror",
+        "tags": [
+          "浴室镜子",
+          "bathroom mirror",
+          "家具家居"
+        ],
+        "category": "家具家居",
+        "layoutLabel": "object",
+        "preferredSize": 220,
+        "provenance": {
+          "library": "Kenney Furniture Kit",
+          "source": "https://kenney.nl/assets/furniture-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.0,
+          0.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "id": "bathroomSinkSquare",
+      "file": "images/bathroomSinkSquare.png",
+      "name": "方形洗手盆",
+      "metadata": {
+        "description": "a bathroom sink square",
+        "tags": [
+          "方形洗手盆",
+          "bathroom sink square",
+          "家具家居"
+        ],
+        "category": "家具家居",
+        "layoutLabel": "object",
+        "preferredSize": 220,
+        "provenance": {
+          "library": "Kenney Furniture Kit",
+          "source": "https://kenney.nl/assets/furniture-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.0,
+          0.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "id": "bathroomSink",
+      "file": "images/bathroomSink.png",
+      "name": "浴室洗手盆",
+      "metadata": {
+        "description": "a bathroom sink",
+        "tags": [
+          "浴室洗手盆",
+          "bathroom sink",
+          "家具家居"
+        ],
+        "category": "家具家居",
+        "layoutLabel": "object",
+        "preferredSize": 220,
+        "provenance": {
+          "library": "Kenney Furniture Kit",
+          "source": "https://kenney.nl/assets/furniture-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.0,
+          0.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "id": "bathtub",
+      "file": "images/bathtub.png",
+      "name": "浴缸",
+      "metadata": {
+        "description": "a bathtub",
+        "tags": [
+          "浴缸",
+          "bathtub",
+          "家具家居"
+        ],
+        "category": "家具家居",
+        "layoutLabel": "object",
+        "preferredSize": 220,
+        "provenance": {
+          "library": "Kenney Furniture Kit",
+          "source": "https://kenney.nl/assets/furniture-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.0,
+          0.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "id": "bear",
+      "file": "images/bear.png",
+      "name": "玩具熊",
+      "metadata": {
+        "description": "a bear",
+        "tags": [
+          "玩具熊",
+          "bear",
+          "家具家居"
+        ],
+        "category": "家具家居",
+        "layoutLabel": "object",
+        "preferredSize": 220,
+        "provenance": {
+          "library": "Kenney Furniture Kit",
+          "source": "https://kenney.nl/assets/furniture-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.0,
+          0.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "id": "bedBunk",
+      "file": "images/bedBunk.png",
+      "name": "双层床",
+      "metadata": {
+        "description": "a bed bunk",
+        "tags": [
+          "双层床",
+          "bed bunk",
+          "家具家居",
+          "床"
+        ],
+        "category": "家具家居",
+        "layoutLabel": "object",
+        "preferredSize": 220,
+        "provenance": {
+          "library": "Kenney Furniture Kit",
+          "source": "https://kenney.nl/assets/furniture-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.0,
+          0.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "id": "bedDouble",
+      "file": "images/bedDouble.png",
+      "name": "双人床",
+      "metadata": {
+        "description": "a bed double",
+        "tags": [
+          "双人床",
+          "bed double",
+          "家具家居",
+          "床"
+        ],
+        "category": "家具家居",
+        "layoutLabel": "object",
+        "preferredSize": 220,
+        "provenance": {
+          "library": "Kenney Furniture Kit",
+          "source": "https://kenney.nl/assets/furniture-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.0,
+          0.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "id": "bedSingle",
+      "file": "images/bedSingle.png",
+      "name": "单人床",
+      "metadata": {
+        "description": "a bed single",
+        "tags": [
+          "单人床",
+          "bed single",
+          "家具家居",
+          "床"
+        ],
+        "category": "家具家居",
+        "layoutLabel": "object",
+        "preferredSize": 220,
+        "provenance": {
+          "library": "Kenney Furniture Kit",
+          "source": "https://kenney.nl/assets/furniture-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.0,
+          0.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "id": "benchCushionLow",
+      "file": "images/benchCushionLow.png",
+      "name": "长椅软垫低矮",
+      "metadata": {
+        "description": "a bench cushion low",
+        "tags": [
+          "长椅软垫低矮",
+          "bench cushion low",
+          "家具家居"
+        ],
+        "category": "家具家居",
+        "layoutLabel": "object",
+        "preferredSize": 220,
+        "provenance": {
+          "library": "Kenney Furniture Kit",
+          "source": "https://kenney.nl/assets/furniture-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.0,
+          0.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "id": "benchCushion",
+      "file": "images/benchCushion.png",
+      "name": "长椅软垫",
+      "metadata": {
+        "description": "a bench cushion",
+        "tags": [
+          "长椅软垫",
+          "bench cushion",
+          "家具家居"
+        ],
+        "category": "家具家居",
+        "layoutLabel": "object",
+        "preferredSize": 220,
+        "provenance": {
+          "library": "Kenney Furniture Kit",
+          "source": "https://kenney.nl/assets/furniture-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.0,
+          0.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "id": "bench",
+      "file": "images/bench.png",
+      "name": "长椅",
+      "metadata": {
+        "description": "a bench",
+        "tags": [
+          "长椅",
+          "bench",
+          "家具家居"
+        ],
+        "category": "家具家居",
+        "layoutLabel": "object",
+        "preferredSize": 220,
+        "provenance": {
+          "library": "Kenney Furniture Kit",
+          "source": "https://kenney.nl/assets/furniture-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.0,
+          0.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "id": "bookcaseClosedDoors",
+      "file": "images/bookcaseClosedDoors.png",
+      "name": "书柜封闭柜门",
+      "metadata": {
+        "description": "a bookcase closed doors",
+        "tags": [
+          "书柜封闭柜门",
+          "bookcase closed doors",
+          "家具家居"
+        ],
+        "category": "家具家居",
+        "layoutLabel": "object",
+        "preferredSize": 220,
+        "provenance": {
+          "library": "Kenney Furniture Kit",
+          "source": "https://kenney.nl/assets/furniture-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.0,
+          0.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "id": "bookcaseClosedWide",
+      "file": "images/bookcaseClosedWide.png",
+      "name": "书柜封闭加宽",
+      "metadata": {
+        "description": "a bookcase closed wide",
+        "tags": [
+          "书柜封闭加宽",
+          "bookcase closed wide",
+          "家具家居"
+        ],
+        "category": "家具家居",
+        "layoutLabel": "object",
+        "preferredSize": 220,
+        "provenance": {
+          "library": "Kenney Furniture Kit",
+          "source": "https://kenney.nl/assets/furniture-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.0,
+          0.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "id": "bookcaseClosed",
+      "file": "images/bookcaseClosed.png",
+      "name": "书柜封闭",
+      "metadata": {
+        "description": "a bookcase closed",
+        "tags": [
+          "书柜封闭",
+          "bookcase closed",
+          "家具家居"
+        ],
+        "category": "家具家居",
+        "layoutLabel": "object",
+        "preferredSize": 220,
+        "provenance": {
+          "library": "Kenney Furniture Kit",
+          "source": "https://kenney.nl/assets/furniture-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.0,
+          0.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "id": "bookcaseOpenLow",
+      "file": "images/bookcaseOpenLow.png",
+      "name": "书柜打开低矮",
+      "metadata": {
+        "description": "a bookcase open low",
+        "tags": [
+          "书柜打开低矮",
+          "bookcase open low",
+          "家具家居"
+        ],
+        "category": "家具家居",
+        "layoutLabel": "object",
+        "preferredSize": 220,
+        "provenance": {
+          "library": "Kenney Furniture Kit",
+          "source": "https://kenney.nl/assets/furniture-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.0,
+          0.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "id": "bookcaseOpen",
+      "file": "images/bookcaseOpen.png",
+      "name": "书柜打开",
+      "metadata": {
+        "description": "a bookcase open",
+        "tags": [
+          "书柜打开",
+          "bookcase open",
+          "家具家居"
+        ],
+        "category": "家具家居",
+        "layoutLabel": "object",
+        "preferredSize": 220,
+        "provenance": {
+          "library": "Kenney Furniture Kit",
+          "source": "https://kenney.nl/assets/furniture-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.0,
+          0.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "id": "books",
+      "file": "images/books.png",
+      "name": "一摞书",
+      "metadata": {
+        "description": "a books",
+        "tags": [
+          "一摞书",
+          "books",
+          "文具办公"
+        ],
+        "category": "文具办公",
+        "layoutLabel": "object",
+        "preferredSize": 220,
+        "provenance": {
+          "library": "Kenney Furniture Kit",
+          "source": "https://kenney.nl/assets/furniture-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.0,
+          0.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "id": "cabinetBedDrawerTable",
+      "file": "images/cabinetBedDrawerTable.png",
+      "name": "柜床抽屉桌子",
+      "metadata": {
+        "description": "a cabinet bed drawer table",
+        "tags": [
+          "柜床抽屉桌子",
+          "cabinet bed drawer table",
+          "家具家居",
+          "床",
+          "桌子"
+        ],
+        "category": "家具家居",
+        "layoutLabel": "object",
+        "preferredSize": 220,
+        "provenance": {
+          "library": "Kenney Furniture Kit",
+          "source": "https://kenney.nl/assets/furniture-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.0,
+          0.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "id": "cabinetBedDrawer",
+      "file": "images/cabinetBedDrawer.png",
+      "name": "柜床抽屉",
+      "metadata": {
+        "description": "a cabinet bed drawer",
+        "tags": [
+          "柜床抽屉",
+          "cabinet bed drawer",
+          "家具家居",
+          "床"
+        ],
+        "category": "家具家居",
+        "layoutLabel": "object",
+        "preferredSize": 220,
+        "provenance": {
+          "library": "Kenney Furniture Kit",
+          "source": "https://kenney.nl/assets/furniture-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.0,
+          0.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "id": "cabinetBed",
+      "file": "images/cabinetBed.png",
+      "name": "柜床",
+      "metadata": {
+        "description": "a cabinet bed",
+        "tags": [
+          "柜床",
+          "cabinet bed",
+          "家具家居",
+          "床"
+        ],
+        "category": "家具家居",
+        "layoutLabel": "object",
+        "preferredSize": 220,
+        "provenance": {
+          "library": "Kenney Furniture Kit",
+          "source": "https://kenney.nl/assets/furniture-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.0,
+          0.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "id": "cabinetTelevisionDoors",
+      "file": "images/cabinetTelevisionDoors.png",
+      "name": "柜电视柜门",
+      "metadata": {
+        "description": "a cabinet television doors",
+        "tags": [
+          "柜电视柜门",
+          "cabinet television doors",
+          "电器数码"
+        ],
+        "category": "电器数码",
+        "layoutLabel": "object",
+        "preferredSize": 220,
+        "provenance": {
+          "library": "Kenney Furniture Kit",
+          "source": "https://kenney.nl/assets/furniture-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.0,
+          0.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "id": "cabinetTelevision",
+      "file": "images/cabinetTelevision.png",
+      "name": "柜电视",
+      "metadata": {
+        "description": "a cabinet television",
+        "tags": [
+          "柜电视",
+          "cabinet television",
+          "电器数码"
+        ],
+        "category": "电器数码",
+        "layoutLabel": "object",
+        "preferredSize": 220,
+        "provenance": {
+          "library": "Kenney Furniture Kit",
+          "source": "https://kenney.nl/assets/furniture-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.0,
+          0.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "id": "cardboardBoxClosed",
+      "file": "images/cardboardBoxClosed.png",
+      "name": "纸板纸箱封闭",
+      "metadata": {
+        "description": "a cardboard box closed",
+        "tags": [
+          "纸板纸箱封闭",
+          "cardboard box closed",
+          "文具办公"
+        ],
+        "category": "文具办公",
+        "layoutLabel": "object",
+        "preferredSize": 220,
+        "provenance": {
+          "library": "Kenney Furniture Kit",
+          "source": "https://kenney.nl/assets/furniture-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.0,
+          0.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "id": "cardboardBoxOpen",
+      "file": "images/cardboardBoxOpen.png",
+      "name": "纸板纸箱打开",
+      "metadata": {
+        "description": "a cardboard box open",
+        "tags": [
+          "纸板纸箱打开",
+          "cardboard box open",
+          "文具办公"
+        ],
+        "category": "文具办公",
+        "layoutLabel": "object",
+        "preferredSize": 220,
+        "provenance": {
+          "library": "Kenney Furniture Kit",
+          "source": "https://kenney.nl/assets/furniture-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.0,
+          0.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "id": "ceilingFan",
+      "file": "images/ceilingFan.png",
+      "name": "吊顶风扇",
+      "metadata": {
+        "description": "a ceiling fan",
+        "tags": [
+          "吊顶风扇",
+          "ceiling fan",
+          "电器数码"
+        ],
+        "category": "电器数码",
+        "layoutLabel": "object",
+        "preferredSize": 220,
+        "provenance": {
+          "library": "Kenney Furniture Kit",
+          "source": "https://kenney.nl/assets/furniture-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.0,
+          0.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "id": "chairCushion",
+      "file": "images/chairCushion.png",
+      "name": "椅子软垫",
+      "metadata": {
+        "description": "a chair cushion",
+        "tags": [
+          "椅子软垫",
+          "chair cushion",
+          "家具家居",
+          "椅子"
+        ],
+        "category": "家具家居",
+        "layoutLabel": "object",
+        "preferredSize": 220,
+        "provenance": {
+          "library": "Kenney Furniture Kit",
+          "source": "https://kenney.nl/assets/furniture-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.0,
+          0.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "id": "chairDesk",
+      "file": "images/chairDesk.png",
+      "name": "椅子办公桌",
+      "metadata": {
+        "description": "a chair desk",
+        "tags": [
+          "椅子办公桌",
+          "chair desk",
+          "家具家居",
+          "椅子"
+        ],
+        "category": "家具家居",
+        "layoutLabel": "object",
+        "preferredSize": 220,
+        "provenance": {
+          "library": "Kenney Furniture Kit",
+          "source": "https://kenney.nl/assets/furniture-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.0,
+          0.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "id": "chairModernCushion",
+      "file": "images/chairModernCushion.png",
+      "name": "椅子现代软垫",
+      "metadata": {
+        "description": "a chair modern cushion",
+        "tags": [
+          "椅子现代软垫",
+          "chair modern cushion",
+          "家具家居",
+          "椅子"
+        ],
+        "category": "家具家居",
+        "layoutLabel": "object",
+        "preferredSize": 220,
+        "provenance": {
+          "library": "Kenney Furniture Kit",
+          "source": "https://kenney.nl/assets/furniture-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.0,
+          0.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "id": "chairModernFrameCushion",
+      "file": "images/chairModernFrameCushion.png",
+      "name": "椅子现代框架软垫",
+      "metadata": {
+        "description": "a chair modern frame cushion",
+        "tags": [
+          "椅子现代框架软垫",
+          "chair modern frame cushion",
+          "家具家居",
+          "椅子"
+        ],
+        "category": "家具家居",
+        "layoutLabel": "object",
+        "preferredSize": 220,
+        "provenance": {
+          "library": "Kenney Furniture Kit",
+          "source": "https://kenney.nl/assets/furniture-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.0,
+          0.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "id": "chairRounded",
+      "file": "images/chairRounded.png",
+      "name": "椅子圆角",
+      "metadata": {
+        "description": "a chair rounded",
+        "tags": [
+          "椅子圆角",
+          "chair rounded",
+          "家具家居",
+          "椅子"
+        ],
+        "category": "家具家居",
+        "layoutLabel": "object",
+        "preferredSize": 220,
+        "provenance": {
+          "library": "Kenney Furniture Kit",
+          "source": "https://kenney.nl/assets/furniture-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.0,
+          0.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "id": "chair",
+      "file": "images/chair.png",
+      "name": "木椅",
+      "metadata": {
+        "description": "a chair",
+        "tags": [
+          "木椅",
+          "chair",
+          "家具家居",
+          "椅子"
+        ],
+        "category": "家具家居",
+        "layoutLabel": "object",
+        "preferredSize": 220,
+        "provenance": {
+          "library": "Kenney Furniture Kit",
+          "source": "https://kenney.nl/assets/furniture-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.0,
+          0.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "id": "coatRackStanding",
+      "file": "images/coatRackStanding.png",
+      "name": "衣帽架子立式",
+      "metadata": {
+        "description": "a coat rack standing",
+        "tags": [
+          "衣帽架子立式",
+          "coat rack standing",
+          "家具家居"
+        ],
+        "category": "家具家居",
+        "layoutLabel": "object",
+        "preferredSize": 220,
+        "provenance": {
+          "library": "Kenney Furniture Kit",
+          "source": "https://kenney.nl/assets/furniture-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.0,
+          0.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "id": "coatRack",
+      "file": "images/coatRack.png",
+      "name": "衣帽架子",
+      "metadata": {
+        "description": "a coat rack",
+        "tags": [
+          "衣帽架子",
+          "coat rack",
+          "家具家居"
+        ],
+        "category": "家具家居",
+        "layoutLabel": "object",
+        "preferredSize": 220,
+        "provenance": {
+          "library": "Kenney Furniture Kit",
+          "source": "https://kenney.nl/assets/furniture-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.0,
+          0.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "id": "computerKeyboard",
+      "file": "images/computerKeyboard.png",
+      "name": "电脑键盘",
+      "metadata": {
+        "description": "a computer keyboard",
+        "tags": [
+          "电脑键盘",
+          "computer keyboard",
+          "电器数码"
+        ],
+        "category": "电器数码",
+        "layoutLabel": "object",
+        "preferredSize": 220,
+        "provenance": {
+          "library": "Kenney Furniture Kit",
+          "source": "https://kenney.nl/assets/furniture-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.0,
+          0.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "id": "computerScreen",
+      "file": "images/computerScreen.png",
+      "name": "电脑显示器",
+      "metadata": {
+        "description": "a computer screen",
+        "tags": [
+          "电脑显示器",
+          "computer screen",
+          "电器数码"
+        ],
+        "category": "电器数码",
+        "layoutLabel": "object",
+        "preferredSize": 220,
+        "provenance": {
+          "library": "Kenney Furniture Kit",
+          "source": "https://kenney.nl/assets/furniture-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.0,
+          0.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "id": "deskCorner",
+      "file": "images/deskCorner.png",
+      "name": "办公桌转角",
+      "metadata": {
+        "description": "a desk corner",
+        "tags": [
+          "办公桌转角",
+          "desk corner",
+          "家具家居"
+        ],
+        "category": "家具家居",
+        "layoutLabel": "object",
+        "preferredSize": 220,
+        "provenance": {
+          "library": "Kenney Furniture Kit",
+          "source": "https://kenney.nl/assets/furniture-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.0,
+          0.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "id": "desk",
+      "file": "images/desk.png",
+      "name": "办公桌",
+      "metadata": {
+        "description": "a desk",
+        "tags": [
+          "办公桌",
+          "desk",
+          "家具家居"
+        ],
+        "category": "家具家居",
+        "layoutLabel": "object",
+        "preferredSize": 220,
+        "provenance": {
+          "library": "Kenney Furniture Kit",
+          "source": "https://kenney.nl/assets/furniture-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.0,
+          0.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "id": "dryer",
+      "file": "images/dryer.png",
+      "name": "烘干机",
+      "metadata": {
+        "description": "a dryer",
+        "tags": [
+          "烘干机",
+          "dryer",
+          "电器数码"
+        ],
+        "category": "电器数码",
+        "layoutLabel": "object",
+        "preferredSize": 220,
+        "provenance": {
+          "library": "Kenney Furniture Kit",
+          "source": "https://kenney.nl/assets/furniture-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.0,
+          0.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "id": "hoodLarge",
+      "file": "images/hoodLarge.png",
+      "name": "抽油烟机大型",
+      "metadata": {
+        "description": "a hood large",
+        "tags": [
+          "抽油烟机大型",
+          "hood large",
+          "电器数码"
+        ],
+        "category": "电器数码",
+        "layoutLabel": "object",
+        "preferredSize": 220,
+        "provenance": {
+          "library": "Kenney Furniture Kit",
+          "source": "https://kenney.nl/assets/furniture-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.0,
+          0.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "id": "hoodModern",
+      "file": "images/hoodModern.png",
+      "name": "抽油烟机现代",
+      "metadata": {
+        "description": "a hood modern",
+        "tags": [
+          "抽油烟机现代",
+          "hood modern",
+          "电器数码"
+        ],
+        "category": "电器数码",
+        "layoutLabel": "object",
+        "preferredSize": 220,
+        "provenance": {
+          "library": "Kenney Furniture Kit",
+          "source": "https://kenney.nl/assets/furniture-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.0,
+          0.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "id": "kitchenBarEnd",
+      "file": "images/kitchenBarEnd.png",
+      "name": "厨房棒末端",
+      "metadata": {
+        "description": "a kitchen bar end",
+        "tags": [
+          "厨房棒末端",
+          "kitchen bar end",
+          "家具家居"
+        ],
+        "category": "家具家居",
+        "layoutLabel": "object",
+        "preferredSize": 220,
+        "provenance": {
+          "library": "Kenney Furniture Kit",
+          "source": "https://kenney.nl/assets/furniture-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.0,
+          0.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "id": "kitchenBar",
+      "file": "images/kitchenBar.png",
+      "name": "厨房棒",
+      "metadata": {
+        "description": "a kitchen bar",
+        "tags": [
+          "厨房棒",
+          "kitchen bar",
+          "家具家居"
+        ],
+        "category": "家具家居",
+        "layoutLabel": "object",
+        "preferredSize": 220,
+        "provenance": {
+          "library": "Kenney Furniture Kit",
+          "source": "https://kenney.nl/assets/furniture-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.0,
+          0.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "id": "kitchenBlender",
+      "file": "images/kitchenBlender.png",
+      "name": "厨房搅拌机",
+      "metadata": {
+        "description": "a kitchen blender",
+        "tags": [
+          "厨房搅拌机",
+          "kitchen blender",
+          "电器数码"
+        ],
+        "category": "电器数码",
+        "layoutLabel": "object",
+        "preferredSize": 220,
+        "provenance": {
+          "library": "Kenney Furniture Kit",
+          "source": "https://kenney.nl/assets/furniture-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.0,
+          0.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "id": "kitchenCabinetCornerInner",
+      "file": "images/kitchenCabinetCornerInner.png",
+      "name": "厨房柜转角内角",
+      "metadata": {
+        "description": "a kitchen cabinet corner inner",
+        "tags": [
+          "厨房柜转角内角",
+          "kitchen cabinet corner inner",
+          "家具家居"
+        ],
+        "category": "家具家居",
+        "layoutLabel": "object",
+        "preferredSize": 220,
+        "provenance": {
+          "library": "Kenney Furniture Kit",
+          "source": "https://kenney.nl/assets/furniture-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.0,
+          0.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "id": "kitchenCabinetCornerRound",
+      "file": "images/kitchenCabinetCornerRound.png",
+      "name": "厨房柜转角圆形",
+      "metadata": {
+        "description": "a kitchen cabinet corner round",
+        "tags": [
+          "厨房柜转角圆形",
+          "kitchen cabinet corner round",
+          "家具家居"
+        ],
+        "category": "家具家居",
+        "layoutLabel": "object",
+        "preferredSize": 220,
+        "provenance": {
+          "library": "Kenney Furniture Kit",
+          "source": "https://kenney.nl/assets/furniture-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.0,
+          0.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "id": "kitchenCabinetDrawer",
+      "file": "images/kitchenCabinetDrawer.png",
+      "name": "厨房柜抽屉",
+      "metadata": {
+        "description": "a kitchen cabinet drawer",
+        "tags": [
+          "厨房柜抽屉",
+          "kitchen cabinet drawer",
+          "家具家居"
+        ],
+        "category": "家具家居",
+        "layoutLabel": "object",
+        "preferredSize": 220,
+        "provenance": {
+          "library": "Kenney Furniture Kit",
+          "source": "https://kenney.nl/assets/furniture-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.0,
+          0.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "id": "kitchenCabinetUpperCorner",
+      "file": "images/kitchenCabinetUpperCorner.png",
+      "name": "厨房柜吊柜转角",
+      "metadata": {
+        "description": "a kitchen cabinet upper corner",
+        "tags": [
+          "厨房柜吊柜转角",
+          "kitchen cabinet upper corner",
+          "家具家居"
+        ],
+        "category": "家具家居",
+        "layoutLabel": "object",
+        "preferredSize": 220,
+        "provenance": {
+          "library": "Kenney Furniture Kit",
+          "source": "https://kenney.nl/assets/furniture-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.0,
+          0.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "id": "kitchenCabinetUpperDouble",
+      "file": "images/kitchenCabinetUpperDouble.png",
+      "name": "厨房柜吊柜双层",
+      "metadata": {
+        "description": "a kitchen cabinet upper double",
+        "tags": [
+          "厨房柜吊柜双层",
+          "kitchen cabinet upper double",
+          "家具家居"
+        ],
+        "category": "家具家居",
+        "layoutLabel": "object",
+        "preferredSize": 220,
+        "provenance": {
+          "library": "Kenney Furniture Kit",
+          "source": "https://kenney.nl/assets/furniture-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.0,
+          0.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "id": "kitchenCabinetUpperLow",
+      "file": "images/kitchenCabinetUpperLow.png",
+      "name": "厨房柜吊柜低矮",
+      "metadata": {
+        "description": "a kitchen cabinet upper low",
+        "tags": [
+          "厨房柜吊柜低矮",
+          "kitchen cabinet upper low",
+          "家具家居"
+        ],
+        "category": "家具家居",
+        "layoutLabel": "object",
+        "preferredSize": 220,
+        "provenance": {
+          "library": "Kenney Furniture Kit",
+          "source": "https://kenney.nl/assets/furniture-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.0,
+          0.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "id": "kitchenCabinetUpper",
+      "file": "images/kitchenCabinetUpper.png",
+      "name": "厨房柜吊柜",
+      "metadata": {
+        "description": "a kitchen cabinet upper",
+        "tags": [
+          "厨房柜吊柜",
+          "kitchen cabinet upper",
+          "家具家居"
+        ],
+        "category": "家具家居",
+        "layoutLabel": "object",
+        "preferredSize": 220,
+        "provenance": {
+          "library": "Kenney Furniture Kit",
+          "source": "https://kenney.nl/assets/furniture-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.0,
+          0.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "id": "kitchenCabinet",
+      "file": "images/kitchenCabinet.png",
+      "name": "厨房柜",
+      "metadata": {
+        "description": "a kitchen cabinet",
+        "tags": [
+          "厨房柜",
+          "kitchen cabinet",
+          "家具家居"
+        ],
+        "category": "家具家居",
+        "layoutLabel": "object",
+        "preferredSize": 220,
+        "provenance": {
+          "library": "Kenney Furniture Kit",
+          "source": "https://kenney.nl/assets/furniture-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.0,
+          0.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "id": "kitchenCoffeeMachine",
+      "file": "images/kitchenCoffeeMachine.png",
+      "name": "咖啡机",
+      "metadata": {
+        "description": "a kitchen coffee machine",
+        "tags": [
+          "咖啡机",
+          "kitchen coffee machine",
+          "电器数码"
+        ],
+        "category": "电器数码",
+        "layoutLabel": "object",
+        "preferredSize": 220,
+        "provenance": {
+          "library": "Kenney Furniture Kit",
+          "source": "https://kenney.nl/assets/furniture-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.0,
+          0.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "id": "kitchenFridgeBuiltIn",
+      "file": "images/kitchenFridgeBuiltIn.png",
+      "name": "厨房冰箱嵌入式",
+      "metadata": {
+        "description": "a kitchen fridge built in",
+        "tags": [
+          "厨房冰箱嵌入式",
+          "kitchen fridge built in",
+          "电器数码",
+          "冰箱"
+        ],
+        "category": "电器数码",
+        "layoutLabel": "object",
+        "preferredSize": 220,
+        "provenance": {
+          "library": "Kenney Furniture Kit",
+          "source": "https://kenney.nl/assets/furniture-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.0,
+          0.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "id": "kitchenFridgeLarge",
+      "file": "images/kitchenFridgeLarge.png",
+      "name": "厨房冰箱大型",
+      "metadata": {
+        "description": "a kitchen fridge large",
+        "tags": [
+          "厨房冰箱大型",
+          "kitchen fridge large",
+          "电器数码",
+          "冰箱"
+        ],
+        "category": "电器数码",
+        "layoutLabel": "object",
+        "preferredSize": 220,
+        "provenance": {
+          "library": "Kenney Furniture Kit",
+          "source": "https://kenney.nl/assets/furniture-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.0,
+          0.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "id": "kitchenFridgeSmall",
+      "file": "images/kitchenFridgeSmall.png",
+      "name": "厨房冰箱小型",
+      "metadata": {
+        "description": "a kitchen fridge small",
+        "tags": [
+          "厨房冰箱小型",
+          "kitchen fridge small",
+          "电器数码",
+          "冰箱"
+        ],
+        "category": "电器数码",
+        "layoutLabel": "object",
+        "preferredSize": 220,
+        "provenance": {
+          "library": "Kenney Furniture Kit",
+          "source": "https://kenney.nl/assets/furniture-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.0,
+          0.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "id": "kitchenFridge",
+      "file": "images/kitchenFridge.png",
+      "name": "厨房冰箱",
+      "metadata": {
+        "description": "a kitchen fridge",
+        "tags": [
+          "厨房冰箱",
+          "kitchen fridge",
+          "电器数码",
+          "冰箱"
+        ],
+        "category": "电器数码",
+        "layoutLabel": "object",
+        "preferredSize": 220,
+        "provenance": {
+          "library": "Kenney Furniture Kit",
+          "source": "https://kenney.nl/assets/furniture-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.0,
+          0.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "id": "kitchenMicrowave",
+      "file": "images/kitchenMicrowave.png",
+      "name": "厨房微波炉",
+      "metadata": {
+        "description": "a kitchen microwave",
+        "tags": [
+          "厨房微波炉",
+          "kitchen microwave",
+          "电器数码"
+        ],
+        "category": "电器数码",
+        "layoutLabel": "object",
+        "preferredSize": 220,
+        "provenance": {
+          "library": "Kenney Furniture Kit",
+          "source": "https://kenney.nl/assets/furniture-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.0,
+          0.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "id": "kitchenSink",
+      "file": "images/kitchenSink.png",
+      "name": "厨房水槽",
+      "metadata": {
+        "description": "a kitchen sink",
+        "tags": [
+          "厨房水槽",
+          "kitchen sink",
+          "家具家居"
+        ],
+        "category": "家具家居",
+        "layoutLabel": "object",
+        "preferredSize": 220,
+        "provenance": {
+          "library": "Kenney Furniture Kit",
+          "source": "https://kenney.nl/assets/furniture-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.0,
+          0.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "id": "kitchenStoveElectric",
+      "file": "images/kitchenStoveElectric.png",
+      "name": "厨房灶台电磁",
+      "metadata": {
+        "description": "a kitchen stove electric",
+        "tags": [
+          "厨房灶台电磁",
+          "kitchen stove electric",
+          "电器数码"
+        ],
+        "category": "电器数码",
+        "layoutLabel": "object",
+        "preferredSize": 220,
+        "provenance": {
+          "library": "Kenney Furniture Kit",
+          "source": "https://kenney.nl/assets/furniture-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.0,
+          0.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "id": "kitchenStove",
+      "file": "images/kitchenStove.png",
+      "name": "厨房灶台",
+      "metadata": {
+        "description": "a kitchen stove",
+        "tags": [
+          "厨房灶台",
+          "kitchen stove",
+          "电器数码"
+        ],
+        "category": "电器数码",
+        "layoutLabel": "object",
+        "preferredSize": 220,
+        "provenance": {
+          "library": "Kenney Furniture Kit",
+          "source": "https://kenney.nl/assets/furniture-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.0,
+          0.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "id": "lampRoundFloor",
+      "file": "images/lampRoundFloor.png",
+      "name": "灯圆形地板",
+      "metadata": {
+        "description": "a lamp round floor",
+        "tags": [
+          "灯圆形地板",
+          "lamp round floor",
+          "灯饰照明",
+          "灯具"
+        ],
+        "category": "灯饰照明",
+        "layoutLabel": "object",
+        "preferredSize": 220,
+        "provenance": {
+          "library": "Kenney Furniture Kit",
+          "source": "https://kenney.nl/assets/furniture-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.0,
+          0.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "id": "lampRoundTable",
+      "file": "images/lampRoundTable.png",
+      "name": "灯圆形桌子",
+      "metadata": {
+        "description": "a lamp round table",
+        "tags": [
+          "灯圆形桌子",
+          "lamp round table",
+          "灯饰照明",
+          "灯具",
+          "桌子"
+        ],
+        "category": "灯饰照明",
+        "layoutLabel": "object",
+        "preferredSize": 220,
+        "provenance": {
+          "library": "Kenney Furniture Kit",
+          "source": "https://kenney.nl/assets/furniture-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.0,
+          0.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "id": "lampSquareCeiling",
+      "file": "images/lampSquareCeiling.png",
+      "name": "灯方形吊顶",
+      "metadata": {
+        "description": "a lamp square ceiling",
+        "tags": [
+          "灯方形吊顶",
+          "lamp square ceiling",
+          "灯饰照明",
+          "灯具"
+        ],
+        "category": "灯饰照明",
+        "layoutLabel": "object",
+        "preferredSize": 220,
+        "provenance": {
+          "library": "Kenney Furniture Kit",
+          "source": "https://kenney.nl/assets/furniture-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.0,
+          0.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "id": "lampSquareFloor",
+      "file": "images/lampSquareFloor.png",
+      "name": "灯方形地板",
+      "metadata": {
+        "description": "a lamp square floor",
+        "tags": [
+          "灯方形地板",
+          "lamp square floor",
+          "灯饰照明",
+          "灯具"
+        ],
+        "category": "灯饰照明",
+        "layoutLabel": "object",
+        "preferredSize": 220,
+        "provenance": {
+          "library": "Kenney Furniture Kit",
+          "source": "https://kenney.nl/assets/furniture-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.0,
+          0.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "id": "lampSquareTable",
+      "file": "images/lampSquareTable.png",
+      "name": "灯方形桌子",
+      "metadata": {
+        "description": "a lamp square table",
+        "tags": [
+          "灯方形桌子",
+          "lamp square table",
+          "灯饰照明",
+          "灯具",
+          "桌子"
+        ],
+        "category": "灯饰照明",
+        "layoutLabel": "object",
+        "preferredSize": 220,
+        "provenance": {
+          "library": "Kenney Furniture Kit",
+          "source": "https://kenney.nl/assets/furniture-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.0,
+          0.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "id": "lampWall",
+      "file": "images/lampWall.png",
+      "name": "灯墙壁",
+      "metadata": {
+        "description": "a lamp wall",
+        "tags": [
+          "灯墙壁",
+          "lamp wall",
+          "灯饰照明",
+          "灯具"
+        ],
+        "category": "灯饰照明",
+        "layoutLabel": "object",
+        "preferredSize": 220,
+        "provenance": {
+          "library": "Kenney Furniture Kit",
+          "source": "https://kenney.nl/assets/furniture-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.0,
+          0.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "id": "laptop",
+      "file": "images/laptop.png",
+      "name": "笔记本电脑",
+      "metadata": {
+        "description": "a laptop",
+        "tags": [
+          "笔记本电脑",
+          "laptop",
+          "电器数码"
+        ],
+        "category": "电器数码",
+        "layoutLabel": "object",
+        "preferredSize": 220,
+        "provenance": {
+          "library": "Kenney Furniture Kit",
+          "source": "https://kenney.nl/assets/furniture-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.0,
+          0.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "id": "loungeChairRelax",
+      "file": "images/loungeChairRelax.png",
+      "name": "休闲椅子躺椅",
+      "metadata": {
+        "description": "a lounge chair relax",
+        "tags": [
+          "休闲椅子躺椅",
+          "lounge chair relax",
+          "家具家居",
+          "椅子"
+        ],
+        "category": "家具家居",
+        "layoutLabel": "object",
+        "preferredSize": 220,
+        "provenance": {
+          "library": "Kenney Furniture Kit",
+          "source": "https://kenney.nl/assets/furniture-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.0,
+          0.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "id": "loungeChair",
+      "file": "images/loungeChair.png",
+      "name": "休闲椅子",
+      "metadata": {
+        "description": "a lounge chair",
+        "tags": [
+          "休闲椅子",
+          "lounge chair",
+          "家具家居",
+          "椅子"
+        ],
+        "category": "家具家居",
+        "layoutLabel": "object",
+        "preferredSize": 220,
+        "provenance": {
+          "library": "Kenney Furniture Kit",
+          "source": "https://kenney.nl/assets/furniture-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.0,
+          0.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "id": "loungeDesignChair",
+      "file": "images/loungeDesignChair.png",
+      "name": "休闲设计款椅子",
+      "metadata": {
+        "description": "a lounge design chair",
+        "tags": [
+          "休闲设计款椅子",
+          "lounge design chair",
+          "家具家居",
+          "椅子"
+        ],
+        "category": "家具家居",
+        "layoutLabel": "object",
+        "preferredSize": 220,
+        "provenance": {
+          "library": "Kenney Furniture Kit",
+          "source": "https://kenney.nl/assets/furniture-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.0,
+          0.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "id": "loungeDesignSofaCorner",
+      "file": "images/loungeDesignSofaCorner.png",
+      "name": "休闲设计款沙发转角",
+      "metadata": {
+        "description": "a lounge design sofa corner",
+        "tags": [
+          "休闲设计款沙发转角",
+          "lounge design sofa corner",
+          "家具家居",
+          "沙发"
+        ],
+        "category": "家具家居",
+        "layoutLabel": "object",
+        "preferredSize": 220,
+        "provenance": {
+          "library": "Kenney Furniture Kit",
+          "source": "https://kenney.nl/assets/furniture-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.0,
+          0.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "id": "loungeDesignSofa",
+      "file": "images/loungeDesignSofa.png",
+      "name": "休闲设计款沙发",
+      "metadata": {
+        "description": "a lounge design sofa",
+        "tags": [
+          "休闲设计款沙发",
+          "lounge design sofa",
+          "家具家居",
+          "沙发"
+        ],
+        "category": "家具家居",
+        "layoutLabel": "object",
+        "preferredSize": 220,
+        "provenance": {
+          "library": "Kenney Furniture Kit",
+          "source": "https://kenney.nl/assets/furniture-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.0,
+          0.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "id": "loungeSofaCorner",
+      "file": "images/loungeSofaCorner.png",
+      "name": "休闲沙发转角",
+      "metadata": {
+        "description": "a lounge sofa corner",
+        "tags": [
+          "休闲沙发转角",
+          "lounge sofa corner",
+          "家具家居",
+          "沙发"
+        ],
+        "category": "家具家居",
+        "layoutLabel": "object",
+        "preferredSize": 220,
+        "provenance": {
+          "library": "Kenney Furniture Kit",
+          "source": "https://kenney.nl/assets/furniture-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.0,
+          0.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "id": "loungeSofaLong",
+      "file": "images/loungeSofaLong.png",
+      "name": "休闲沙发长型",
+      "metadata": {
+        "description": "a lounge sofa long",
+        "tags": [
+          "休闲沙发长型",
+          "lounge sofa long",
+          "家具家居",
+          "沙发"
+        ],
+        "category": "家具家居",
+        "layoutLabel": "object",
+        "preferredSize": 220,
+        "provenance": {
+          "library": "Kenney Furniture Kit",
+          "source": "https://kenney.nl/assets/furniture-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.0,
+          0.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "id": "loungeSofaOttoman",
+      "file": "images/loungeSofaOttoman.png",
+      "name": "休闲沙发脚凳",
+      "metadata": {
+        "description": "a lounge sofa ottoman",
+        "tags": [
+          "休闲沙发脚凳",
+          "lounge sofa ottoman",
+          "家具家居",
+          "沙发"
+        ],
+        "category": "家具家居",
+        "layoutLabel": "object",
+        "preferredSize": 220,
+        "provenance": {
+          "library": "Kenney Furniture Kit",
+          "source": "https://kenney.nl/assets/furniture-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.0,
+          0.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "id": "loungeSofa",
+      "file": "images/loungeSofa.png",
+      "name": "休闲沙发",
+      "metadata": {
+        "description": "a lounge sofa",
+        "tags": [
+          "休闲沙发",
+          "lounge sofa",
+          "家具家居",
+          "沙发"
+        ],
+        "category": "家具家居",
+        "layoutLabel": "object",
+        "preferredSize": 220,
+        "provenance": {
+          "library": "Kenney Furniture Kit",
+          "source": "https://kenney.nl/assets/furniture-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.0,
+          0.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "id": "pillowLong",
+      "file": "images/pillowLong.png",
+      "name": "靠枕长型",
+      "metadata": {
+        "description": "a pillow long",
+        "tags": [
+          "靠枕长型",
+          "pillow long",
+          "家具家居"
+        ],
+        "category": "家具家居",
+        "layoutLabel": "object",
+        "preferredSize": 220,
+        "provenance": {
+          "library": "Kenney Furniture Kit",
+          "source": "https://kenney.nl/assets/furniture-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.0,
+          0.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "id": "pillow",
+      "file": "images/pillow.png",
+      "name": "靠枕",
+      "metadata": {
+        "description": "a pillow",
+        "tags": [
+          "靠枕",
+          "pillow",
+          "家具家居"
+        ],
+        "category": "家具家居",
+        "layoutLabel": "object",
+        "preferredSize": 220,
+        "provenance": {
+          "library": "Kenney Furniture Kit",
+          "source": "https://kenney.nl/assets/furniture-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.0,
+          0.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "id": "plantSmall1",
+      "file": "images/plantSmall1.png",
+      "name": "小型盆栽一",
+      "metadata": {
+        "description": "a plant small plant one",
+        "tags": [
+          "小型盆栽一",
+          "plant small plant one",
+          "花草树木",
+          "植物"
+        ],
+        "category": "花草树木",
+        "layoutLabel": "object",
+        "preferredSize": 220,
+        "provenance": {
+          "library": "Kenney Furniture Kit",
+          "source": "https://kenney.nl/assets/furniture-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.0,
+          0.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "id": "plantSmall2",
+      "file": "images/plantSmall2.png",
+      "name": "小型盆栽二",
+      "metadata": {
+        "description": "a plant small plant two",
+        "tags": [
+          "小型盆栽二",
+          "plant small plant two",
+          "花草树木",
+          "植物"
+        ],
+        "category": "花草树木",
+        "layoutLabel": "object",
+        "preferredSize": 220,
+        "provenance": {
+          "library": "Kenney Furniture Kit",
+          "source": "https://kenney.nl/assets/furniture-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.0,
+          0.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "id": "plantSmall3",
+      "file": "images/plantSmall3.png",
+      "name": "小型盆栽三",
+      "metadata": {
+        "description": "a plant small plant three",
+        "tags": [
+          "小型盆栽三",
+          "plant small plant three",
+          "花草树木",
+          "植物"
+        ],
+        "category": "花草树木",
+        "layoutLabel": "object",
+        "preferredSize": 220,
+        "provenance": {
+          "library": "Kenney Furniture Kit",
+          "source": "https://kenney.nl/assets/furniture-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.0,
+          0.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "id": "pottedPlant",
+      "file": "images/pottedPlant.png",
+      "name": "盆栽绿植",
+      "metadata": {
+        "description": "a potted plant",
+        "tags": [
+          "盆栽绿植",
+          "potted plant",
+          "花草树木",
+          "植物"
+        ],
+        "category": "花草树木",
+        "layoutLabel": "object",
+        "preferredSize": 220,
+        "provenance": {
+          "library": "Kenney Furniture Kit",
+          "source": "https://kenney.nl/assets/furniture-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.0,
+          0.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "id": "radio",
+      "file": "images/radio.png",
+      "name": "收音机",
+      "metadata": {
+        "description": "a radio",
+        "tags": [
+          "收音机",
+          "radio",
+          "电器数码"
+        ],
+        "category": "电器数码",
+        "layoutLabel": "object",
+        "preferredSize": 220,
+        "provenance": {
+          "library": "Kenney Furniture Kit",
+          "source": "https://kenney.nl/assets/furniture-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.0,
+          0.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "id": "rugDoormat",
+      "file": "images/rugDoormat.png",
+      "name": "地毯门垫",
+      "metadata": {
+        "description": "a rug doormat",
+        "tags": [
+          "地毯门垫",
+          "rug doormat",
+          "家具家居"
+        ],
+        "category": "家具家居",
+        "layoutLabel": "object",
+        "preferredSize": 220,
+        "provenance": {
+          "library": "Kenney Furniture Kit",
+          "source": "https://kenney.nl/assets/furniture-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.0,
+          0.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "id": "rugRectangle",
+      "file": "images/rugRectangle.png",
+      "name": "地毯长方形",
+      "metadata": {
+        "description": "a rug rectangle",
+        "tags": [
+          "地毯长方形",
+          "rug rectangle",
+          "家具家居"
+        ],
+        "category": "家具家居",
+        "layoutLabel": "object",
+        "preferredSize": 220,
+        "provenance": {
+          "library": "Kenney Furniture Kit",
+          "source": "https://kenney.nl/assets/furniture-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.0,
+          0.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "id": "rugRounded",
+      "file": "images/rugRounded.png",
+      "name": "地毯圆角",
+      "metadata": {
+        "description": "a rug rounded",
+        "tags": [
+          "地毯圆角",
+          "rug rounded",
+          "家具家居"
+        ],
+        "category": "家具家居",
+        "layoutLabel": "object",
+        "preferredSize": 220,
+        "provenance": {
+          "library": "Kenney Furniture Kit",
+          "source": "https://kenney.nl/assets/furniture-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.0,
+          0.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "id": "rugRound",
+      "file": "images/rugRound.png",
+      "name": "地毯圆形",
+      "metadata": {
+        "description": "a rug round",
+        "tags": [
+          "地毯圆形",
+          "rug round",
+          "家具家居"
+        ],
+        "category": "家具家居",
+        "layoutLabel": "object",
+        "preferredSize": 220,
+        "provenance": {
+          "library": "Kenney Furniture Kit",
+          "source": "https://kenney.nl/assets/furniture-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.0,
+          0.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "id": "rugSquare",
+      "file": "images/rugSquare.png",
+      "name": "地毯方形",
+      "metadata": {
+        "description": "a rug square",
+        "tags": [
+          "地毯方形",
+          "rug square",
+          "家具家居"
+        ],
+        "category": "家具家居",
+        "layoutLabel": "object",
+        "preferredSize": 220,
+        "provenance": {
+          "library": "Kenney Furniture Kit",
+          "source": "https://kenney.nl/assets/furniture-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.0,
+          0.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "id": "showerRound",
+      "file": "images/showerRound.png",
+      "name": "淋浴间圆形",
+      "metadata": {
+        "description": "a shower round",
+        "tags": [
+          "淋浴间圆形",
+          "shower round",
+          "家具家居"
+        ],
+        "category": "家具家居",
+        "layoutLabel": "object",
+        "preferredSize": 220,
+        "provenance": {
+          "library": "Kenney Furniture Kit",
+          "source": "https://kenney.nl/assets/furniture-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.0,
+          0.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "id": "shower",
+      "file": "images/shower.png",
+      "name": "淋浴间",
+      "metadata": {
+        "description": "a shower",
+        "tags": [
+          "淋浴间",
+          "shower",
+          "家具家居"
+        ],
+        "category": "家具家居",
+        "layoutLabel": "object",
+        "preferredSize": 220,
+        "provenance": {
+          "library": "Kenney Furniture Kit",
+          "source": "https://kenney.nl/assets/furniture-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.0,
+          0.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "id": "sideTableDrawers",
+      "file": "images/sideTableDrawers.png",
+      "name": "边桌子抽屉",
+      "metadata": {
+        "description": "a side table drawers",
+        "tags": [
+          "边桌子抽屉",
+          "side table drawers",
+          "家具家居",
+          "桌子"
+        ],
+        "category": "家具家居",
+        "layoutLabel": "object",
+        "preferredSize": 220,
+        "provenance": {
+          "library": "Kenney Furniture Kit",
+          "source": "https://kenney.nl/assets/furniture-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.0,
+          0.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "id": "sideTable",
+      "file": "images/sideTable.png",
+      "name": "边桌子",
+      "metadata": {
+        "description": "a side table",
+        "tags": [
+          "边桌子",
+          "side table",
+          "家具家居",
+          "桌子"
+        ],
+        "category": "家具家居",
+        "layoutLabel": "object",
+        "preferredSize": 220,
+        "provenance": {
+          "library": "Kenney Furniture Kit",
+          "source": "https://kenney.nl/assets/furniture-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.0,
+          0.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "id": "speakerSmall",
+      "file": "images/speakerSmall.png",
+      "name": "音箱小型",
+      "metadata": {
+        "description": "a speaker small",
+        "tags": [
+          "音箱小型",
+          "speaker small",
+          "电器数码"
+        ],
+        "category": "电器数码",
+        "layoutLabel": "object",
+        "preferredSize": 220,
+        "provenance": {
+          "library": "Kenney Furniture Kit",
+          "source": "https://kenney.nl/assets/furniture-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.0,
+          0.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "id": "speaker",
+      "file": "images/speaker.png",
+      "name": "音箱",
+      "metadata": {
+        "description": "a speaker",
+        "tags": [
+          "音箱",
+          "speaker",
+          "电器数码"
+        ],
+        "category": "电器数码",
+        "layoutLabel": "object",
+        "preferredSize": 220,
+        "provenance": {
+          "library": "Kenney Furniture Kit",
+          "source": "https://kenney.nl/assets/furniture-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.0,
+          0.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "id": "stoolBarSquare",
+      "file": "images/stoolBarSquare.png",
+      "name": "凳子棒方形",
+      "metadata": {
+        "description": "a stool bar square",
+        "tags": [
+          "凳子棒方形",
+          "stool bar square",
+          "家具家居"
+        ],
+        "category": "家具家居",
+        "layoutLabel": "object",
+        "preferredSize": 220,
+        "provenance": {
+          "library": "Kenney Furniture Kit",
+          "source": "https://kenney.nl/assets/furniture-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.0,
+          0.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "id": "stoolBar",
+      "file": "images/stoolBar.png",
+      "name": "凳子棒",
+      "metadata": {
+        "description": "a stool bar",
+        "tags": [
+          "凳子棒",
+          "stool bar",
+          "家具家居"
+        ],
+        "category": "家具家居",
+        "layoutLabel": "object",
+        "preferredSize": 220,
+        "provenance": {
+          "library": "Kenney Furniture Kit",
+          "source": "https://kenney.nl/assets/furniture-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.0,
+          0.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "id": "tableCloth",
+      "file": "images/tableCloth.png",
+      "name": "桌子桌布",
+      "metadata": {
+        "description": "a table cloth",
+        "tags": [
+          "桌子桌布",
+          "table cloth",
+          "家具家居",
+          "桌子"
+        ],
+        "category": "家具家居",
+        "layoutLabel": "object",
+        "preferredSize": 220,
+        "provenance": {
+          "library": "Kenney Furniture Kit",
+          "source": "https://kenney.nl/assets/furniture-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.0,
+          0.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "id": "tableCoffeeGlassSquare",
+      "file": "images/tableCoffeeGlassSquare.png",
+      "name": "桌子咖啡玻璃方形",
+      "metadata": {
+        "description": "a table coffee glass square",
+        "tags": [
+          "桌子咖啡玻璃方形",
+          "table coffee glass square",
+          "家具家居",
+          "桌子"
+        ],
+        "category": "家具家居",
+        "layoutLabel": "object",
+        "preferredSize": 220,
+        "provenance": {
+          "library": "Kenney Furniture Kit",
+          "source": "https://kenney.nl/assets/furniture-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.0,
+          0.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "id": "tableCoffeeGlass",
+      "file": "images/tableCoffeeGlass.png",
+      "name": "桌子咖啡玻璃",
+      "metadata": {
+        "description": "a table coffee glass",
+        "tags": [
+          "桌子咖啡玻璃",
+          "table coffee glass",
+          "家具家居",
+          "桌子"
+        ],
+        "category": "家具家居",
+        "layoutLabel": "object",
+        "preferredSize": 220,
+        "provenance": {
+          "library": "Kenney Furniture Kit",
+          "source": "https://kenney.nl/assets/furniture-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.0,
+          0.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "id": "tableCoffeeSquare",
+      "file": "images/tableCoffeeSquare.png",
+      "name": "桌子咖啡方形",
+      "metadata": {
+        "description": "a table coffee square",
+        "tags": [
+          "桌子咖啡方形",
+          "table coffee square",
+          "家具家居",
+          "桌子"
+        ],
+        "category": "家具家居",
+        "layoutLabel": "object",
+        "preferredSize": 220,
+        "provenance": {
+          "library": "Kenney Furniture Kit",
+          "source": "https://kenney.nl/assets/furniture-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.0,
+          0.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "id": "tableCoffee",
+      "file": "images/tableCoffee.png",
+      "name": "桌子咖啡",
+      "metadata": {
+        "description": "a table coffee",
+        "tags": [
+          "桌子咖啡",
+          "table coffee",
+          "家具家居",
+          "桌子"
+        ],
+        "category": "家具家居",
+        "layoutLabel": "object",
+        "preferredSize": 220,
+        "provenance": {
+          "library": "Kenney Furniture Kit",
+          "source": "https://kenney.nl/assets/furniture-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.0,
+          0.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "id": "tableCrossCloth",
+      "file": "images/tableCrossCloth.png",
+      "name": "桌子交叉腿桌布",
+      "metadata": {
+        "description": "a table cross cloth",
+        "tags": [
+          "桌子交叉腿桌布",
+          "table cross cloth",
+          "家具家居",
+          "桌子"
+        ],
+        "category": "家具家居",
+        "layoutLabel": "object",
+        "preferredSize": 220,
+        "provenance": {
+          "library": "Kenney Furniture Kit",
+          "source": "https://kenney.nl/assets/furniture-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.0,
+          0.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "id": "tableCross",
+      "file": "images/tableCross.png",
+      "name": "桌子交叉腿",
+      "metadata": {
+        "description": "a table cross",
+        "tags": [
+          "桌子交叉腿",
+          "table cross",
+          "家具家居",
+          "桌子"
+        ],
+        "category": "家具家居",
+        "layoutLabel": "object",
+        "preferredSize": 220,
+        "provenance": {
+          "library": "Kenney Furniture Kit",
+          "source": "https://kenney.nl/assets/furniture-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.0,
+          0.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "id": "tableGlass",
+      "file": "images/tableGlass.png",
+      "name": "桌子玻璃",
+      "metadata": {
+        "description": "a table glass",
+        "tags": [
+          "桌子玻璃",
+          "table glass",
+          "家具家居",
+          "桌子"
+        ],
+        "category": "家具家居",
+        "layoutLabel": "object",
+        "preferredSize": 220,
+        "provenance": {
+          "library": "Kenney Furniture Kit",
+          "source": "https://kenney.nl/assets/furniture-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.0,
+          0.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "id": "tableRound",
+      "file": "images/tableRound.png",
+      "name": "圆桌",
+      "metadata": {
+        "description": "a table round",
+        "tags": [
+          "圆桌",
+          "table round",
+          "家具家居",
+          "桌子"
+        ],
+        "category": "家具家居",
+        "layoutLabel": "object",
+        "preferredSize": 220,
+        "provenance": {
+          "library": "Kenney Furniture Kit",
+          "source": "https://kenney.nl/assets/furniture-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.0,
+          0.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "id": "table",
+      "file": "images/table.png",
+      "name": "方桌",
+      "metadata": {
+        "description": "a table",
+        "tags": [
+          "方桌",
+          "table",
+          "家具家居",
+          "桌子"
+        ],
+        "category": "家具家居",
+        "layoutLabel": "object",
+        "preferredSize": 220,
+        "provenance": {
+          "library": "Kenney Furniture Kit",
+          "source": "https://kenney.nl/assets/furniture-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.0,
+          0.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "id": "televisionAntenna",
+      "file": "images/televisionAntenna.png",
+      "name": "电视天线",
+      "metadata": {
+        "description": "a television antenna",
+        "tags": [
+          "电视天线",
+          "television antenna",
+          "电器数码"
+        ],
+        "category": "电器数码",
+        "layoutLabel": "object",
+        "preferredSize": 220,
+        "provenance": {
+          "library": "Kenney Furniture Kit",
+          "source": "https://kenney.nl/assets/furniture-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.0,
+          0.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "id": "televisionModern",
+      "file": "images/televisionModern.png",
+      "name": "电视现代",
+      "metadata": {
+        "description": "a television modern",
+        "tags": [
+          "电视现代",
+          "television modern",
+          "电器数码"
+        ],
+        "category": "电器数码",
+        "layoutLabel": "object",
+        "preferredSize": 220,
+        "provenance": {
+          "library": "Kenney Furniture Kit",
+          "source": "https://kenney.nl/assets/furniture-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.0,
+          0.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "id": "televisionVintage",
+      "file": "images/televisionVintage.png",
+      "name": "电视复古",
+      "metadata": {
+        "description": "a television vintage",
+        "tags": [
+          "电视复古",
+          "television vintage",
+          "电器数码"
+        ],
+        "category": "电器数码",
+        "layoutLabel": "object",
+        "preferredSize": 220,
+        "provenance": {
+          "library": "Kenney Furniture Kit",
+          "source": "https://kenney.nl/assets/furniture-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.0,
+          0.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "id": "toaster",
+      "file": "images/toaster.png",
+      "name": "烤面包机",
+      "metadata": {
+        "description": "a toaster",
+        "tags": [
+          "烤面包机",
+          "toaster",
+          "电器数码"
+        ],
+        "category": "电器数码",
+        "layoutLabel": "object",
+        "preferredSize": 220,
+        "provenance": {
+          "library": "Kenney Furniture Kit",
+          "source": "https://kenney.nl/assets/furniture-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.0,
+          0.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "id": "toiletSquare",
+      "file": "images/toiletSquare.png",
+      "name": "马桶方形",
+      "metadata": {
+        "description": "a toilet square",
+        "tags": [
+          "马桶方形",
+          "toilet square",
+          "家具家居"
+        ],
+        "category": "家具家居",
+        "layoutLabel": "object",
+        "preferredSize": 220,
+        "provenance": {
+          "library": "Kenney Furniture Kit",
+          "source": "https://kenney.nl/assets/furniture-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.0,
+          0.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "id": "toilet",
+      "file": "images/toilet.png",
+      "name": "马桶",
+      "metadata": {
+        "description": "a toilet",
+        "tags": [
+          "马桶",
+          "toilet",
+          "家具家居"
+        ],
+        "category": "家具家居",
+        "layoutLabel": "object",
+        "preferredSize": 220,
+        "provenance": {
+          "library": "Kenney Furniture Kit",
+          "source": "https://kenney.nl/assets/furniture-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.0,
+          0.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "id": "trashcan",
+      "file": "images/trashcan.png",
+      "name": "垃圾桶",
+      "metadata": {
+        "description": "a trashcan",
+        "tags": [
+          "垃圾桶",
+          "trashcan",
+          "家具家居"
+        ],
+        "category": "家具家居",
+        "layoutLabel": "object",
+        "preferredSize": 220,
+        "provenance": {
+          "library": "Kenney Furniture Kit",
+          "source": "https://kenney.nl/assets/furniture-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.0,
+          0.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "id": "washerDryerStacked",
+      "file": "images/washerDryerStacked.png",
+      "name": "洗衣机烘干机叠放",
+      "metadata": {
+        "description": "a washer dryer stacked",
+        "tags": [
+          "洗衣机烘干机叠放",
+          "washer dryer stacked",
+          "电器数码"
+        ],
+        "category": "电器数码",
+        "layoutLabel": "object",
+        "preferredSize": 220,
+        "provenance": {
+          "library": "Kenney Furniture Kit",
+          "source": "https://kenney.nl/assets/furniture-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.0,
+          0.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "id": "washer",
+      "file": "images/washer.png",
+      "name": "洗衣机",
+      "metadata": {
+        "description": "a washer",
+        "tags": [
+          "洗衣机",
+          "washer",
+          "电器数码"
+        ],
+        "category": "电器数码",
+        "layoutLabel": "object",
+        "preferredSize": 220,
+        "provenance": {
+          "library": "Kenney Furniture Kit",
+          "source": "https://kenney.nl/assets/furniture-kit",
+          "license": "CC0-1.0",
+          "author": "Kenney"
+        },
+        "crop": [
+          0.0,
+          0.0,
+          1.0,
+          1.0
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+# Object artwork bundled with TK Prompt Canvas
+
+Version 0.8 includes 1,281 distinct original PNG images in six packs and 27 categories. Existing starter keys and image bytes are preserved. The 1,265 additional files have SHA-256, native dimensions and source records in `objects/sources.lock.json`; `objects/catalog.json` lists the packs. No artwork is generated, repainted or upscaled. These are PNG preview renders: 415 have visible bounds below 128 pixels and are intended as composition props, not high-resolution photorealistic cutouts.
+
+- **Microsoft Corporation, Fluent UI Emoji**: 812 additional 3D images from the official repository at commit `1ffb34c752ecf5d402f04cfb4b392c77f57c54bc`, MIT. Notice: `objects/fluent/LICENSE.txt`. Chinese object names/keywords use Unicode CLDR release 48, commit `acd6d88ae493633240e19a87a721076a8a75c310`, Unicode-3.0; notice: `objects/fluent/Unicode-LICENSE.txt`.
+- **Kenney**: Food Kit 2.0 (198), Furniture Kit 2.0 (117), Nature Kit 2.1 (79), Space Kit (59), original model preview PNGs from the creator's official public downloads, CC0-1.0. The archive license notices are retained inside each `objects/kenney-*` pack. The downloaded archives' versions take precedence over stale website headings. Download pages and exact archive hashes are locked in `objects/sources.lock.json`.
+
+Reproduction metadata is in `scripts/object-library-sources.json`. The acquisition script defaults to a dry run, uses the explicit Clash proxy and refuses to replace different existing bytes. Kenney ZIP archives must already be in `.cache/object-expansion`; the reviewed download used the official page's signed download-link flow, not third-party mirrors. `npm run test:objects` decodes every PNG and checks source hashes, visible alpha bounds, crops and licensing.
+
+The starter library contains 16 original transparent PNGs. Images are copied byte for byte; authored names, tags, English captions, preferred canvas sizes and non-destructive alpha crops are TK Prompt Canvas metadata. Artwork licenses do not automatically apply to third-party libraries connected by the user.
+
+- **Kenney, Furniture Pack 1.0**: 10 isometric PNGs from the creator's [Furniture Kit submission](https://opengameart.org/content/furniture-kit). The downloaded archive's `License.txt` declares **CC0-1.0**. Archive SHA-256: `68afa4e6dc8a53942379fb47f1e84ec735d46b77bb1c1ceb968e245693dde067`. The original notice is preserved at `objects/starter/Kenney-LICENSE.txt`.
+- **Microsoft Corporation, Fluent UI Emoji**: 6 original 3D PNGs from the [official repository](https://github.com/microsoft/fluentui-emoji) at commit `1ffb34c752ecf5d402f04cfb4b392c77f57c54bc`, under **MIT**. Copyright (c) Microsoft Corporation. The complete notice is preserved at `objects/starter/Microsoft-LICENSE.txt`.
+
+Exact image digests and source filenames are recorded in `objects/starter/sources.json`. Both original notices ship beside the manifest and in the packaged `resources/objects/starter` directory. No 3D engine, model conversion or asset website API is bundled.

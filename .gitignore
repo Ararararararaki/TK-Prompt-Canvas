@@ -1,0 +1,13 @@
+node_modules/
+dist/
+desktop/
+release/
+runtime/
+.cache/
+.snapshots/
+data/
+test-results/
+*.log
+.env
+.env.*
+/TK Prompt Canvas.exe
