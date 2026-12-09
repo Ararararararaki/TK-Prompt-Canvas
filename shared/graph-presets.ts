@@ -3,7 +3,11 @@ import {
   graphPromptOptionsSchema,
   graphSkillFormatOf,
 } from "./graph-prompt-options";
-import type { Project } from "./model";
+import {
+  characterReferenceSchema,
+  type CharacterReference,
+  type Project,
+} from "./model";
 import {
   graphOutputSize,
   graphRoles,
@@ -13,6 +17,8 @@ import {
 export const GRAPH_PRESET_LIMIT = 100;
 export const GRAPH_PRESET_NAME_LIMIT = 120;
 export const GRAPH_INSTRUCTION_LIMIT = 10000;
+export const GRAPH_CHARACTER_GROUP_MEMBER_LIMIT = 12;
+export const PINNED_CHARACTER_LIMIT = 40;
 
 const presetFields = {
   id: z.string().min(1).max(100),
@@ -70,12 +76,45 @@ function presetList<T extends Preset>(schema: z.ZodType<T>) {
 
 export const graphInstructionPresetsSchema = presetList(instructionPreset);
 export const graphNodePresetsSchema = presetList(nodePreset);
+const characterGroupMember = z.object({
+  character: characterReferenceSchema,
+  replaceTarget: z.string().max(200).optional(),
+});
+const characterGroup = z.object({
+  ...presetFields,
+  members: z
+    .array(characterGroupMember)
+    .min(1, "人物组合至少包含 1 位角色")
+    .max(GRAPH_CHARACTER_GROUP_MEMBER_LIMIT, "单组最多保存 12 位角色"),
+});
+export const graphCharacterGroupsSchema = presetList(characterGroup);
+export const pinnedCharactersSchema = z
+  .array(characterReferenceSchema)
+  .max(PINNED_CHARACTER_LIMIT, "最多收藏 40 位常用角色")
+  .refine(
+    (items) => new Set(items.map(({ id }) => id)).size === items.length,
+    "收藏角色重复",
+  );
 export type GraphInstructionPreset = z.infer<typeof instructionPreset>;
 export type GraphNodePreset = z.infer<typeof nodePreset>;
+export type GraphCharacterGroup = z.infer<typeof characterGroup>;
+export type GraphCharacterGroupMember = z.infer<typeof characterGroupMember>;
 export type GraphPresetNode = Extract<
   PromptGraphNode,
   { kind: "transform" | "combine" }
 >;
+
+export function togglePinnedCharacter(
+  list: CharacterReference[],
+  character: CharacterReference,
+) {
+  if (list.some((item) => item.id === character.id))
+    return list.filter((item) => item.id !== character.id);
+  const next = [character, ...list].slice(0, PINNED_CHARACTER_LIMIT);
+  const parsed = pinnedCharactersSchema.safeParse(next);
+  if (!parsed.success) throw Error(parsed.error.issues[0].message);
+  return parsed.data;
+}
 
 export function saveGraphPreset<T extends Preset>(
   schema: z.ZodType<T[]>,

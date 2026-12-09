@@ -350,7 +350,7 @@ else {
         skipTaskbar: backgroundTest,
         focusable: !backgroundTest,
         frame: false,
-        backgroundColor: "#17191c",
+        backgroundColor: "#efe7d8",
         webPreferences: {
           preload: path.join(__dirname, "preload.js"),
           contextIsolation: true,

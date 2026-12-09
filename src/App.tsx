@@ -80,7 +80,25 @@ function bootstrap() {
     }
   })());
 }
-function Settings({ onClose }: { onClose: () => void }) {
+type AppTheme = "beige" | "dark" | "light";
+const THEME_PREF_KEY = "tk-theme-pref-v1";
+function readThemePref(): AppTheme {
+  try {
+    const saved = localStorage.getItem(THEME_PREF_KEY);
+    if (saved === "beige" || saved === "dark" || saved === "light") return saved;
+  } catch {}
+  return "beige";
+}
+
+function Settings({
+  theme,
+  onThemeChange,
+  onClose,
+}: {
+  theme: AppTheme;
+  onThemeChange: (next: AppTheme) => void;
+  onClose: () => void;
+}) {
   const w = useStore((s) => s.project.workspace),
     [keys, setKeys] = useState<Record<string, string>>(shortcutSettings);
   return (
@@ -90,15 +108,12 @@ function Settings({ onClose }: { onClose: () => void }) {
           外观
           <select
             aria-label="主题"
-            value={w.theme}
-            onChange={(e) =>
-              useStore
-                .getState()
-                .workspace({ theme: e.target.value as "dark" | "light" })
-            }
+            value={theme}
+            onChange={(e) => onThemeChange(e.target.value as AppTheme)}
           >
-            <option value="dark">深色 · 石墨</option>
+            <option value="beige">米色 · 暖纸</option>
             <option value="light">浅色 · 纸白</option>
+            <option value="dark">深色 · 石墨</option>
           </select>
         </label>
         <label>
@@ -120,7 +135,7 @@ function Settings({ onClose }: { onClose: () => void }) {
             onClick={() =>
               useStore
                 .getState()
-                .workspace({ left: 236, right: 292, dock: 174 })
+                .workspace({ left: 296, right: 292, dock: 174 })
             }
           >
             恢复默认面板布局
@@ -196,7 +211,15 @@ export default function App() {
     [agentOpen, setAgentOpen] = useState(false),
     [agentPlan, setAgentPlan] = useState(""),
     [gridSettings, setGridSettings] = useState(false),
-    [splitId, setSplitId] = useState<string | null>(null);
+    [splitId, setSplitId] = useState<string | null>(null),
+    [themePref, setThemePref] = useState<AppTheme>(readThemePref);
+  const applyTheme = (next: AppTheme) => {
+    setThemePref(next);
+    try {
+      localStorage.setItem(THEME_PREF_KEY, next);
+    } catch {}
+    useStore.getState().workspace({ theme: next });
+  };
   const [workflowSelection, setWorkflowSelection] = useState<string[]>([]);
   const instructionInput = useRef<HTMLTextAreaElement>(null);
   useEffect(() => {
@@ -270,7 +293,7 @@ export default function App() {
           w.motion === "off" ? 0 : w.motion === "expressive" ? 0.26 : 0.16,
       }}
     >
-      <main className="app" data-theme={w.theme} data-motion={w.motion}>
+      <main className="app" data-theme={themePref} data-motion={w.motion}>
         <header>
           <div className="brand-mark">
             <span />
@@ -451,7 +474,7 @@ export default function App() {
               label="切换左侧资源区"
               active={!!w.left}
               onClick={() =>
-                useStore.getState().workspace({ left: w.left ? 0 : 236 })
+                useStore.getState().workspace({ left: w.left ? 0 : 296 })
               }
             >
               {w.left ? (
@@ -728,7 +751,13 @@ export default function App() {
             </motion.div>
           )}
         </AnimatePresence>
-        {settings && <Settings onClose={() => setSettings(false)} />}{" "}
+        {settings && (
+          <Settings
+            theme={themePref}
+            onThemeChange={applyTheme}
+            onClose={() => setSettings(false)}
+          />
+        )}{" "}
         {generationOpen && (
           <GenerationStudio
             initialTab={generationTab}

@@ -1,6 +1,6 @@
 {
   "name": "tk-prompt-canvas",
-  "version": "0.11.13",
+  "version": "0.12.1",
   "private": true,
   "description": "Local-first spatial prompt engineering studio",
   "author": "TK Prompt Canvas contributors",
@@ -38,6 +38,7 @@
     "test:complex": "node scripts/verify-complex.cjs",
     "lint:skills": "skill-check check skills",
     "test:workbench": "node scripts/verify-workbench.cjs",
+    "test:puzzle": "node scripts/verify-puzzle-stage.cjs",
     "package:dir": "npm run build && node scripts/package.cjs",
     "format:check": "prettier --check src shared electron tests scripts *.json *.mts",
     "sync:skills": "node scripts/sync-skills.cjs",

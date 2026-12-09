@@ -2,8 +2,8 @@
   font-family: "Segoe UI Variable Text", "Microsoft YaHei UI", sans-serif;
   font-synthesis: none;
   font-size: 12px;
-  color-scheme: dark;
-  background: #17191c;
+  color-scheme: light;
+  background: #efe7d8;
 }
 * {
   box-sizing: border-box;
@@ -110,6 +110,37 @@ button:not(:disabled),
   --canvas: #e3e2dd;
   --dots: #343c4b12;
   color-scheme: light;
+}
+.app[data-theme="beige"] {
+  --bg: #efe7d8;
+  --input: #fbf7ef;
+  --panel: #f7f1e5;
+  --panel-soft: #ebe1cf;
+  --raised: #e3d6c1;
+  --line: #5e48321c;
+  --line-strong: #5e483234;
+  --text: #2e241b;
+  --muted: #6c5b4a;
+  --faint: #978572;
+  --accent: #9a6232;
+  --accent-soft: #9a62321c;
+  --danger: #b54b3a;
+  --green: #3d755c;
+  --canvas: #e8decb;
+  --dots: #5e483220;
+  color-scheme: light;
+}
+.app[data-theme="beige"] .asset-batch-toggle.active,
+.app[data-theme="light"] .asset-batch-toggle.active,
+.app[data-theme="beige"] .asset-node-banner button,
+.app[data-theme="light"] .asset-node-banner button,
+.app[data-theme="beige"] .asset-delete-confirm-actions button.primary,
+.app[data-theme="light"] .asset-delete-confirm-actions button.primary,
+.app[data-theme="beige"] .asset-editor-actions .primary,
+.app[data-theme="light"] .asset-editor-actions .primary,
+.app[data-theme="beige"] .asset-image .asset-check.checked,
+.app[data-theme="light"] .asset-image .asset-check.checked {
+  color: #fdfaf5;
 }
 header {
   height: 49px;

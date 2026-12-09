@@ -33,6 +33,7 @@ import AssetEditor from "./AssetEditor";
 import ImagePreview from "./ImagePreview";
 import GalleryHover, { useGalleryHover } from "./GalleryHover";
 import { isWorkflowView } from "../core/workbench-view";
+import { ensurePuzzleImageBoard } from "../core/graph-puzzle";
 import { useStore } from "../core/store";
 import { addImported, saveAssetsToLibrary } from "../core/actions";
 import {
@@ -40,6 +41,11 @@ import {
   type AssetSortBy,
   type AssetViewMode,
 } from "../core/asset-preferences";
+import {
+  usePuzzleBus,
+  useWorkbenchMode,
+  type ResourcePayload,
+} from "../core/workbench-drop";
 
 type StatusFilter = "all" | "used" | "unused" | "offline";
 
@@ -108,11 +114,11 @@ function computeLayout(viewMode: AssetViewMode, containerWidth: number) {
       rowHeight: cardHeight + gap,
     };
   }
-  const gap = 8;
-  const cols = Math.max(2, Math.floor((width + gap) / 136));
+  const gap = 7;
+  const cols = Math.max(2, Math.floor((width + gap) / 132));
   const colWidth = (width - gap * (cols - 1)) / cols;
   const cardHeight = Math.round(
-    Math.max(158, Math.min(224, colWidth * 1.15 + 42)),
+    Math.max(146, Math.min(208, colWidth * 1.12 + 32)),
   );
   return {
     cols,
@@ -121,6 +127,53 @@ function computeLayout(viewMode: AssetViewMode, containerWidth: number) {
     cardHeight,
     rowHeight: cardHeight + gap,
   };
+}
+
+function beginAssetPuzzleDrag(
+  event: ReactPointerEvent<HTMLElement>,
+  asset: Asset,
+) {
+  if (
+    event.button !== 0 ||
+    (event.target as HTMLElement).closest(".asset-check, .asset-puzzle-quick")
+  )
+    return;
+  const startX = event.clientX;
+  const startY = event.clientY;
+  const rect = event.currentTarget.getBoundingClientRect();
+  let active = false;
+  let lastX = startX;
+  let tilt = 0;
+  const payload: ResourcePayload = { kind: "asset", asset };
+
+  const onMove = (ev: PointerEvent) => {
+    if (!active && Math.hypot(ev.clientX - startX, ev.clientY - startY) < 6)
+      return;
+    active = true;
+    const vx = ev.clientX - lastX;
+    lastX = ev.clientX;
+    tilt += (Math.max(-8, Math.min(8, vx * 0.5)) - tilt) * 0.25;
+    usePuzzleBus.getState().setDrag({
+      payload,
+      label: asset.name,
+      sublabel: `${asset.width} × ${asset.height}`,
+      thumb: `tkasset://image/${asset.id}`,
+      x: ev.clientX,
+      y: ev.clientY,
+      width: Math.min(180, rect.width),
+      height: Math.min(116, rect.height),
+      tilt,
+      altKey: ev.altKey,
+    });
+  };
+  const onUp = () => {
+    window.removeEventListener("pointermove", onMove);
+    window.removeEventListener("pointerup", onUp);
+    window.removeEventListener("pointercancel", onUp);
+  };
+  window.addEventListener("pointermove", onMove);
+  window.addEventListener("pointerup", onUp);
+  window.addEventListener("pointercancel", onUp);
 }
 
 export default function AssetBrowser({ query }: { query: string }) {
@@ -225,6 +278,8 @@ export default function AssetBrowser({ query }: { query: string }) {
   }, [libraryAssets]);
 
   const workflow = isWorkflowView(p);
+  const workflowMode = useWorkbenchMode((s) => s.workflowMode);
+  const inPuzzle = workflow && workflowMode === "puzzle";
   const usage = useMemo(() => {
     const m = new Map<string, number>();
     if (!workflow)
@@ -673,18 +728,6 @@ export default function AssetBrowser({ query }: { query: string }) {
       onKeyDown={handleBrowserKeys}
     >
       <div className="asset-filter-controls">
-        <select
-          aria-label="资源文件夹"
-          value={folder}
-          onChange={(e) => setFolder(e.target.value)}
-        >
-          <option value="">所有目录 · {libraryAssets.length} 张</option>
-          {folderEntries.map(([dir, count]) => (
-            <option key={dir} value={dir} title={dir}>
-              {folderLabel(dir)} · {count} 张
-            </option>
-          ))}
-        </select>
         <div className="asset-toolbar">
           <div className="asset-segmented" role="group" aria-label="素材显示模式">
             <button
@@ -807,16 +850,30 @@ export default function AssetBrowser({ query }: { query: string }) {
           </button>
         </div>
         <div className="asset-meta-row">
+          {folderEntries.length > 1 && (
+            <select
+              aria-label="资源文件夹"
+              value={folder}
+              onChange={(e) => setFolder(e.target.value)}
+            >
+              <option value="">所有目录 ({libraryAssets.length})</option>
+              {folderEntries.map(([dir, count]) => (
+                <option key={dir} value={dir} title={dir}>
+                  {folderLabel(dir)} ({count})
+                </option>
+              ))}
+            </select>
+          )}
           <select
             aria-label="筛选素材状态"
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value as StatusFilter)}
           >
             <option value="all">全部 · {filtered.length}</option>
-            <option value="used">画布已用</option>
-            <option value="unused">未使用</option>
+            <option value="used">已用</option>
+            <option value="unused">未用</option>
             <option value="offline">
-              离线图片{brokenIds.size ? ` (${brokenIds.size})` : ""}
+              离线{brokenIds.size ? ` (${brokenIds.size})` : ""}
             </option>
           </select>
           <select
@@ -850,68 +907,72 @@ export default function AssetBrowser({ query }: { query: string }) {
         </div>
       )}
 
-      <div className="asset-selection-bar">
-        <button
-          type="button"
-          onClick={() => setSelected(filtered.map((a) => a.id))}
-        >
-          选择当前结果
-        </button>
-        {selected.length > 0 && (
+      {(selected.length > 0 || batchMode || offlineFilteredCount > 0) && (
+        <div className="asset-selection-bar">
           <button
             type="button"
-            title="反选当前列表"
-            onClick={() =>
-              setSelected(
-                filtered
-                  .filter((a) => !selectedSet.has(a.id))
-                  .map((a) => a.id),
-              )
-            }
+            onClick={() => setSelected(filtered.map((a) => a.id))}
           >
-            反选
+            全选
           </button>
-        )}
-        {unusedFilteredCount > 0 && (
-          <button
-            type="button"
-            title={`选中当前列表中未被画布节点引用的 ${unusedFilteredCount} 张素材`}
-            onClick={() =>
-              setSelected(
-                filtered
-                  .filter((a) => !allReferenced.has(a.id))
-                  .map((a) => a.id),
-              )
-            }
-          >
-            选未用
-          </button>
-        )}
-        {offlineFilteredCount > 0 && (
-          <button
-            type="button"
-            title={`选中当前列表中 ${offlineFilteredCount} 张离线/无法加载的素材`}
-            onClick={() =>
-              setSelected(
-                filtered.filter((a) => brokenIds.has(a.id)).map((a) => a.id),
-              )
-            }
-          >
-            选离线({offlineFilteredCount})
-          </button>
-        )}
-        <span className="asset-selected-count">{selected.length} 已选</span>
-        {selected.length > 0 && (
-          <button
-            type="button"
-            aria-label="清空资源选择"
-            title="清空选择 · Esc"
-            onClick={() => setSelected([])}
-          >
-            <X size={12} />
-          </button>
-        )}
-      </div>
+          {selected.length > 0 && (
+            <button
+              type="button"
+              title="反选当前列表"
+              onClick={() =>
+                setSelected(
+                  filtered
+                    .filter((a) => !selectedSet.has(a.id))
+                    .map((a) => a.id),
+                )
+              }
+            >
+              反选
+            </button>
+          )}
+          {unusedFilteredCount > 0 && (
+            <button
+              type="button"
+              title={`选中当前列表中未被画布节点引用的 ${unusedFilteredCount} 张素材`}
+              onClick={() =>
+                setSelected(
+                  filtered
+                    .filter((a) => !allReferenced.has(a.id))
+                    .map((a) => a.id),
+                )
+              }
+            >
+              选未用
+            </button>
+          )}
+          {offlineFilteredCount > 0 && (
+            <button
+              type="button"
+              title={`选中当前列表中 ${offlineFilteredCount} 张离线/无法加载的素材`}
+              onClick={() =>
+                setSelected(
+                  filtered
+                    .filter((a) => brokenIds.has(a.id))
+                    .map((a) => a.id),
+                )
+              }
+            >
+              选离线({offlineFilteredCount})
+            </button>
+          )}
+          <span className="asset-selected-count">{selected.length} 已选</span>
+          {selected.length > 0 && (
+            <button
+              type="button"
+              aria-label="清空资源选择"
+              title="清空选择 · Esc"
+              onClick={() => setSelected([])}
+            >
+              <X size={12} />
+            </button>
+          )}
+        </div>
+      )}
 
       {(selected.length > 0 || batchMode) && (
         <div className="asset-batch-actions" data-testid="asset-batch-bar">
@@ -920,14 +981,37 @@ export default function AssetBrowser({ query }: { query: string }) {
               <button
                 type="button"
                 className="asset-add-inline"
-                title={`将 ${selected.length} 张加入画布`}
-                aria-label={`将 ${selected.length} 张加入画布`}
-                onClick={() =>
-                  addAssets(libraryAssets.filter((a) => selectedSet.has(a.id)))
+                title={
+                  inPuzzle
+                    ? `将选中的 ${selected.length} 张送入拼图舞台队列`
+                    : `将 ${selected.length} 张加入画布`
                 }
+                aria-label={`将 ${selected.length} 张加入画布`}
+                onClick={() => {
+                  const chosenAssets = libraryAssets.filter((a) =>
+                    selectedSet.has(a.id),
+                  );
+                  if (inPuzzle) {
+                    chosenAssets.forEach((asset) => {
+                      ensurePuzzleImageBoard(asset);
+                    });
+                    const last = chosenAssets.at(-1);
+                    if (last) {
+                      usePuzzleBus.getState().dispatchAction({
+                        payload: { kind: "asset", asset: last },
+                        intent: "stage",
+                        label: last.name,
+                      });
+                    }
+                    setSelected([]);
+                    setBatchMode(false);
+                  } else {
+                    addAssets(chosenAssets);
+                  }
+                }}
               >
                 <Plus size={13} />
-                加入 ({selected.length})
+                {inPuzzle ? `送入舞台 (${selected.length})` : `加入 (${selected.length})`}
               </button>
               <button
                 type="button"
@@ -1035,8 +1119,12 @@ export default function AssetBrowser({ query }: { query: string }) {
                 title={`${a.name}\n${a.width} × ${a.height}${a.metadata?.description ? `\n${a.metadata.description}` : `\n${a.path}`}\n${batchMode ? "单击勾选 · 按住拖动框选" : "双击或 Enter 加入画布 · 右键更多操作 · Ctrl / Shift 多选"}`}
                 aria-label={`资源 ${a.name}`}
                 aria-pressed={chosen}
-                draggable={!batchMode}
-                onPointerDown={() => hover.close()}
+                draggable={!batchMode && !inPuzzle}
+                onPointerDown={(e) => {
+                  hover.close();
+                  if (inPuzzle && !batchMode && !broken)
+                    beginAssetPuzzleDrag(e, a);
+                }}
                 onPointerEnter={(event) => {
                   if (
                     prefs.hoverPreview &&
@@ -1091,9 +1179,24 @@ export default function AssetBrowser({ query }: { query: string }) {
                   setSelected([a.id]);
                   anchor.current = a.id;
                 }}
-                onDoubleClick={() => {
+                onDoubleClick={(e) => {
                   if (batchMode) return;
                   hover.close();
+                  if (inPuzzle && !broken) {
+                    const rect = e.currentTarget.getBoundingClientRect();
+                    usePuzzleBus.getState().dispatchAction({
+                      payload: { kind: "asset", asset: a },
+                      intent: "stage",
+                      sourceRect: {
+                        left: rect.left,
+                        top: rect.top,
+                        width: rect.width,
+                        height: rect.height,
+                      },
+                      label: a.name,
+                    });
+                    return;
+                  }
                   addAssets([a]);
                 }}
                 onContextMenu={(e) => {
@@ -1149,9 +1252,72 @@ export default function AssetBrowser({ query }: { query: string }) {
                   >
                     {chosen ? <Check size={11} /> : null}
                   </span>
-                  {prefs.viewMode !== "list" && (
+                  {prefs.viewMode !== "list" && count > 0 && (
                     <span className="asset-usage-badge">
-                      {count > 0 ? `${count} 实例` : "0 实例"}
+                      {`${count} 实例`}
+                    </span>
+                  )}
+                  {inPuzzle && !batchMode && !broken && (
+                    <span
+                      className="asset-puzzle-quick"
+                      onPointerDown={(e) => e.stopPropagation()}
+                    >
+                      <span
+                        role="button"
+                        tabIndex={-1}
+                        className="asset-puzzle-pill primary"
+                        title="加入拼图舞台并切为主图"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          hover.close();
+                          const rect = e.currentTarget
+                            .closest(".asset")
+                            ?.getBoundingClientRect();
+                          usePuzzleBus.getState().dispatchAction({
+                            payload: { kind: "asset", asset: a },
+                            intent: "stage",
+                            sourceRect: rect
+                              ? {
+                                  left: rect.left,
+                                  top: rect.top,
+                                  width: rect.width,
+                                  height: rect.height,
+                                }
+                              : undefined,
+                            label: a.name,
+                          });
+                        }}
+                      >
+                        上台
+                      </span>
+                      <span
+                        role="button"
+                        tabIndex={-1}
+                        className="asset-puzzle-pill"
+                        title="作为服装/风格参考图飞入当前组"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          hover.close();
+                          const rect = e.currentTarget
+                            .closest(".asset")
+                            ?.getBoundingClientRect();
+                          usePuzzleBus.getState().dispatchAction({
+                            payload: { kind: "asset", asset: a },
+                            intent: "reference",
+                            sourceRect: rect
+                              ? {
+                                  left: rect.left,
+                                  top: rect.top,
+                                  width: rect.width,
+                                  height: rect.height,
+                                }
+                              : undefined,
+                            label: a.name,
+                          });
+                        }}
+                      >
+                        +参考
+                      </span>
                     </span>
                   )}
                 </div>

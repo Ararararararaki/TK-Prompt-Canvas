@@ -25,6 +25,8 @@ import {
   saveAssetsToLibrary,
 } from "../core/actions";
 import { useStore } from "../core/store";
+import { isWorkflowView } from "../core/workbench-view";
+import { usePuzzleBus, useWorkbenchMode } from "../core/workbench-drop";
 import ImagePreview from "./ImagePreview";
 import TagSearchInput from "./TagSearchInput";
 import GalleryFilterControl from "./GalleryFilters";
@@ -69,8 +71,11 @@ export default function ToolkitGallery({
     select: (asset: Asset) => boolean;
   };
 } = {}) {
-  const projectId = useStore((s) => s.project.id);
-  const assets = useStore((s) => s.project.assets);
+  const project = useStore((s) => s.project);
+  const projectId = project.id;
+  const assets = project.assets;
+  const workflowMode = useWorkbenchMode((s) => s.workflowMode);
+  const inPuzzle = !binding && isWorkflowView(project) && workflowMode === "puzzle";
   const scope = binding ? `node:${projectId}:${binding.nodeId}` : "sidebar";
   const [view, setView] = useState(() => readGalleryView(scope));
   const remembered = useRef(view);
@@ -841,8 +846,57 @@ export default function ToolkitGallery({
                     : selected?.key === item.key
                 }
                 className="gallery-item"
-                draggable={!binding}
+                draggable={!binding && !inPuzzle}
                 {...openMenu(item)}
+                onPointerDown={(event) => {
+                  if (
+                    !inPuzzle ||
+                    event.button !== 0 ||
+                    (event.target as HTMLElement).closest(".asset-puzzle-quick")
+                  )
+                    return;
+                  const startX = event.clientX;
+                  const startY = event.clientY;
+                  const rect = event.currentTarget.getBoundingClientRect();
+                  let active = false;
+                  let lastX = startX;
+                  let tilt = 0;
+                  const onMove = (ev: PointerEvent) => {
+                    if (
+                      !active &&
+                      Math.hypot(ev.clientX - startX, ev.clientY - startY) < 6
+                    )
+                      return;
+                    active = true;
+                    hover.close();
+                    const vx = ev.clientX - lastX;
+                    lastX = ev.clientX;
+                    tilt += (Math.max(-8, Math.min(8, vx * 0.5)) - tilt) * 0.25;
+                    usePuzzleBus.getState().setDrag({
+                      payload: { kind: "gallery", item },
+                      label: item.name,
+                      sublabel:
+                        item.width && item.height
+                          ? `${item.width} × ${item.height}`
+                          : "画廊图片",
+                      thumb: `tkasset://gallery/${item.key}`,
+                      x: ev.clientX,
+                      y: ev.clientY,
+                      width: Math.min(180, rect.width),
+                      height: Math.min(116, rect.height),
+                      tilt,
+                      altKey: ev.altKey,
+                    });
+                  };
+                  const onUp = () => {
+                    window.removeEventListener("pointermove", onMove);
+                    window.removeEventListener("pointerup", onUp);
+                    window.removeEventListener("pointercancel", onUp);
+                  };
+                  window.addEventListener("pointermove", onMove);
+                  window.addEventListener("pointerup", onUp);
+                  window.addEventListener("pointercancel", onUp);
+                }}
                 onPointerEnter={(event) => {
                   if (hoverEnabled && event.pointerType === "mouse")
                     hover.enter(item, event.currentTarget);
@@ -878,6 +932,69 @@ export default function ToolkitGallery({
               >
                 <span className="gallery-picture">
                   <GalleryThumbnail src={`tkasset://gallery/${item.key}`} />
+                  {inPuzzle && (
+                    <span
+                      className="asset-puzzle-quick"
+                      onPointerDown={(e) => e.stopPropagation()}
+                    >
+                      <span
+                        role="button"
+                        tabIndex={-1}
+                        className="asset-puzzle-pill primary"
+                        title="载入原图并送上拼图舞台"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          hover.close();
+                          const rect = e.currentTarget
+                            .closest(".gallery-item")
+                            ?.getBoundingClientRect();
+                          usePuzzleBus.getState().dispatchAction({
+                            payload: { kind: "gallery", item },
+                            intent: "stage",
+                            sourceRect: rect
+                              ? {
+                                  left: rect.left,
+                                  top: rect.top,
+                                  width: rect.width,
+                                  height: rect.height,
+                                }
+                              : undefined,
+                            label: item.name,
+                          });
+                        }}
+                      >
+                        上台
+                      </span>
+                      <span
+                        role="button"
+                        tabIndex={-1}
+                        className="asset-puzzle-pill"
+                        title="作为服装/风格参考图飞入当前组"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          hover.close();
+                          const rect = e.currentTarget
+                            .closest(".gallery-item")
+                            ?.getBoundingClientRect();
+                          usePuzzleBus.getState().dispatchAction({
+                            payload: { kind: "gallery", item },
+                            intent: "reference",
+                            sourceRect: rect
+                              ? {
+                                  left: rect.left,
+                                  top: rect.top,
+                                  width: rect.width,
+                                  height: rect.height,
+                                }
+                              : undefined,
+                            label: item.name,
+                          });
+                        }}
+                      >
+                        +参考
+                      </span>
+                    </span>
+                  )}
                 </span>
                 <span>{item.name}</span>
               </button>

@@ -120,8 +120,9 @@
 .graph-primary:hover:not(:disabled) {
   background: color-mix(in srgb, var(--accent) 82%, white);
 }
-.app[data-theme="light"] .graph-primary {
-  color: white;
+.app[data-theme="light"] .graph-primary,
+.app[data-theme="beige"] .graph-primary {
+  color: #fdfaf5;
 }
 .graph-wire-toggle[aria-pressed="true"] {
   background: var(--accent-soft);

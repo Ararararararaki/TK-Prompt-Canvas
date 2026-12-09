@@ -28,7 +28,10 @@ export function graphInsertionPoint(
   },
 ) {
   const viewport = project.workspace.graphViewport ?? initialGraphViewport;
-  const view = document.querySelector(".graph-canvas");
+  const view =
+    typeof document !== "undefined"
+      ? document.querySelector(".graph-canvas")
+      : null;
   const width = view?.clientWidth ?? 900;
   const height = view?.clientHeight ?? 600;
   const origin = at ?? {
