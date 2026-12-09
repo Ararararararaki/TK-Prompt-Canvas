@@ -22,6 +22,7 @@ import GraphNodePresetSave from "./GraphNodePresetSave";
 import GraphSourcePicker from "./GraphSourcePicker";
 import ToolkitGallery from "./ToolkitGallery";
 import QuickImagePrompt, { type QuickImageRequest } from "./QuickImagePrompt";
+import GraphPuzzleStage from "./GraphPuzzleStage";
 import { roleLabels, roleHelp } from "./graph-roles";
 import {
   Archive,
@@ -48,6 +49,8 @@ import {
 } from "lucide-react";
 import { useStore } from "../core/store";
 import { useAi } from "../core/ai";
+import { ensurePuzzleImageBoard } from "../core/graph-puzzle";
+import { usePuzzleBus, useWorkbenchMode } from "../core/workbench-drop";
 import {
   addGraphNodePreset,
   graphNodePresetMime,
@@ -997,6 +1000,8 @@ export default function GraphCanvas({
   } | null>(null);
   const [wires, setWires] = useState(true);
   const [details, setDetails] = useState(false);
+  const workflowMode = useWorkbenchMode((s) => s.workflowMode);
+  const setWorkflowMode = useWorkbenchMode((s) => s.setWorkflowMode);
   useEffect(() => {
     let active = true;
     void window.desktop
@@ -1048,6 +1053,20 @@ export default function GraphCanvas({
     const offer = (event: Event) => {
       const entry = (event as CustomEvent<GraphImageEntry>).detail;
       event.preventDefault();
+      if (useWorkbenchMode.getState().workflowMode === "puzzle") {
+        for (const asset of entry.assets) {
+          ensurePuzzleImageBoard(asset, "replacement", !!entry.forceLibrary);
+        }
+        const last = entry.assets.at(-1);
+        if (last) {
+          usePuzzleBus.getState().dispatchAction({
+            payload: { kind: "asset", asset: last },
+            intent: "stage",
+            label: last.name,
+          });
+        }
+        return;
+      }
       setPlacement(null);
       setImageEntries((entries) => [...entries, entry]);
     };
@@ -2045,6 +2064,19 @@ export default function GraphCanvas({
   const modelFailure = failureNode?.kind === "reference" ? undefined : failureNode?.lastFailure;
   return (
     <section className="graph-shell">
+      {workflowMode === "puzzle" ? (
+        <GraphPuzzleStage
+          selected={selected}
+          onSelectNode={setSelected}
+          onOpenDetails={(id) => {
+            setSelected(id);
+            setDetails(true);
+          }}
+          onRunCard={runCard}
+          onPreviewAsset={setImagePreview}
+          onViewFailure={setFailureNodeId}
+        />
+      ) : (
       <div
         ref={canvas}
         className="graph-canvas"
@@ -2125,6 +2157,29 @@ export default function GraphCanvas({
         onDrop={drop}
       >
         <div className="graph-ribbon">
+          <div
+            className="workflow-mode-switch"
+            role="group"
+            aria-label="工作流视图模式"
+          >
+            <button
+              type="button"
+              className="active"
+              aria-pressed={true}
+              onClick={() => setWorkflowMode("nodes")}
+            >
+              <GitBranch size={13} />
+              节点连线
+            </button>
+            <button
+              type="button"
+              aria-pressed={false}
+              onClick={() => setWorkflowMode("puzzle")}
+            >
+              <Sparkles size={13} />
+              拼图舞台
+            </button>
+          </div>
           <button
             className="graph-button graph-primary"
             aria-label="添加参考图"
@@ -2205,7 +2260,7 @@ export default function GraphCanvas({
             {!!project.assets.length && !project.workspace.left && (
               <button
                 className="graph-button"
-                onClick={() => useStore.getState().workspace({ left: 236 })}
+                onClick={() => useStore.getState().workspace({ left: 296 })}
               >
                 从项目素材选
               </button>
@@ -3178,6 +3233,7 @@ export default function GraphCanvas({
           />
         )}
       </div>
+      )}
       {active && !active.disabled && details && (
         <GraphDetails
           key={active.id}

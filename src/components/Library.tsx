@@ -1,15 +1,8 @@
 import { useEffect, useState } from "react";
-import {
-  FolderInput,
-  ImagePlus,
-  Search,
-  Images,
-  TextCursorInput,
-  Plus,
-} from "lucide-react";
+import { FolderInput, ImagePlus, Search, Images } from "lucide-react";
 import { isLibraryAsset } from "../../shared/model";
 import { useStore } from "../core/store";
-import { importImages, placePromptText } from "../core/actions";
+import { importImages } from "../core/actions";
 import AssetBrowser from "./AssetBrowser";
 import { useFolderImport, FolderImportStatus } from "./FolderImport";
 import ObjectBrowser from "./ObjectBrowser";
@@ -17,32 +10,27 @@ import CharacterBrowser from "./CharacterBrowser";
 import GraphNodePresetLibrary from "./GraphNodePresetLibrary";
 import ToolkitGallery from "./ToolkitGallery";
 import TagSearchInput from "./TagSearchInput";
-type LibraryTab =
-  "assets" | "gallery" | "prompts" | "objects" | "characters" | "presets";
+
+type LibraryTab = "assets" | "gallery" | "characters" | "presets" | "objects";
 const libraryTabs: LibraryTab[] = [
   "assets",
   "gallery",
-  "prompts",
-  "objects",
   "characters",
   "presets",
+  "objects",
 ];
 const libraryTabKey = "tk-resource-tab";
-function readLibraryTab() {
+
+function readLibraryTab(): LibraryTab {
   try {
     const saved = localStorage.getItem(libraryTabKey);
+    if (saved === "prompts") return "presets";
     return libraryTabs.find((tab) => tab === saved) ?? "assets";
   } catch {
     return "assets";
   }
 }
-const promptTemplates = [
-  "人物与外观",
-  "服装与造型",
-  "动作与姿态",
-  "场景与光影",
-  "全局描述",
-];
+
 export default function Library({
   selectedGraphId,
 }: {
@@ -54,17 +42,18 @@ export default function Library({
     [queries, setQueries] = useState<Record<LibraryTab, string>>({
       assets: "",
       gallery: "",
-      prompts: "",
-      objects: "",
       characters: "",
       presets: "",
+      objects: "",
     });
-  function pickTab(tab: LibraryTab) {
-    setTab(tab);
+
+  function pickTab(next: LibraryTab) {
+    setTab(next);
     try {
-      localStorage.setItem(libraryTabKey, tab);
+      localStorage.setItem(libraryTabKey, next);
     } catch {}
   }
+
   useEffect(() => {
     const locate = () => {
       pickTab("assets");
@@ -75,26 +64,23 @@ export default function Library({
     window.addEventListener("assets:locate", locate);
     return () => window.removeEventListener("assets:locate", locate);
   }, []);
+
   const libraryCount = p.assets.filter(isLibraryAsset).length;
   const query = queries[tab];
-  const templates = promptTemplates.filter((name) =>
-    name.includes(query.trim()),
-  );
   const folderImport = useFolderImport();
+
   return (
-    <aside className="library panel">
-      <div className="panel-heading">
-        <span>项目资源</span>
-        <span className="muted">{libraryCount}</span>
-      </div>
+    <aside className="library panel library-renovated" aria-label="项目资源">
       <div className="panel-tabs resource-tabs">
         <button
           className={tab === "assets" ? "active" : ""}
           aria-pressed={tab === "assets"}
           onClick={() => pickTab("assets")}
+          title={`项目素材（${libraryCount} 张）`}
         >
-          <Images size={14} />
+          <Images size={13} />
           素材
+          {libraryCount > 0 && <small>{libraryCount}</small>}
         </button>
         <button
           className={tab === "gallery" ? "active" : ""}
@@ -105,17 +91,18 @@ export default function Library({
           画廊
         </button>
         <button
-          className={tab === "prompts" ? "active" : ""}
-          aria-pressed={tab === "prompts"}
-          onClick={() => pickTab("prompts")}
+          className={tab === "characters" ? "active" : ""}
+          aria-pressed={tab === "characters"}
+          onClick={() => pickTab("characters")}
+          title="角色标签卡、星标常用与人物组合"
         >
-          <TextCursorInput size={14} />
-          提示词
+          人物
         </button>
         <button
           className={tab === "presets" ? "active" : ""}
           aria-pressed={tab === "presets"}
           onClick={() => pickTab("presets")}
+          title="节点预设、人物组合、额外修改与文字模板"
         >
           预设
         </button>
@@ -127,14 +114,6 @@ export default function Library({
         >
           物件
         </button>
-        <button
-          className={tab === "characters" ? "active" : ""}
-          aria-pressed={tab === "characters"}
-          onClick={() => pickTab("characters")}
-          title="查找角色与身份资料"
-        >
-          人物
-        </button>
         <div className="resource-actions">
           <button
             className="icon-button"
@@ -143,7 +122,7 @@ export default function Library({
             disabled={folderImport.active || folderImport.pending}
             onClick={() => void folderImport.start()}
           >
-            <FolderInput size={15} />
+            <FolderInput size={14} />
           </button>
           <button
             className="icon-button"
@@ -152,7 +131,7 @@ export default function Library({
             disabled={busy}
             onClick={() => void importImages(undefined, undefined, true)}
           >
-            <ImagePlus size={15} />
+            <ImagePlus size={14} />
           </button>
         </div>
       </div>
@@ -170,8 +149,8 @@ export default function Library({
         />
       ) : (
         tab !== "gallery" && (
-          <label className="search">
-            <Search size={14} />
+          <label className="search library-search-compact">
+            <Search size={13} />
             <input
               aria-label="搜索资源"
               value={query}
@@ -182,11 +161,9 @@ export default function Library({
               placeholder={
                 tab === "objects"
                   ? "搜索物件、标签…"
-                  : tab === "prompts"
-                    ? "搜索提示词卡片…"
-                    : tab === "presets"
-                      ? "搜索预设名称、用途、Skill 或正文…"
-                      : "搜索当前项目…"
+                  : tab === "presets"
+                    ? "搜索节点预设、人物组、额外修改或模板…"
+                    : "搜索项目素材…"
               }
             />
           </label>
@@ -201,23 +178,8 @@ export default function Library({
           <CharacterBrowser query={query} />
         ) : tab === "objects" ? (
           <ObjectBrowser query={query} />
-        ) : tab === "presets" ? (
-          <GraphNodePresetLibrary query={query} selectedId={selectedGraphId} />
         ) : (
-          <div className="prompt-library">
-            {templates.map((name) => (
-              <button
-                className="prompt-template"
-                key={name}
-                onClick={() => placePromptText(name, name)}
-              >
-                <TextCursorInput size={17} />
-                <span>{name}</span>
-                <Plus size={14} />
-              </button>
-            ))}
-            {!templates.length && <p className="hint">没有匹配的提示词卡片</p>}
-          </div>
+          <GraphNodePresetLibrary query={query} selectedId={selectedGraphId} />
         )}
       </div>
     </aside>

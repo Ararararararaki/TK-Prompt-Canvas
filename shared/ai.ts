@@ -7,8 +7,10 @@ import {
 import { guidancePresetSchema, type GuidancePreset } from "./guidance";
 import { graphSkillPresetSchema } from "./graph-prompt-options";
 import {
+  graphCharacterGroupsSchema,
   graphInstructionPresetsSchema,
   graphNodePresetsSchema,
+  pinnedCharactersSchema,
 } from "./graph-presets";
 import type { ResearchEvent } from "./characters";
 import {
@@ -101,11 +103,15 @@ export const aiConfigSchema = z.object({
   graphSkillDirs: z.array(z.string().max(32768)).max(20).default([]),
   graphInstructionPresets: graphInstructionPresetsSchema.default([]),
   graphNodePresets: graphNodePresetsSchema.default([]),
+  graphCharacterGroups: graphCharacterGroupsSchema.default([]),
+  pinnedCharacters: pinnedCharactersSchema.default([]),
 });
 export type AiConfig = z.infer<typeof aiConfigSchema>;
 export const aiPresetCollectionSchema = z.enum([
   "graphInstructionPresets",
   "graphNodePresets",
+  "graphCharacterGroups",
+  "pinnedCharacters",
 ]);
 export type AiPresetCollection = z.infer<typeof aiPresetCollectionSchema>;
 export type AiModel = {

@@ -1,4 +1,23 @@
-# 运行验证记录 · 0.11.13
+# 运行验证记录 · 0.12.1
+
+## 0.12.1 · 底部复用栏可自由拉高与多行网格（已打包切换 `latest.json`）
+
+- 正式成品 `release/build-2026-12-05T14-20-47-017Z/win-unpacked/TK Prompt Canvas.exe`（`EXE SHA-256: 174858510915DCE54BDEC894624E873EE73B1910C22E68FF00A0BCB58E9CFDEF`），`release/latest.json` 已切换至 0.12.1，旧 0.12.0 指针逐字节备份在 `release/build-2026-12-05T14-20-47-017Z/previous-latest.json`。
+- `npm.cmd test`（42 文件 / 211 项）、`npm.cmd run build`、源码与成品 `test:puzzle`（12/12，新增真实鼠标拖拽顶部调整条拉高复用栏、多行卡片网格展示及重开持久化高度验证）全部通过，原生实拍截图已目检（[多行拉高复用栏截图](../test-results/puzzle-stage-1796480270233/01-puzzle-stage-dock-nodes.png)，成品验收目录 `test-results/puzzle-stage-1796480479374`）。
+
+## 0.12.0 · 成品包验收（米色默认主题 + 拼图舞台 + 直读工作流节点复用底栏 + 资源栏翻新）
+
+- 正式成品 `release/build-2026-12-05T05-13-11-730Z/win-unpacked/TK Prompt Canvas.exe`（`EXE SHA-256: 71A76EDD3A86F51325F83D09E297003C60DEBA1C39A848B9C3B7F2931F304F39`），`release/latest.json` 已切换至 0.12.0，旧 0.11.13 指针已逐字节备份在 `release/build-2026-12-05T05-13-11-730Z/previous-latest.json`（`SHA-256: 9FCD0B9EA5087F2637303D4441AABDBD70350094F1BF58DB1D89A30A638E88D0`）。正在运行的正式旧窗口保持原状，由用户方便时重启切换。
+- 成品包隐藏原生窗口全量验收 88 项全通过（`TK_CANVAS_BACKGROUND_TEST=1` + `TK_CANVAS_TEST_EXE` + 独立临时数据目录）：
+  - `test:puzzle` 12 项通过（米色暖纸默认主题 + 拼图舞台 + 直读画布节点复用 + 自动历史 + 全图批量快换 + 翻新资源栏 + 重开恢复，见 `test-results/puzzle-stage-1796447634187`）。
+  - `test:assets` 5 项通过（见 `test-results/asset-management-1796447792749`）。
+  - `test:desktop` 33 项通过（含浅色/深色主题切换、缩小窗口、SQLite 持久化与异常恢复，见 `test-results/packaged-1796447848784`）。
+  - `test:graph-settings` 15 项通过（见 `test-results/graph-prompt-settings-5Y9dQb`）。
+  - `test:workflow-input` 23 项通过（见 `test-results/workflow-input-1796448335389`）。
+- 源码单测与米色主题原生截图验收：
+  - `npm.cmd test` 通过（42 个测试文件、211 项），`npm.cmd run build` 通过。
+  - 米色主题实拍原生截图逐张目检通过（[拼图舞台与画布节点底栏](../test-results/puzzle-stage-1796447422146/01-puzzle-stage-dock-nodes.png) · [全图批量快换栏](../test-results/puzzle-stage-1796447422146/03-puzzle-dock-batch.png) · [米色暖纸节点连线](../test-results/puzzle-stage-1796447422146/04-nodes-sync.png)）。
+- 限制说明：本轮成品未推送至 GitHub Releases；未在真实外部 LLM / ComfyUI 出图服务上实跑生图；既有旧脚本 `test:resources` / `test:workbench` 仍预设启动进入「场景排版」视图（非本次改动引入）。
 
 ## 0.11.13 · 成品包验收、连线边缘自动平移与画廊高像素图修复
 
