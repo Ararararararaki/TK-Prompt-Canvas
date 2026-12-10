@@ -73,6 +73,7 @@ import {
   PUZZLE_REF_ROLES,
   PUZZLE_ZONE_CYCLE,
   removePuzzleGroup,
+  removePuzzleBoard,
   setPuzzleEdgeTarget,
   setPuzzleReferenceRole,
   swapPuzzleBoardImage,
@@ -87,6 +88,10 @@ import {
   usePromptGraphRun,
 } from "../core/prompt-graph";
 import { useStore } from "../core/store";
+import {
+  FILMSTRIP_RANGES,
+  usePuzzleStagePreferences,
+} from "../core/puzzle-stage-prefs";
 import {
   ACCORDION_SPRING,
   characterAccent,
@@ -172,6 +177,7 @@ export default function GraphPuzzleStage({
   const historyItems = usePuzzleHistory((s) => s.items);
   const recordHistory = usePuzzleHistory((s) => s.record);
   const clearHistory = usePuzzleHistory((s) => s.clear);
+  const stagePrefs = usePuzzleStagePreferences();
 
   const reducedMotion = project.workspace.motion === "off";
   const springTransition = reducedMotion ? { duration: 0.01 } : PUZZLE_SPRING;
@@ -269,6 +275,52 @@ export default function GraphPuzzleStage({
       activeBoard.groups[0]
     );
   }, [activeBoard, activeGroupByBoard, selected]);
+
+  // 把「当前正在用的方案组」发布到共享总线：粘贴 / 上台新图时据此继承整套设置。
+  useEffect(() => {
+    usePuzzleBus
+      .getState()
+      .setActive(activeBoard?.imageNode.id ?? null, activeGroup?.id ?? null);
+  }, [activeBoard?.imageNode.id, activeGroup?.id]);
+
+  // 队列显示范围：0 = 全部；否则只显示最近 N 张，当前主图始终保留。
+  const visibleBoards = useMemo(() => {
+    const range = stagePrefs.filmstripRange;
+    if (!range || boards.length <= range) return boards;
+    const tail = boards.slice(-range);
+    const activeId = activeBoard?.imageNode.id;
+    if (activeId && !tail.some((b) => b.imageNode.id === activeId)) {
+      const current = boards.find((b) => b.imageNode.id === activeId);
+      if (current) return [current, ...tail];
+    }
+    return tail;
+  }, [boards, stagePrefs.filmstripRange, activeBoard]);
+  const hiddenBoardCount = boards.length - visibleBoards.length;
+
+  function notifyInheritedBoard() {
+    useStore
+      .getState()
+      .notify(
+        "新主图已继承当前的换人物阵容、参考图、额外修改与扩写设置；不需要可点队列条的「继承」关闭",
+      );
+  }
+
+  function removeBoard(board: PuzzleBoard) {
+    const label = board.asset?.name ?? board.imageNode.label;
+    const removed = removePuzzleBoard(board.imageNode.id);
+    if (!removed) {
+      useStore.getState().notify("这张主图已经不在舞台上了");
+      return;
+    }
+    if (activeBoard?.imageNode.id === board.imageNode.id)
+      setActiveBoardId("");
+    usePuzzleBus.getState().setActive(null, null);
+    useStore
+      .getState()
+      .notify(
+        `已移除主图「${label}」及其 ${board.groups.length} 个方案组（Ctrl+Z 可撤销）`,
+      );
+  }
 
   function focusBoard(boardId: string, groupId?: string) {
     setActiveBoardId(boardId);
@@ -392,6 +444,7 @@ export default function GraphPuzzleStage({
           }
           const ensured = ensurePuzzleImageBoard(asset, "replacement");
           if (ensured) {
+            if (ensured.inherited) notifyInheritedBoard();
             focusBoard(ensured.imageNodeId, ensured.groupId);
             triggerPulse(ensured.groupId);
             recordHistory({
@@ -521,6 +574,7 @@ export default function GraphPuzzleStage({
 
       const ensured = ensurePuzzleImageBoard(asset, "replacement");
       if (ensured) {
+        if (ensured.inherited) notifyInheritedBoard();
         focusBoard(ensured.imageNodeId, ensured.groupId);
         triggerPulse(ensured.groupId);
         recordHistory({
@@ -969,7 +1023,13 @@ export default function GraphPuzzleStage({
   async function copyPrompt(group: PuzzleGroup) {
     const text = group.text.trim();
     if (!text) return;
-    await navigator.clipboard.writeText(text);
+    // 走主进程剪贴板通道：渲染层 navigator.clipboard 在未获得焦点 / 无权限时会静默失败
+    try {
+      await window.desktop.copyText(text);
+    } catch (cause) {
+      useStore.getState().notify("复制失败：" + (cause instanceof Error ? cause.message : String(cause)));
+      return;
+    }
     setCopiedId(group.id);
     window.setTimeout(() => setCopiedId((cur) => (cur === group.id ? null : cur)), 1500);
     useStore.getState().notify("已复制提示词");
@@ -1159,55 +1219,133 @@ export default function GraphPuzzleStage({
           </button>
         </div>
 
-        <div className="puzzle-filmstrip" aria-label="舞台图片队列">
-          {boards.map((board) => {
-            const isActive = board.imageNode.id === activeBoard?.imageNode.id;
-            const dropKey = `filmstrip-board:${board.imageNode.id}::`;
-            return (
-              <button
-                key={board.imageNode.id}
-                type="button"
-                data-puzzle-drop="filmstrip-board"
-                data-board-id={board.imageNode.id}
-                className={
-                  "puzzle-film-item" +
-                  (isActive ? " active" : "") +
-                  (hotDropKey === dropKey ? " is-hot" : "")
-                }
-                title={`${board.asset?.name ?? board.imageNode.label} · ${board.groups.length} 组并行\n把任意方案组的「⠿」拖到这里可跨图复用整套阵容`}
-                onClick={() =>
-                  focusBoard(
-                    board.imageNode.id,
-                    activeGroupByBoard[board.imageNode.id] ??
-                      board.groups[0]?.id,
-                  )
-                }
-              >
-                <span className="puzzle-film-thumb">
-                  {board.asset ? (
-                    <img
-                      src={`tkasset://image/${board.asset.id}`}
-                      alt=""
-                      draggable={false}
-                    />
-                  ) : (
-                    <ImagePlus size={14} />
-                  )}
-                </span>
-                <span className="puzzle-film-meta">
-                  <strong>{board.asset?.name ?? board.imageNode.label}</strong>
-                  <small>{board.groups.length} 组并行</small>
-                </span>
-                {isActive && (
-                  <motion.span
-                    layoutId="puzzle-film-active-bar"
-                    className="puzzle-film-active-bar"
-                    transition={springTransition}
-                  />
-                )}
-              </button>
-            );
-          })}
+        <div
+          className={
+            "puzzle-filmstrip" +
+            (stagePrefs.filmstripCollapsed ? " is-collapsed" : "") +
+            (stagePrefs.filmstripDensity === "compact" ? " is-compact" : "")
+          }
+          aria-label="舞台图片队列"
+        >
+          <button
+            type="button"
+            className="puzzle-film-toggle"
+            aria-expanded={!stagePrefs.filmstripCollapsed}
+            aria-label={
+              stagePrefs.filmstripCollapsed ? "展开主图队列" : "收起主图队列"
+            }
+            title={
+              stagePrefs.filmstripCollapsed
+                ? "展开主图队列"
+                : "收起主图队列，把顶部空间让给画布"
+            }
+            onClick={() =>
+              stagePrefs.update({
+                filmstripCollapsed: !stagePrefs.filmstripCollapsed,
+              })
+            }
+          >
+            {stagePrefs.filmstripCollapsed ? (
+              <ChevronRight size={12} />
+            ) : (
+              <ChevronDown size={12} />
+            )}
+          </button>
+
+          {stagePrefs.filmstripCollapsed ? (
+            <span
+              className="puzzle-film-collapsed"
+              title="主图队列已收起；点左侧箭头展开"
+            >
+              <Layers size={12} />
+              {boards.length ? `${boards.length} 张主图` : "队列为空"}
+              {activeBoard?.asset ? ` · 当前「${activeBoard.asset.name}」` : ""}
+            </span>
+          ) : (
+            <>
+              {hiddenBoardCount > 0 && (
+                <button
+                  type="button"
+                  className="puzzle-film-more"
+                  title={`队列里还有 ${hiddenBoardCount} 张更早的主图；把显示范围改成「全部」即可看到，主图本身没有被删除`}
+                  onClick={() =>
+                    stagePrefs.update({ filmstripRange: 0 })
+                  }
+                >
+                  +{hiddenBoardCount}
+                </button>
+              )}
+              {visibleBoards.map((board) => {
+                const isActive =
+                  board.imageNode.id === activeBoard?.imageNode.id;
+                const dropKey = `filmstrip-board:${board.imageNode.id}::`;
+                return (
+                  <span
+                    key={board.imageNode.id}
+                    className={
+                      "puzzle-film-cell" +
+                      (hotDropKey === dropKey ? " is-hot" : "")
+                    }
+                  >
+                    <button
+                      type="button"
+                      data-puzzle-drop="filmstrip-board"
+                      data-board-id={board.imageNode.id}
+                      className={
+                        "puzzle-film-item" + (isActive ? " active" : "")
+                      }
+                      title={`${board.asset?.name ?? board.imageNode.label} · ${board.groups.length} 组并行\n把任意方案组的「⠿」拖到这里可跨图复用整套阵容`}
+                      onClick={() =>
+                        focusBoard(
+                          board.imageNode.id,
+                          activeGroupByBoard[board.imageNode.id] ??
+                            board.groups[0]?.id,
+                        )
+                      }
+                    >
+                      <span className="puzzle-film-thumb">
+                        {board.asset ? (
+                          <img
+                            src={`tkasset://image/${board.asset.id}`}
+                            alt=""
+                            draggable={false}
+                          />
+                        ) : (
+                          <ImagePlus size={14} />
+                        )}
+                      </span>
+                      <span className="puzzle-film-meta">
+                        <strong>
+                          {board.asset?.name ?? board.imageNode.label}
+                        </strong>
+                        <small>{board.groups.length} 组并行</small>
+                      </span>
+                      {isActive && (
+                        <motion.span
+                          layoutId="puzzle-film-active-bar"
+                          className="puzzle-film-active-bar"
+                          transition={springTransition}
+                        />
+                      )}
+                    </button>
+                    <button
+                      type="button"
+                      className="puzzle-film-remove"
+                      aria-label={`把主图 ${board.asset?.name ?? board.imageNode.label} 移出舞台`}
+                      title="把这张主图连同它的方案组移出舞台（Ctrl+Z 可撤销）"
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        removeBoard(board);
+                      }}
+                    >
+                      <X size={10} />
+                    </button>
+                  </span>
+                );
+              })}
+            </>
+          )}
+
           <button
             type="button"
             data-puzzle-drop="filmstrip-new"
@@ -1221,6 +1359,74 @@ export default function GraphPuzzleStage({
             <ImagePlus size={13} />
             <span>{boards.length ? "+ 新增主图" : "选择参考图开始拼图"}</span>
           </button>
+
+          {!stagePrefs.filmstripCollapsed && (
+            <>
+              <button
+                type="button"
+                className="puzzle-film-toggle"
+                aria-pressed={stagePrefs.filmstripDensity === "compact"}
+                aria-label={
+                  stagePrefs.filmstripDensity === "compact"
+                    ? "切回标准缩略图"
+                    : "只显示缩略图，一屏看更多张"
+                }
+                title={
+                  stagePrefs.filmstripDensity === "compact"
+                    ? "切回标准缩略图（带名称与组数）"
+                    : "紧凑模式：只显示缩略图，一屏能看到更多主图"
+                }
+                onClick={() =>
+                  stagePrefs.update({
+                    filmstripDensity:
+                      stagePrefs.filmstripDensity === "compact"
+                        ? "cozy"
+                        : "compact",
+                  })
+                }
+              >
+                <Expand size={12} />
+              </button>
+              {boards.length > 1 && (
+                <select
+                  className="puzzle-film-range"
+                  aria-label="队列显示范围"
+                  value={stagePrefs.filmstripRange}
+                  title="只影响这里显示多少张主图，主图本身不会被删除"
+                  onChange={(event) =>
+                    stagePrefs.update({
+                      filmstripRange: Number(event.currentTarget.value),
+                    })
+                  }
+                >
+                  {FILMSTRIP_RANGES.map((count) => (
+                    <option key={count} value={count}>
+                      {count ? `最近 ${count} 张` : "全部"}
+                    </option>
+                  ))}
+                </select>
+              )}
+              <button
+                type="button"
+                className="puzzle-film-toggle"
+                aria-pressed={stagePrefs.inheritNewBoard}
+                aria-label="新图继承当前方案"
+                title={
+                  stagePrefs.inheritNewBoard
+                    ? "已开启：粘贴 / 上台的新图会继承当前方案的换人物、参考图、额外修改与扩写设置（点一下关闭）"
+                    : "已关闭：新图从空白方案开始（点一下开启继承）"
+                }
+                onClick={() =>
+                  stagePrefs.update({
+                    inheritNewBoard: !stagePrefs.inheritNewBoard,
+                  })
+                }
+              >
+                <Copy size={12} />
+                继承
+              </button>
+            </>
+          )}
         </div>
 
         {importingGallery && (

@@ -105,20 +105,35 @@ export type ActivePuzzleDrag = {
 type PuzzleBusState = {
   drag: ActivePuzzleDrag | null;
   pendingAction: PuzzleQuickAction | null;
+  /** 舞台当前聚焦的主图 / 方案组，供粘贴、上台等外部入口继承「正在用的方案」。 */
+  activeBoardId: string | null;
+  activeGroupId: string | null;
   setDrag: (drag: ActivePuzzleDrag | null) => void;
   dispatchAction: (action: PuzzleQuickAction) => void;
   consumeAction: () => PuzzleQuickAction | null;
+  setActive: (boardId: string | null, groupId: string | null) => void;
 };
 
 export const usePuzzleBus = create<PuzzleBusState>((set, get) => ({
   drag: null,
   pendingAction: null,
+  activeBoardId: null,
+  activeGroupId: null,
   setDrag: (drag) => set({ drag }),
   dispatchAction: (pendingAction) => set({ pendingAction }),
   consumeAction() {
     const current = get().pendingAction;
     if (current) set({ pendingAction: null });
     return current;
+  },
+  setActive(activeBoardId, activeGroupId) {
+    const state = get();
+    if (
+      state.activeBoardId === activeBoardId &&
+      state.activeGroupId === activeGroupId
+    )
+      return;
+    set({ activeBoardId, activeGroupId });
   },
 }));
 

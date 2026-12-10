@@ -30,12 +30,19 @@ import {
   ensurePuzzleImageBoard,
   moveOrCopyCharacterBetweenGroups,
   projectPuzzleWorkspace,
+  removePuzzleBoard,
   setPuzzleEdgeTarget,
   setPuzzleReferenceRole,
   swapPuzzleBoardImage,
 } from "../src/core/graph-puzzle";
 import { createGraphNode } from "../shared/prompt-graph";
 import { updatePromptGraph } from "../src/core/prompt-graph";
+import { usePuzzleBus } from "../src/core/workbench-drop";
+import {
+  FILMSTRIP_RANGES,
+  puzzleStagePreferences,
+  usePuzzleStagePreferences,
+} from "../src/core/puzzle-stage-prefs";
 
 const makeAsset = (id: string, name: string): Asset => ({
   id,
@@ -216,7 +223,8 @@ describe("graph-puzzle bidirectional projection and atomic mutations", () => {
     ).toBe("居中");
 
     // 9. Clone entire group1 onto a second image board
-    const boardB = ensurePuzzleImageBoard(imgB);
+    // 传入 null：本用例要一张空白主图，再显式 clone，避免自动继承干扰节点计数
+    const boardB = ensurePuzzleImageBoard(imgB, "replacement", false, null);
     expect(boardB).not.toBeNull();
     const clonedId = clonePuzzleGroupToImage(group1, boardB!.imageNodeId);
     expect(clonedId).toBeTruthy();
@@ -354,5 +362,176 @@ describe("graph-puzzle bidirectional projection and atomic mutations", () => {
       useStore.getState().project.promptGraph.nodes.some((n) => n.id === clothesExtractor.id),
     ).toBe(true);
     expect(useStore.getState().project.promptGraph.nodes.length).toBe(nodesBeforeDetach);
+  });
+});
+
+describe("0.13 board inheritance, board removal and stage preference memory", () => {
+  beforeEach(() => {
+    useStore.getState().load(emptyProject(), null);
+    usePuzzleBus.getState().setActive(null, null);
+    usePuzzleStagePreferences.getState().update({
+      inheritNewBoard: true,
+      filmstripCollapsed: false,
+      filmstripRange: 0,
+      filmstripDensity: "cozy",
+    });
+  });
+
+  it("carries characters, reference roles, extra instruction and prompt options into a newly staged image in one undoable step", () => {
+    const imgA = makeAsset("a100", "corridor.png");
+    const imgB = makeAsset("b100", "rooftop.png");
+    const refClothes = makeAsset("c100", "uniform.png");
+    const denia = makeChar("denia_(wuthering_waves)", "达妮娅");
+
+    const first = ensurePuzzleImageBoard(imgA, "replacement", false, null)!;
+    expect(first.inherited).toBe(false);
+    expect(
+      attachCharacterToPuzzleGroup(first.groupId, denia, {
+        replaceTarget: "左侧",
+      }),
+    ).toBe(true);
+    expect(
+      attachReferenceImageToPuzzleGroup(first.groupId, refClothes, "clothes"),
+    ).toBe(true);
+    expect(
+      updatePromptGraph((graph) => ({
+        ...graph,
+        nodes: graph.nodes.map((node) =>
+          node.id === first.groupId
+            ? {
+                ...node,
+                instruction: "把外套换成校服",
+                promptOptions: {
+                  skill: "caption" as const,
+                  layoutSize: { width: 1024, height: 1024 },
+                },
+              }
+            : node,
+        ),
+      })),
+    ).toBe(true);
+
+    // 显式指定继承源：新主图必须复制整套设置
+    const second = ensurePuzzleImageBoard(imgB, "replacement", false, first.groupId)!;
+    expect(second.inherited).toBe(true);
+    expect(second.imageNodeId).not.toBe(first.imageNodeId);
+
+    const projected = projectPuzzleWorkspace(useStore.getState().project);
+    expect(projected.boards).toHaveLength(2);
+    const inheritedGroup = projected.boards[1].groups[0];
+    expect(inheritedGroup.id).not.toBe(first.groupId);
+    expect(
+      inheritedGroup.characters.map((slot) => [slot.label, slot.replaceTarget]),
+    ).toEqual([["达妮娅", "左侧"]]);
+    expect(inheritedGroup.references).toHaveLength(1);
+    expect(inheritedGroup.references[0].role).toBe("clothes");
+    expect(inheritedGroup.node.instruction).toBe("把外套换成校服");
+    expect(inheritedGroup.node.promptOptions).toEqual({
+      skill: "caption",
+      layoutSize: { width: 1024, height: 1024 },
+    });
+    // 继承来的组挂在新的主图上，而不是原来那张
+    expect(inheritedGroup.node.kind).toBe("transform");
+    if (inheritedGroup.node.kind === "transform")
+      expect(inheritedGroup.node.anchorId).toBe(second.imageNodeId);
+    expect(inheritedGroup.imageNodeId).toBe(second.imageNodeId);
+    // 旧主图不受影响
+    expect(projected.boards[0].groups[0].node.instruction).toBe("把外套换成校服");
+
+    // 一次撤销即可整块退回（新主图 + 继承组一起消失）
+    useStore.getState().undo();
+    const reverted = projectPuzzleWorkspace(useStore.getState().project);
+    expect(reverted.boards).toHaveLength(1);
+    expect(reverted.boards[0].imageNode.id).toBe(first.imageNodeId);
+  });
+
+  it("honours an explicit null (blank board) and the persisted inherit switch for callers that pass no source", () => {
+    const imgA = makeAsset("a200", "corridor.png");
+    const imgB = makeAsset("b200", "rooftop.png");
+    const imgC = makeAsset("c200", "alley.png");
+    const denia = makeChar("denia_(wuthering_waves)", "达妮娅");
+
+    const first = ensurePuzzleImageBoard(imgA, "replacement", false, null)!;
+    attachCharacterToPuzzleGroup(first.groupId, denia, { replaceTarget: "居中" });
+
+    // 显式 null：粘贴流程要求“不要继承”时必须给出空白组
+    const blank = ensurePuzzleImageBoard(imgB, "replacement", false, null)!;
+    expect(blank.inherited).toBe(false);
+    expect(
+      projectPuzzleWorkspace(useStore.getState().project).boards[1].groups[0]
+        .characters,
+    ).toHaveLength(0);
+
+    // 省略参数 + 关掉记忆：同样不继承
+    usePuzzleStagePreferences.getState().update({ inheritNewBoard: false });
+    usePuzzleBus.getState().setActive(first.imageNodeId, first.groupId);
+    const off = ensurePuzzleImageBoard(imgC, "replacement", false)!;
+    expect(off.inherited).toBe(false);
+
+    // 省略参数 + 打开记忆：跟随“当前正在用的方案”
+    usePuzzleStagePreferences.getState().update({ inheritNewBoard: true });
+    usePuzzleBus.getState().setActive(first.imageNodeId, first.groupId);
+    const on = ensurePuzzleImageBoard(makeAsset("d200", "stairs.png"), "replacement", false)!;
+    expect(on.inherited).toBe(true);
+    const projected = projectPuzzleWorkspace(useStore.getState().project);
+    expect(
+      projected.boards.at(-1)!.groups[0].characters.map((slot) => slot.label),
+    ).toEqual(["达妮娅"]);
+  });
+
+  it("removes a board with all of its groups while keeping nodes shared with other boards, and restores it with one undo", () => {
+    const imgA = makeAsset("a300", "corridor.png");
+    const imgB = makeAsset("b300", "rooftop.png");
+    const denia = makeChar("denia_(wuthering_waves)", "达妮娅");
+
+    const boardA = ensurePuzzleImageBoard(imgA, "replacement", false, null)!;
+    const boardB = ensurePuzzleImageBoard(imgB, "replacement", false, null)!;
+    attachCharacterToPuzzleGroup(boardA.groupId, denia, { replaceTarget: "左侧" });
+    // 同一张角色卡被两组共用（findOrMakeCharacterNode 复用同一节点）
+    attachCharacterToPuzzleGroup(boardB.groupId, denia, { replaceTarget: "右侧" });
+    const sharedCharId = projectPuzzleWorkspace(useStore.getState().project)
+      .boards[0].groups[0].characters[0].edgeFrom;
+
+    const nodesBefore = useStore.getState().project.promptGraph.nodes.length;
+    const removed = removePuzzleBoard(boardA.imageNodeId);
+    // 主图 + 方案组（共享的角色卡不在此列）
+    expect(removed).toBe(2);
+    expect(nodesBefore - useStore.getState().project.promptGraph.nodes.length).toBe(2);
+
+    let projected = projectPuzzleWorkspace(useStore.getState().project);
+    expect(projected.boards).toHaveLength(1);
+    expect(projected.boards[0].imageNode.id).toBe(boardB.imageNodeId);
+    expect(projected.boards[0].groups).toHaveLength(1);
+    expect(projected.boards[0].groups[0].characters[0].edgeFrom).toBe(sharedCharId);
+    // 共用角色卡仍然存在，而且只剩指向 boardB 的那条边
+    const graph = useStore.getState().project.promptGraph;
+    expect(graph.nodes.some((node) => node.id === sharedCharId)).toBe(true);
+    expect(graph.edges.filter((edge) => edge.from === sharedCharId)).toHaveLength(1);
+
+    // 一次撤销完整还原主图、方案组与角色绑定
+    useStore.getState().undo();
+    projected = projectPuzzleWorkspace(useStore.getState().project);
+    expect(projected.boards).toHaveLength(2);
+    expect(projected.boards[0].groups[0].characters[0].edgeFrom).toBe(sharedCharId);
+    expect(useStore.getState().project.promptGraph.nodes).toHaveLength(nodesBefore);
+
+    // 不存在的 id 返回 0，不改画布
+    expect(removePuzzleBoard("no-such-board")).toBe(0);
+  });
+
+  it("persists the stage preferences and validates them on read", () => {
+    usePuzzleStagePreferences.getState().update({
+      inheritNewBoard: false,
+      filmstripCollapsed: true,
+      filmstripRange: 12,
+      filmstripDensity: "compact",
+    });
+    expect(puzzleStagePreferences()).toMatchObject({
+      inheritNewBoard: false,
+      filmstripCollapsed: true,
+      filmstripRange: 12,
+      filmstripDensity: "compact",
+    });
+    expect(FILMSTRIP_RANGES).toContain(12);
   });
 });

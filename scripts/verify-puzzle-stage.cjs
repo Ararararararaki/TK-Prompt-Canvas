@@ -126,6 +126,17 @@ async function pointerDrag(fromLocator, toLocator, { steps = 12, holdBeforeDropM
     imgFiles.push(file);
   }
 
+  // 0.13: 额外的粘贴用图片（只用于剪贴板粘贴验收，不进入素材库）
+  const moreDir = path.join(run, "more");
+  fs.mkdirSync(moreDir, { recursive: true });
+  for (const [index, bg] of ["#5c8c3b", "#8c7a3b", "#3b8c7a"].entries()) {
+    await sharp({
+      create: { width: 900, height: 640, channels: 4, background: bg },
+    })
+      .png()
+      .toFile(path.join(moreDir, "paste-" + (index + 1) + ".png"));
+  }
+
   // Prepare deterministic local character index
   const charFile = path.join(run, "fixture-characters.json.gz");
   const charFixtures = [
@@ -476,6 +487,290 @@ async function pointerDrag(fromLocator, toLocator, { steps = 12, holdBeforeDropM
       (n) => window.__canvasRead().project.promptGraph.nodes.length === n,
       beforeCount,
     );
+  });
+
+  // ===== 0.13 · 设置记忆 / 队列可删可调 =====
+  const boardCount = () => win.locator(".puzzle-film-cell").count();
+  const pasteImage = async (file) => {
+    await win.evaluate(() =>
+      document.activeElement instanceof HTMLElement
+        ? document.activeElement.blur()
+        : null,
+    );
+    // Electron 45 是新的 async Clipboard API：clipboard.write([ClipboardItem])，
+    // 旧的 clipboard.writeImage 已不存在。
+    const data = fs.readFileSync(file).toString("base64");
+    await app.evaluate(async ({ clipboard, ClipboardItem }, b64) => {
+      const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+      await clipboard.write([
+        new ClipboardItem({ "image/png": new Blob([bytes], { type: "image/png" }) }),
+      ]);
+    }, data);
+    await win.keyboard.press("Control+v");
+  };
+  const expandedChips = () =>
+    win.locator(".puzzle-track-expanded .puzzle-char-chip").allTextContents();
+  const groupSnapshot = () =>
+    win.evaluate(() => {
+      const el = document.querySelector(".puzzle-track-expanded");
+      const id = el && el.getAttribute("data-group-id");
+      const node = window
+        .__canvasRead()
+        .project.promptGraph.nodes.find((n) => n.id === id);
+      return {
+        id,
+        label: node.label,
+        instruction: node.instruction || "",
+        promptOptions: node.promptOptions ?? null,
+      };
+    });
+  const focusBoardWithChars = async () => {
+    const items = win.locator(".puzzle-film-item");
+    const total = await items.count();
+    for (let i = 0; i < total; i++) {
+      await items.nth(i).click();
+      await win.waitForTimeout(150);
+      const chips = await win
+        .locator(".puzzle-track-expanded .puzzle-char-chip")
+        .count();
+      if (chips > 0) return chips;
+    }
+    return 0;
+  };
+  const openGroupDetails = async () => {
+    await win
+      .locator(".puzzle-track-expanded")
+      .first()
+      .getByRole("button", { name: "设置" })
+      .click();
+    await win.locator(".graph-details").waitFor({ state: "visible" });
+    return win.locator(".graph-details");
+  };
+  const closeGroupDetails = async () => {
+    await win
+      .locator('.graph-details [aria-label="关闭卡片详情"]')
+      .first()
+      .click();
+    await win.locator(".graph-details").waitFor({ state: "hidden" });
+  };
+
+  await check("0.13 pasted image keeps the whole active setup", async () => {
+    await win.locator(".puzzle-film-item").first().click();
+    await win.waitForTimeout(150);
+    const chipCount = await focusBoardWithChars();
+    assert(chipCount > 0, "expected the focused 方案组 to already have characters");
+    await win.getByLabel("拼图组额外修改").first().fill("把外套换成校服");
+    await win.waitForTimeout(150);
+    const source = await groupSnapshot();
+    assert.equal(
+      source.instruction,
+      "把外套换成校服",
+      "额外修改 should commit to the scheme group",
+    );
+    const chipsBefore = await expandedChips();
+    const refsBefore = await win
+      .locator(".puzzle-track-expanded .puzzle-ref-chip")
+      .count();
+    const boardsBefore = await boardCount();
+
+    await pasteImage(path.join(moreDir, "paste-1.png"));
+    await wait(
+      (n) => document.querySelectorAll(".puzzle-film-cell").length === n + 1,
+      boardsBefore,
+    );
+
+    const pasted = await groupSnapshot();
+    assert.notEqual(pasted.id, source.id, "pasted image must own a new 方案组");
+    assert.equal(
+      pasted.instruction,
+      source.instruction,
+      "额外修改 must be carried over to the pasted image",
+    );
+    assert.deepEqual(
+      pasted.promptOptions,
+      source.promptOptions,
+      "扩写设置 must be carried over to the pasted image",
+    );
+    assert.equal(pasted.label, source.label, "方案组名称沿用，便于对照同一套方案");
+    assert.deepEqual(
+      await expandedChips(),
+      chipsBefore,
+      "换人物阵容 must be carried over to the pasted image",
+    );
+    assert.equal(
+      await win.locator(".puzzle-track-expanded .puzzle-ref-chip").count(),
+      refsBefore,
+      "参考图 must be carried over to the pasted image",
+    );
+    await screenshot(app, win, {
+      path: path.join(run, "05-013-pasted-board-inherits-setup.png"),
+    });
+  });
+
+  await check("0.13 the 继承 switch can turn inheritance off", async () => {
+    const toggle = win.getByRole("button", { name: "新图继承当前方案" });
+    assert.equal(await toggle.getAttribute("aria-pressed"), "true");
+    await toggle.click();
+    await win.waitForTimeout(150);
+    assert.equal(await toggle.getAttribute("aria-pressed"), "false");
+    const boardsBefore = await boardCount();
+    await pasteImage(path.join(moreDir, "paste-2.png"));
+    await wait(
+      (n) => document.querySelectorAll(".puzzle-film-cell").length === n + 1,
+      boardsBefore,
+    );
+    assert.deepEqual(
+      await expandedChips(),
+      [],
+      "继承关闭时新主图必须是空白方案组",
+    );
+    const blank = await groupSnapshot();
+    assert.equal(blank.instruction, "", "继承关闭时额外修改不能带过来");
+  });
+
+  await check("0.13 queue items can be removed and restored with one Ctrl+Z", async () => {
+    const boards = await boardCount();
+    assert(boards >= 4, "expected at least 4 boards, got " + boards);
+    const cell = win.locator(".puzzle-film-cell").last();
+    await cell.hover();
+    await cell.locator(".puzzle-film-remove").click();
+    await wait(
+      (n) => document.querySelectorAll(".puzzle-film-cell").length === n - 1,
+      boards,
+    );
+    await win.keyboard.press("Control+z");
+    await wait(
+      (n) => document.querySelectorAll(".puzzle-film-cell").length === n,
+      boards,
+    );
+  });
+
+  await check("0.13 扩写 Skill is remembered and reused by the next image", async () => {
+    // 选中刚才那张空白主图：它跟着项目默认走，改 Skill 就等于「记住我的选择」
+    await win.locator(".puzzle-film-item").last().click();
+    await win.waitForTimeout(150);
+    const before = await groupSnapshot();
+    assert.equal(
+      before.promptOptions,
+      null,
+      "expected a blank 方案组 that follows the project defaults",
+    );
+    let details = await openGroupDetails();
+    const skill = details.getByLabel("扩写 Skill", { exact: true });
+    assert.notEqual(await skill.inputValue(), "tags");
+    await skill.selectOption("tags");
+    await win.waitForTimeout(200);
+    assert.equal(await skill.inputValue(), "tags");
+    await closeGroupDetails();
+
+    const defaults = await win.evaluate(
+      () => window.__canvasRead().project.workspace.graphPromptDefaults ?? null,
+    );
+    assert(
+      defaults,
+      "changing the skill on a default-following group must record the project default",
+    );
+    assert.equal(defaults.skill, "tags");
+
+    const boardsBefore = await boardCount();
+    await pasteImage(path.join(moreDir, "paste-3.png"));
+    await wait(
+      (n) => document.querySelectorAll(".puzzle-film-cell").length === n + 1,
+      boardsBefore,
+    );
+    details = await openGroupDetails();
+    assert.equal(
+      await details.getByLabel("扩写 Skill", { exact: true }).inputValue(),
+      "tags",
+      "the next image must reuse the remembered skill instead of MOSS Layout",
+    );
+    await closeGroupDetails();
+
+    const toggle = win.getByRole("button", { name: "新图继承当前方案" });
+    if ((await toggle.getAttribute("aria-pressed")) === "false") await toggle.click();
+    await win.waitForTimeout(150);
+  });
+
+  await check("0.13 方案组结果可以复制到系统剪贴板", async () => {
+    const prompt = "1girl, denia (wuthering_waves), cherry blossoms, holding phone";
+    let details = await openGroupDetails();
+    const field = details.getByLabel("编辑结果", { exact: true });
+    await field.fill(prompt);
+    await field.blur();
+    await win.waitForTimeout(200);
+    await closeGroupDetails();
+
+    const copyBtn = win
+      .locator(".puzzle-track-expanded .puzzle-track-foot")
+      .getByRole("button", { name: "复制", exact: true })
+      .first();
+    await copyBtn.waitFor({ state: "visible" });
+    assert.equal(await copyBtn.isDisabled(), false, "有结果时复制按钮必须可用");
+    await copyBtn.click();
+    await win
+      .locator(".puzzle-track-expanded .puzzle-track-foot")
+      .getByRole("button", { name: "已复制", exact: true })
+      .first()
+      .waitFor({ state: "visible" });
+    const copied = await app.evaluate(({ clipboard }) => clipboard.readText());
+    assert.equal(copied, prompt, "系统剪贴板内容必须与方案组结果一致");
+
+    // 还原成没有手动结果的干净状态，避免影响后面主图继承的断言
+    details = await openGroupDetails();
+    const again = details.getByLabel("编辑结果", { exact: true });
+    await again.fill("");
+    await again.blur();
+    await win.waitForTimeout(200);
+    await closeGroupDetails();
+  });
+
+  await check("0.13 filmstrip collapses, compacts, limits range and remembers it", async () => {
+    await win.getByRole("button", { name: "收起主图队列" }).click();
+    await win.locator(".puzzle-film-collapsed").waitFor({ state: "visible" });
+    await win.getByRole("button", { name: "展开主图队列" }).click();
+    await win.locator(".puzzle-film-item").first().waitFor({ state: "visible" });
+    await win
+      .getByRole("button", { name: "只显示缩略图，一屏看更多张" })
+      .click();
+    await win.waitForTimeout(150);
+    assert(
+      (await win.locator(".puzzle-filmstrip").getAttribute("class")).includes(
+        "is-compact",
+      ),
+      "compact density should apply",
+    );
+    await win.getByLabel("队列显示范围").selectOption("6");
+    await win.waitForTimeout(150);
+    await screenshot(app, win, {
+      path: path.join(run, "06-013-filmstrip-compact-range.png"),
+    });
+    await win.getByRole("button", { name: "收起主图队列" }).click();
+    await win.waitForTimeout(200);
+    await screenshot(app, win, {
+      path: path.join(run, "07-013-filmstrip-collapsed.png"),
+    });
+
+    await closeApp();
+    await start();
+    await win.getByTestId("graph-puzzle-stage").waitFor({ state: "visible" });
+    await win.locator(".puzzle-film-collapsed").waitFor({ state: "visible" });
+    await win.getByRole("button", { name: "展开主图队列" }).click();
+    await win.waitForTimeout(200);
+    assert(
+      (await win.locator(".puzzle-filmstrip").getAttribute("class")).includes(
+        "is-compact",
+      ),
+      "compact density must survive a restart",
+    );
+    assert.equal(
+      await win.getByLabel("队列显示范围").inputValue(),
+      "6",
+      "queue range must survive a restart",
+    );
+    // 还原成常规状态
+    await win.getByLabel("队列显示范围").selectOption("0");
+    await win.getByRole("button", { name: "切回标准缩略图" }).click();
+    await win.waitForTimeout(150);
   });
 
   assert.equal(errors.length, 0, "Unexpected page errors:\n" + errors.join("\n"));

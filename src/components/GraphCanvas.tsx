@@ -50,6 +50,10 @@ import {
 import { useStore } from "../core/store";
 import { useAi } from "../core/ai";
 import { ensurePuzzleImageBoard } from "../core/graph-puzzle";
+import {
+  promoteGraphPromptDefaults,
+  resolveGraphPromptOptions,
+} from "../core/graph-prompt-prefs";
 import { usePuzzleBus, useWorkbenchMode } from "../core/workbench-drop";
 import {
   addGraphNodePreset,
@@ -512,19 +516,20 @@ function GraphDetails({
           {direct && <ReplacementPicker target={node} replacement={direct} />}
           {(node.kind === "transform" || node.kind === "combine") && (
             <GraphPromptSettings
-              options={
-                node.promptOptions ??
-                project.workspace.graphPromptDefaults ??
-                {}
-              }
+              options={resolveGraphPromptOptions(node.promptOptions)}
               fallbackSize={graphOutputSize(project, node, false)}
-              onChange={(promptOptions) =>
+              onChange={(promptOptions) => {
+                // 改的如果是一个「跟随项目默认」的节点，这次选择就是新的记忆：
+                // 同步写回项目默认，下一张主图 / 下一个方案组打开时还是它。
+                const followingDefaults = !node.promptOptions;
                 changeNode(node.id, (item) =>
                   item.kind === "transform" || item.kind === "combine"
                     ? { ...item, promptOptions }
                     : item,
-                )
-              }
+                );
+                if (followingDefaults)
+                  promoteGraphPromptDefaults(promptOptions);
+              }}
               onReset={
                 node.promptOptions
                   ? () =>

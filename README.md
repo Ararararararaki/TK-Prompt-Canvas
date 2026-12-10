@@ -6,7 +6,7 @@ Windows 本地优先的空间提示词工作台（Electron + React + Konva + MOS
 
 前往本仓库右侧 **[Releases](https://github.com/Ararararararaki/TK-Prompt-Canvas/releases)** 页面：
 
-1. 下载最新版本的 `TK-Prompt-Canvas-v0.12.1-win-x64.zip`；
+1. 下载最新版本的 `TK-Prompt-Canvas-v0.13.0-win-x64.zip`；
 2. 解压到任意目录（保留完整解压目录，不要单独拷出 `.exe`）；
 3. 双击目录内的 **`TK Prompt Canvas.exe`** 即可启动。
 

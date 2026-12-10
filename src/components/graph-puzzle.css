@@ -147,6 +147,116 @@
   color: var(--accent);
 }
 
+/* 主图队列表格：每张主图一个可删除的单元 */
+.puzzle-film-cell {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+}
+.puzzle-film-cell.is-hot .puzzle-film-item {
+  border-color: var(--accent) !important;
+  box-shadow: 0 0 0 2px var(--accent-soft);
+}
+.puzzle-film-remove {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  width: 16px;
+  height: 16px;
+  display: grid;
+  place-items: center;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  background: var(--panel);
+  color: var(--muted);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 120ms ease, color 120ms ease, border-color 120ms ease;
+}
+.puzzle-film-cell:hover .puzzle-film-remove,
+.puzzle-film-cell:focus-within .puzzle-film-remove {
+  opacity: 1;
+  pointer-events: auto;
+}
+.puzzle-film-remove:hover {
+  border-color: #d9534f;
+  color: #d9534f;
+  background: var(--bg);
+}
+.puzzle-film-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 24px;
+  padding: 0 7px;
+  border-radius: 7px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  color: var(--muted);
+  font-size: 10.5px;
+  flex: none;
+  transition: border-color 120ms ease, color 120ms ease;
+}
+.puzzle-film-toggle:hover {
+  border-color: var(--line-strong);
+  color: var(--text);
+}
+.puzzle-film-toggle[aria-pressed="true"] {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+.puzzle-film-range {
+  height: 24px;
+  padding: 0 2px;
+  border-radius: 7px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  color: var(--muted);
+  font-size: 10.5px;
+  flex: none;
+}
+.puzzle-film-more {
+  height: 24px;
+  padding: 0 7px;
+  border-radius: 7px;
+  border: 1px dashed var(--line-strong);
+  background: transparent;
+  color: var(--muted);
+  font-size: 10.5px;
+  flex: none;
+}
+.puzzle-film-more:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.puzzle-film-collapsed {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--panel-soft);
+  color: var(--muted);
+  font-size: 11px;
+  flex: none;
+  max-width: 280px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.puzzle-filmstrip.is-compact .puzzle-film-item {
+  padding: 3px 3px;
+  gap: 0;
+}
+.puzzle-filmstrip.is-compact .puzzle-film-meta {
+  display: none;
+}
+.puzzle-filmstrip.is-compact .puzzle-film-thumb {
+  width: 40px;
+  height: 28px;
+}
+
 .puzzle-busy-pill {
   display: inline-flex;
   align-items: center;

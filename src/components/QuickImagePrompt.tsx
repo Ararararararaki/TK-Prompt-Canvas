@@ -12,6 +12,10 @@ import {
 } from "../../shared/prompt-graph";
 import type { GraphPromptOptions } from "../../shared/graph-prompt-options";
 import { runQuickImagePrompt } from "../core/prompt-graph";
+import {
+  promoteGraphPromptDefaults,
+  resolveGraphPromptOptions,
+} from "../core/graph-prompt-prefs";
 import { addGraphTextReference } from "../core/workbench-view";
 import { useStore } from "../core/store";
 import { Dialog } from "./Controls";
@@ -191,13 +195,15 @@ export default function QuickImagePrompt({
         )}
         <fieldset disabled={busy} className="quick-image-model-settings">
           <GraphPromptSettings
-            options={promptOptions ?? defaults.graphPromptDefaults ?? {}}
+            options={resolveGraphPromptOptions(promptOptions)}
             fallbackSize={graphLayoutSizeForImage(
               request.asset.width * cropWidth,
               request.asset.height * cropHeight,
             )}
             onChange={(options) => {
               setPromptOptions(options);
+              // 快捷反推是反复使用的面板：把这次选择记成项目默认，下次打开不用再切。
+              promoteGraphPromptDefaults(options);
               resetResult();
             }}
             onReset={

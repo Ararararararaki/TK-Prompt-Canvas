@@ -21,9 +21,11 @@ import {
   type PromptGraphNode,
 } from "../../shared/prompt-graph";
 import { useAssetPreferences } from "./asset-preferences";
+import { puzzleStagePreferences } from "./puzzle-stage-prefs";
 import { updatePromptGraph } from "./prompt-graph";
 import { useStore } from "./store";
 import { graphInsertionPoint } from "./workbench-view";
+import { usePuzzleBus } from "./workbench-drop";
 
 export type PuzzleCharacterSlot = {
   edgeFrom: string;
@@ -337,15 +339,107 @@ function commitWithOptionalAsset(
   return store.command(graphCmd);
 }
 
-/** Add an image asset to the puzzle stage as a board (with a ready replacement group if new). */
+export type EnsureBoardResult = {
+  imageNodeId: string;
+  groupId: string;
+  /** 是否从既有方案组继承了换人物/参考图/额外修改/反推设置。 */
+  inherited: boolean;
+};
+
+/**
+ * 决定新主图从哪个方案组继承设置。
+ * - 显式传 null：不继承（要一张干净的新图）。
+ * - 显式传 groupId：从它继承。
+ * - 省略：读舞台记忆开关；优先舞台当前组，其次最新一张主图的首组。
+ */
+function resolveInheritGroupId(explicit?: string | null): string | null {
+  if (explicit !== undefined) return explicit;
+  if (!puzzleStagePreferences().inheritNewBoard) return null;
+  const bus = usePuzzleBus.getState();
+  if (bus.activeGroupId) return bus.activeGroupId;
+  const boards = projectPuzzleWorkspace(useStore.getState().project).boards;
+  return boards.at(-1)?.groups[0]?.id ?? null;
+}
+
+/**
+ * 生成一个方案组的克隆节点与边（不写入画布）。
+ * 复制：角色与 replaceTarget、参考图与用途、instruction（额外修改）、promptOptions（扩写设置）。
+ * 清空：旧结果、手工稿、失败信息与身份缓存。
+ */
+function buildGroupClone(
+  graph: PromptGraph,
+  sourceGroupId: string,
+  targetImageNodeId: string,
+  at: { x: number; y: number },
+  labelSuffix = " (复用)",
+): { node: PromptGraphNode; edges: PromptGraph["edges"] } | null {
+  const source = graph.nodes.find((node) => node.id === sourceGroupId);
+  if (!source || (source.kind !== "transform" && source.kind !== "combine"))
+    return null;
+  const newId = crypto.randomUUID();
+  const label = (source.label + labelSuffix).slice(0, 200);
+  const clone: PromptGraphNode =
+    source.kind === "transform"
+      ? {
+          ...source,
+          id: newId,
+          x: at.x,
+          y: at.y,
+          label,
+          anchorId:
+            source.role === "replacement" ? targetImageNodeId : undefined,
+          identityId: undefined,
+          result: undefined,
+          manual: undefined,
+          lastFailure: undefined,
+        }
+      : {
+          ...source,
+          id: newId,
+          x: at.x,
+          y: at.y,
+          label,
+          result: undefined,
+          manual: undefined,
+          lastFailure: undefined,
+        };
+
+  const rep =
+    source.kind === "transform" && source.role === "replacement"
+      ? graphReplacementInputs(graph, source)
+      : null;
+  const sourceAnchorId = rep?.anchor?.id;
+  const copiedEdges = graph.edges
+    .filter(
+      (edge) =>
+        edge.to === sourceGroupId &&
+        edge.from !== sourceAnchorId &&
+        edge.from !== targetImageNodeId,
+    )
+    .map((edge) => ({ ...edge, to: newId }));
+
+  return {
+    node: clone,
+    edges: [{ from: targetImageNodeId, to: newId }, ...copiedEdges],
+  };
+}
+
+/**
+ * Add an image asset to the puzzle stage as a board.
+ * 默认从「正在用的方案」继承整套设置（换人物、参考图、额外修改、扩写设置），
+ * 一次提交、一步撤销。传 `inheritGroupId: null` 可显式要一张干净的新图。
+ */
 export function ensurePuzzleImageBoard(
   asset: Asset,
   role: GraphRole = "replacement",
   forceLibrary = false,
-): { imageNodeId: string; groupId: string } | null {
+  inheritGroupId?: string | null,
+): EnsureBoardResult | null {
   const { project } = useStore.getState();
   const extraAsset = ensureAssetRegistered(project, asset, forceLibrary);
-  const existing = project.promptGraph.nodes.find(
+  const graph = project.promptGraph;
+  const sourceGroupId = resolveInheritGroupId(inheritGroupId);
+  const existing = graph.nodes.find(
     (node) =>
       node.kind === "reference" &&
       !node.gallery &&
@@ -360,15 +454,23 @@ export function ensurePuzzleImageBoard(
     const projection = projectPuzzleWorkspace(latestProject);
     const board = projection.boards.find((b) => b.imageNode.id === existing.id);
     if (board?.groups.length) {
-      return { imageNodeId: existing.id, groupId: board.groups[0].id };
+      return {
+        imageNodeId: existing.id,
+        groupId: board.groups[0].id,
+        inherited: false,
+      };
+    }
+    if (sourceGroupId && sourceGroupId !== existing.id) {
+      const cloned = clonePuzzleGroupToImage(sourceGroupId, existing.id);
+      if (cloned)
+        return { imageNodeId: existing.id, groupId: cloned, inherited: true };
     }
     const createdGroup = addPuzzleParallelGroup(existing.id, role);
     return createdGroup
-      ? { imageNodeId: existing.id, groupId: createdGroup }
+      ? { imageNodeId: existing.id, groupId: createdGroup, inherited: false }
       : null;
   }
 
-  const graph = project.promptGraph;
   const at = graphInsertionPoint(project, graph.nodes);
   const reference = {
     ...createGraphNode("reference", at.x, at.y),
@@ -379,17 +481,72 @@ export function ensurePuzzleImageBoard(
     x: at.x + graphCardSize.width + 72,
     y: at.y,
   });
-  const group = {
-    ...createGraphNode("transform", groupPos.x, groupPos.y),
-    label: "方案 A · 换人物",
-    role,
-    anchorId: role === "replacement" ? reference.id : undefined,
-  };
+  const clone = sourceGroupId
+    ? buildGroupClone(graph, sourceGroupId, reference.id, groupPos, "")
+    : null;
+  const group: PromptGraphNode =
+    clone?.node ??
+    ({
+      ...createGraphNode("transform", groupPos.x, groupPos.y),
+      label: "方案 A · 换人物",
+      role,
+      anchorId: role === "replacement" ? reference.id : undefined,
+    } as PromptGraphNode);
+  const nextEdges = clone
+    ? clone.edges
+    : [{ from: reference.id, to: group.id }];
   const ok = commitWithOptionalAsset(project, extraAsset, {
     nodes: [...graph.nodes, reference, group],
-    edges: [...graph.edges, { from: reference.id, to: group.id }],
+    edges: [...graph.edges, ...nextEdges],
   });
-  return ok ? { imageNodeId: reference.id, groupId: group.id } : null;
+  return ok
+    ? {
+        imageNodeId: reference.id,
+        groupId: group.id,
+        inherited: !!clone,
+      }
+    : null;
+}
+
+/**
+ * 从舞台移除一张主图：连同它的全部方案组、参考图与相关边一起删除。
+ * 只清理「仅服务于这张主图」的辅助节点（服装/表情提取链、单用角色卡）；
+ * 与别的方案组共用的节点保留。可一次撤销。返回被删除的节点数。
+ */
+export function removePuzzleBoard(imageNodeId: string): number {
+  const { project } = useStore.getState();
+  const graph = project.promptGraph;
+  const projection = projectPuzzleWorkspace(project);
+  const board = projection.boards.find((b) => b.imageNode.id === imageNodeId);
+  if (!board) return 0;
+  const groupIds = new Set(board.groups.map((group) => group.id));
+  const otherImageIds = new Set(
+    projection.boards
+      .filter((item) => item.imageNode.id !== imageNodeId)
+      .map((item) => item.imageNode.id),
+  );
+  const drop = new Set<string>([imageNodeId, ...groupIds]);
+
+  let grew = true;
+  while (grew) {
+    grew = false;
+    for (const node of graph.nodes) {
+      if (drop.has(node.id) || otherImageIds.has(node.id)) continue;
+      const outgoing = graph.edges.filter((edge) => edge.from === node.id);
+      if (!outgoing.length) continue;
+      if (!outgoing.every((edge) => drop.has(edge.to))) continue;
+      drop.add(node.id);
+      grew = true;
+    }
+  }
+
+  const ok = updatePromptGraph((current) => ({
+    nodes: current.nodes.filter((node) => !drop.has(node.id)),
+    edges: current.edges.filter(
+      (edge) => !drop.has(edge.from) && !drop.has(edge.to),
+    ),
+  }));
+  return ok ? drop.size : 0;
 }
 
 /** Swap a board's base image while preserving EVERY parallel group, character, and modifier! */
@@ -466,54 +623,13 @@ export function clonePuzzleGroupToImage(
     x: targetImage.x + graphCardSize.width + 72,
     y: targetImage.y + existingCount * (graphCardSize.height + 28),
   });
-  const newId = crypto.randomUUID();
-  const clone: PromptGraphNode =
-    source.kind === "transform"
-      ? {
-          ...source,
-          id: newId,
-          x: at.x,
-          y: at.y,
-          label: `${source.label} (复用)`.slice(0, 200),
-          anchorId:
-            source.role === "replacement" ? targetImageNodeId : undefined,
-          identityId: undefined,
-          result: undefined,
-          manual: undefined,
-          lastFailure: undefined,
-        }
-      : {
-          ...source,
-          id: newId,
-          x: at.x,
-          y: at.y,
-          label: `${source.label} (复用)`.slice(0, 200),
-          result: undefined,
-          manual: undefined,
-          lastFailure: undefined,
-        };
-
-  const rep =
-    source.kind === "transform" && source.role === "replacement"
-      ? graphReplacementInputs(graph, source)
-      : null;
-  const sourceAnchorId = rep?.anchor?.id;
-  const copiedEdges = graph.edges
-    .filter(
-      (edge) =>
-        edge.to === sourceGroupId &&
-        edge.from !== sourceAnchorId &&
-        edge.from !== targetImageNodeId,
-    )
-    .map((edge) => ({ ...edge, to: newId }));
+  const clone = buildGroupClone(graph, sourceGroupId, targetImageNodeId, at);
+  if (!clone) return null;
+  const newId = clone.node.id;
 
   const ok = updatePromptGraph((current) => ({
-    nodes: [...current.nodes, clone],
-    edges: [
-      ...current.edges,
-      { from: targetImageNodeId, to: newId },
-      ...copiedEdges,
-    ],
+    nodes: [...current.nodes, clone.node],
+    edges: [...current.edges, ...clone.edges],
   }));
   return ok ? newId : null;
 }

@@ -9,6 +9,7 @@ import {
 } from "../../shared/graph-prompt-options";
 import { connectionCatalogKey } from "../../shared/ai-connection";
 import { useAi } from "../core/ai";
+import { rememberGraphSkill } from "../core/graph-prompt-prefs";
 import { useStore } from "../core/store";
 import GraphResolution from "./GraphResolution";
 
@@ -254,7 +255,10 @@ export default function GraphPromptSettings({
                   }
                 : (custom.find(({ id }) => id === picked) ??
                   GRAPH_SKILLS.find(({ id }) => id === picked)?.id);
-              if (skill) onChange({ ...options, skill });
+              if (skill) {
+                rememberGraphSkill(skill);
+                onChange({ ...options, skill });
+              }
             }}
           >
             <optgroup label="内置">

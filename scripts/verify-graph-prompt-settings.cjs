@@ -844,6 +844,10 @@ async function main() {
     assert.equal(await label("本节点模型").inputValue(), models[1]);
     await label("扩写 Skill").selectOption("tags");
     await named(details(), "恢复项目默认").click();
+    // 0.13「设置记忆」新契约：在「跟随项目默认」的节点上改 Skill，这次选择会直接写回项目默认，
+    // 所以恢复项目默认回到刚选的 tags；随后切回 preset，让后面的「重启后仍沿用 preset」断言成立。
+    assert.equal(await label("扩写 Skill").inputValue(), "tags");
+    await label("扩写 Skill").selectOption(preset);
     assert.equal(await label("扩写 Skill").inputValue(), preset);
     pass("Another node reuses the saved default and the detected model list");
     await named(details(), "关闭卡片详情").click();
