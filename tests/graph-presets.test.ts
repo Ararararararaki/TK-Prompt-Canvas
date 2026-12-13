@@ -106,7 +106,7 @@ test("旧 AI 配置默认空预设列表，新字段持久化并验证默认应�
   expect(() =>
     aiConfigSchema.parse({ graphInstructionPresets: [preset, preset] }),
   ).toThrow();
-  expect(emptyProject().schemaVersion).toBe(7);
+  expect(emptyProject().schemaVersion).toBe(8);
 });
 
 test("没有预设配置也可提交自由文本并运行，删除预设不改写工作流", async () => {

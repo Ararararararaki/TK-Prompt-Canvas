@@ -1,5 +1,6 @@
 import type { Asset, Crop, Project } from "../../shared/model";
-import { emptyProject, isLibraryAsset, makeNode, uid } from "../../shared/model";
+import {newProjectWithSkill} from "./graph-prompt-prefs";
+import { isLibraryAsset, makeNode, uid } from "../../shared/model";
 import { nodeFromAsset } from "../../shared/scene/assets";
 import { characterPrompt } from "../../shared/characters";
 import { regionIds } from "../../shared/scene/regions";
@@ -373,7 +374,7 @@ export async function newProject() {
   try {
     await flush();
     await window.desktop.newProject();
-    useStore.getState().load(emptyProject(), null);
+    useStore.getState().load(newProjectWithSkill(), null);
     await flush();
     navigate("fit");
   } catch (e) {

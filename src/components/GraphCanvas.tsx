@@ -23,6 +23,7 @@ import GraphSourcePicker from "./GraphSourcePicker";
 import ToolkitGallery from "./ToolkitGallery";
 import QuickImagePrompt, { type QuickImageRequest } from "./QuickImagePrompt";
 import GraphPuzzleStage from "./GraphPuzzleStage";
+import GraphInputSwitch from "./GraphInputSwitch";
 import { roleLabels, roleHelp } from "./graph-roles";
 import {
   Archive,
@@ -93,6 +94,9 @@ import { importDroppedImages } from "../core/image-drop";
 import {
   createGraphNode,
   enabledGraphInputs,
+  edgeMuted,
+  inputMuted,
+  graphReplacementWiring,
   graphCardDimensions,
   graphCardSize,
   graphGallerySize,
@@ -133,6 +137,8 @@ function inputPurpose(
   source?: PromptGraphNode,
 ) {
   if (source?.disabled) return "已停用";
+  const edge = graph.edges.find((e) => e.to === node.id && e.from === id);
+  if (edge && edgeMuted(graph, edge)) return "已暂停";
   if (isGenerationNode(node) && isGraphImage(source)) return "原图";
   const replacement = graphReplacementInputs(graph, node);
   if (id === replacement?.anchor?.id)
@@ -326,6 +332,7 @@ function GraphDetails({
   const project = useStore((s) => s.project);
   const graph = project.promptGraph;
   const direct = graphReplacementInputs(graph, node);
+  const wiring = graphReplacementWiring(graph, node);
   const run = usePromptGraphRun((s) => s.statuses[node.id]);
   const failure = node.kind === "reference" ? undefined : node.lastFailure;
   const status = graphNodeStatus(project, node.id);
@@ -565,22 +572,31 @@ function GraphDetails({
               const source = graph.nodes.find((item) => item.id === id);
               if (!source) return null;
               const purpose = inputPurpose(graph, node, id, index, source);
-              const person = direct?.identities.some((item) => item.id === id);
-              const target =
-                graph.edges.find(
-                  (edge) => edge.from === id && edge.to === node.id,
-                )?.replaceTarget ?? "";
+              const person = wiring?.identities.some((item) => item.id === id);
+              const edge = graph.edges.find((e) => e.from === id && e.to === node.id);
+              const target = edge?.replaceTarget ?? "";
+              const canPause = edge && (node.kind === "transform" || node.kind === "combine") &&
+                id !== wiring?.anchor?.id &&
+                (edge.muted || edge.purpose || edge.slot || person || !isGraphImage(source));
               return (
                 <div key={id}>
-                  <div className="graph-input">
+                  <div className="graph-input" data-paused={!!edge && edgeMuted(graph, edge)}>
                     <button
                       className="graph-input-name"
                       title={purpose + " · " + source.label}
                       onClick={() => onLocate(source)}
                     >
-                      {direct && `${purpose} · `}
+                      {(direct || edge?.muted) && `${purpose} · `}
                       {source.label}
                     </button>
+                    {canPause && (
+                      <GraphInputSwitch
+                        edge={edge}
+                        label={"来源 " + source.label}
+                        blocked={source.disabled ? "来源节点已停用" :
+                          !inputMuted(graph, edge) && edgeMuted(graph, edge) ? "栏目或绑定角色未启用" : undefined}
+                      />
+                    )}
                     {direct && id !== direct.anchor?.id && !source.disabled && (
                       <button
                         type="button"
@@ -634,7 +650,7 @@ function GraphDetails({
                           ...state,
                           edges: state.edges.map((edge) =>
                             edge.from === id && edge.to === node.id
-                              ? { ...edge, replaceTarget }
+                              ? { ...edge, replaceTarget,point:undefined }
                               : edge,
                           ),
                         }));
@@ -673,6 +689,7 @@ function GraphDetails({
                   commitInstruction(text);
                 }}
               />
+              <label>本次要求（仅当前方案）<textarea maxLength={10000} value={node.taskNote??""} onChange={e=>{const taskNote=e.target.value; changeNode(node.id,item=>item.kind==="combine"||item.kind==="transform"?{...item,taskNote}:item)}}/></label>
               <GraphNodePresetSave
                 nodeId={node.id}
                 commitDraft={commitDraft}
@@ -1006,7 +1023,7 @@ export default function GraphCanvas({
   const [wires, setWires] = useState(true);
   const [details, setDetails] = useState(false);
   const workflowMode = useWorkbenchMode((s) => s.workflowMode);
-  const setWorkflowMode = useWorkbenchMode((s) => s.setWorkflowMode);
+  useEffect(()=>{if(commitDraft()) setDetails(false)},[workflowMode]);
   useEffect(() => {
     let active = true;
     void window.desktop
@@ -1060,7 +1077,7 @@ export default function GraphCanvas({
       event.preventDefault();
       if (useWorkbenchMode.getState().workflowMode === "puzzle") {
         for (const asset of entry.assets) {
-          ensurePuzzleImageBoard(asset, "replacement", !!entry.forceLibrary);
+          ensurePuzzleImageBoard(asset, "free", !!entry.forceLibrary);
         }
         const last = entry.assets.at(-1);
         if (last) {
@@ -2070,7 +2087,7 @@ export default function GraphCanvas({
   return (
     <section className="graph-shell">
       {workflowMode === "puzzle" ? (
-        <GraphPuzzleStage
+        <GraphPuzzleStage key={project.id}
           selected={selected}
           onSelectNode={setSelected}
           onOpenDetails={(id) => {
@@ -2162,29 +2179,6 @@ export default function GraphCanvas({
         onDrop={drop}
       >
         <div className="graph-ribbon">
-          <div
-            className="workflow-mode-switch"
-            role="group"
-            aria-label="工作流视图模式"
-          >
-            <button
-              type="button"
-              className="active"
-              aria-pressed={true}
-              onClick={() => setWorkflowMode("nodes")}
-            >
-              <GitBranch size={13} />
-              节点连线
-            </button>
-            <button
-              type="button"
-              aria-pressed={false}
-              onClick={() => setWorkflowMode("puzzle")}
-            >
-              <Sparkles size={13} />
-              拼图舞台
-            </button>
-          </div>
           <button
             className="graph-button graph-primary"
             aria-label="添加参考图"
@@ -2338,7 +2332,8 @@ export default function GraphCanvas({
               </marker>
             </defs>
             {(wires || link) &&
-              graph.edges.map(({ from, to }) => {
+              graph.edges.map((edge) => {
+                const { from, to } = edge;
                 const a = getNode(from),
                   b = getNode(to);
                 if (!a || !b) return null;
@@ -2346,7 +2341,7 @@ export default function GraphCanvas({
                 return (
                   <g key={from + ">" + to}>
                     <path
-                      data-disabled={!!(a.disabled || b.disabled)}
+                      data-disabled={!!(a.disabled || b.disabled || edgeMuted(graph, edge))}
                       data-highlight={
                         (upstream.has(from) &&
                           (selected === to || upstream.has(to))) ||

@@ -97,7 +97,7 @@ const catalog = z
     z.object({
       id: sourceId,
       label: z.string().max(200),
-      searchable: z.boolean(),
+      searchable: z.boolean(),numbered:z.boolean().optional(),
     }),
   )
   .max(51);

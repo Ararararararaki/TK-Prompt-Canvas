@@ -36,7 +36,10 @@ import {
   swapPuzzleBoardImage,
 } from "../src/core/graph-puzzle";
 import { createGraphNode } from "../shared/prompt-graph";
-import { updatePromptGraph } from "../src/core/prompt-graph";
+import {
+  setGraphInputMuted,
+  updatePromptGraph,
+} from "../src/core/prompt-graph";
 import { usePuzzleBus } from "../src/core/workbench-drop";
 import {
   FILMSTRIP_RANGES,
@@ -116,6 +119,33 @@ describe("graph-puzzle bidirectional projection and atomic mutations", () => {
     useStore.getState().load(project, null);
   });
 
+  it("keeps a hidden character hidden when adding it again from the library, a pack or another group", () => {
+    const { groupId, imageNodeId } = ensurePuzzleImageBoard(
+      makeAsset("1234", "test.png"),
+    )!;
+    const other = addPuzzleParallelGroup(imageNodeId)!;
+    const character = makeChar("rover_(wuthering_waves)", "漂泊者");
+    attachCharacterToPuzzleGroup(groupId, character);
+    attachCharacterToPuzzleGroup(other, character);
+    const groups = () =>
+      projectPuzzleWorkspace(useStore.getState().project).boards[0].groups;
+    const source = groups()[0].characters[0].edgeFrom;
+    setGraphInputMuted(source, groupId, true);
+    attachCharacterToPuzzleGroup(groupId, character, { replaceTarget: "右侧" });
+    expect(groups()[0].characters[0].disabled).toBe(true);
+    attachCharacterGroupToPuzzleGroup(groupId, [
+      { character, replaceTarget: "左侧" },
+    ]);
+    expect(groups()[0].characters[0]).toMatchObject({
+      disabled: true,
+      replaceTarget: "左侧",
+    });
+    moveOrCopyCharacterBetweenGroups(other, source, groupId, { copy: true });
+    expect(groups()[0].characters).toHaveLength(1);
+    expect(groups()[0].characters[0].disabled).toBe(true);
+    expect(groups()[1].characters[0].disabled).toBe(false);
+  });
+
   it("supports multi-character slots, parallel groups, image swap preserving groups, character group packs, cross-group move/copy, reference image role cycling, and cross-image clone with full undo", () => {
     const imgA = makeAsset("1111", "corridor.png");
     const imgB = makeAsset("2222", "rooftop.png");
@@ -138,9 +168,9 @@ describe("graph-puzzle bidirectional projection and atomic mutations", () => {
     ).toBe(true);
 
     // 3. Attach reference image as clothes extractor and cycle its role
-    expect(attachReferenceImageToPuzzleGroup(group1, refClothes, "clothes")).toBe(
-      true,
-    );
+    expect(
+      attachReferenceImageToPuzzleGroup(group1, refClothes, "clothes"),
+    ).toBe(true);
     let projected = projectPuzzleWorkspace(useStore.getState().project);
     expect(projected.boards).toHaveLength(1);
     expect(projected.boards[0].groups).toHaveLength(1);
@@ -212,8 +242,9 @@ describe("graph-puzzle bidirectional projection and atomic mutations", () => {
       }),
     ).toBe(true);
     expect(
-      projectPuzzleWorkspace(useStore.getState().project).boards[0].groups[0]
-        .characters.map((c) => c.label),
+      projectPuzzleWorkspace(
+        useStore.getState().project,
+      ).boards[0].groups[0].characters.map((c) => c.label),
     ).toEqual(["漂泊者", "达妮娅"]);
 
     expect(setPuzzleEdgeTarget(group1, deniaNodeId, "居中")).toBe(true);
@@ -257,7 +288,11 @@ describe("graph-puzzle bidirectional projection and atomic mutations", () => {
     const boardA = ensurePuzzleImageBoard(imgA)!;
     const boardB = ensurePuzzleImageBoard(imgB)!;
     const groupA1 = boardA.groupId;
-    const groupA2 = addPuzzleParallelGroup(boardA.imageNodeId, "replacement", "方案 B")!;
+    const groupA2 = addPuzzleParallelGroup(
+      boardA.imageNodeId,
+      "replacement",
+      "方案 B",
+    )!;
     const groupB1 = boardB.groupId;
 
     const charNodeA = {
@@ -283,30 +318,57 @@ describe("graph-puzzle bidirectional projection and atomic mutations", () => {
     const textPromptNode = {
       ...createGraphNode("reference", 0, 360),
       label: "赛博霓虹光影",
-      source: { kind: "text" as const, text: "neon cyberpunk rain reflections" },
+      source: {
+        kind: "text" as const,
+        text: "neon cyberpunk rain reflections",
+      },
     };
     updatePromptGraph((g) => ({
       ...g,
-      nodes: [...g.nodes, charNodeA, charNodeB, clothesExtractor, textPromptNode],
+      nodes: [
+        ...g.nodes,
+        charNodeA,
+        charNodeB,
+        clothesExtractor,
+        textPromptNode,
+      ],
     }));
 
     // 1. collectReusableGraphNodes surfaces all workflow nodes immediately with categories & text
     const reusable = collectReusableGraphNodes(useStore.getState().project);
-    expect(reusable.find((r) => r.nodeId === charNodeA.id)?.category).toBe("character");
-    expect(reusable.find((r) => r.nodeId === clothesExtractor.id)?.category).toBe("reference");
-    expect(reusable.find((r) => r.nodeId === clothesExtractor.id)?.textPreview).toContain("gothic lolita");
-    expect(reusable.find((r) => r.nodeId === textPromptNode.id)?.category).toBe("text");
-    expect(reusable.find((r) => r.nodeId === boardA.imageNodeId)?.category).toBe("image");
+    expect(reusable.find((r) => r.nodeId === charNodeA.id)?.category).toBe(
+      "character",
+    );
+    expect(
+      reusable.find((r) => r.nodeId === clothesExtractor.id)?.category,
+    ).toBe("reference");
+    expect(
+      reusable.find((r) => r.nodeId === clothesExtractor.id)?.textPreview,
+    ).toContain("gothic lolita");
+    expect(reusable.find((r) => r.nodeId === textPromptNode.id)?.category).toBe(
+      "text",
+    );
+    expect(
+      reusable.find((r) => r.nodeId === boardA.imageNodeId)?.category,
+    ).toBe("image");
 
     // 2. Wire existing workflow nodes directly without creating duplicate nodes!
     const countBefore = useStore.getState().project.promptGraph.nodes.length;
     expect(
-      attachExistingNodeToPuzzleGroup(groupA1, charNodeA.id, { replaceTarget: "左侧" }),
+      attachExistingNodeToPuzzleGroup(groupA1, charNodeA.id, {
+        replaceTarget: "左侧",
+      }),
     ).toBe(true);
-    expect(attachExistingNodeToPuzzleGroup(groupA1, clothesExtractor.id)).toBe(true);
-    expect(attachExistingNodeToPuzzleGroup(groupA1, textPromptNode.id)).toBe(true);
+    expect(attachExistingNodeToPuzzleGroup(groupA1, clothesExtractor.id)).toBe(
+      true,
+    );
+    expect(attachExistingNodeToPuzzleGroup(groupA1, textPromptNode.id)).toBe(
+      true,
+    );
     // Zero new nodes created!
-    expect(useStore.getState().project.promptGraph.nodes.length).toBe(countBefore);
+    expect(useStore.getState().project.promptGraph.nodes.length).toBe(
+      countBefore,
+    );
     // Cycle guard refuses self-loop
     expect(attachExistingNodeToPuzzleGroup(groupA1, groupA1)).toBe(false);
 
@@ -336,7 +398,11 @@ describe("graph-puzzle bidirectional projection and atomic mutations", () => {
 
     // 5. Batch-sync groupA1's references & instruction to sibling groupA2 on boardA
     expect(
-      batchSyncGroupSetupToBoard(groupA1, boardA.imageNodeId, "refs-and-instruction"),
+      batchSyncGroupSetupToBoard(
+        groupA1,
+        boardA.imageNodeId,
+        "refs-and-instruction",
+      ),
     ).toBe(1);
     proj = projectPuzzleWorkspace(useStore.getState().project);
     expect(proj.boards[0].groups[1].references.map((r) => r.edgeFrom)).toEqual(
@@ -352,16 +418,29 @@ describe("graph-puzzle bidirectional projection and atomic mutations", () => {
     );
 
     // 7. Detaching a workflow extractor that already has a generated result NEVER deletes it!
-    const nodesBeforeDetach = useStore.getState().project.promptGraph.nodes.length;
-    expect(detachSourceFromPuzzleGroup(groupA1, clothesExtractor.id, true)).toBe(true);
-    expect(detachSourceFromPuzzleGroup(groupA2, clothesExtractor.id, true)).toBe(true);
+    const nodesBeforeDetach =
+      useStore.getState().project.promptGraph.nodes.length;
     expect(
-      detachSourceFromPuzzleGroup(proj.boards[1].groups[1].id, clothesExtractor.id, true),
+      detachSourceFromPuzzleGroup(groupA1, clothesExtractor.id, true),
     ).toBe(true);
     expect(
-      useStore.getState().project.promptGraph.nodes.some((n) => n.id === clothesExtractor.id),
+      detachSourceFromPuzzleGroup(groupA2, clothesExtractor.id, true),
     ).toBe(true);
-    expect(useStore.getState().project.promptGraph.nodes.length).toBe(nodesBeforeDetach);
+    expect(
+      detachSourceFromPuzzleGroup(
+        proj.boards[1].groups[1].id,
+        clothesExtractor.id,
+        true,
+      ),
+    ).toBe(true);
+    expect(
+      useStore
+        .getState()
+        .project.promptGraph.nodes.some((n) => n.id === clothesExtractor.id),
+    ).toBe(true);
+    expect(useStore.getState().project.promptGraph.nodes.length).toBe(
+      nodesBeforeDetach,
+    );
   });
 });
 
@@ -412,7 +491,12 @@ describe("0.13 board inheritance, board removal and stage preference memory", ()
     ).toBe(true);
 
     // 显式指定继承源：新主图必须复制整套设置
-    const second = ensurePuzzleImageBoard(imgB, "replacement", false, first.groupId)!;
+    const second = ensurePuzzleImageBoard(
+      imgB,
+      "replacement",
+      false,
+      first.groupId,
+    )!;
     expect(second.inherited).toBe(true);
     expect(second.imageNodeId).not.toBe(first.imageNodeId);
 
@@ -436,7 +520,9 @@ describe("0.13 board inheritance, board removal and stage preference memory", ()
       expect(inheritedGroup.node.anchorId).toBe(second.imageNodeId);
     expect(inheritedGroup.imageNodeId).toBe(second.imageNodeId);
     // 旧主图不受影响
-    expect(projected.boards[0].groups[0].node.instruction).toBe("把外套换成校服");
+    expect(projected.boards[0].groups[0].node.instruction).toBe(
+      "把外套换成校服",
+    );
 
     // 一次撤销即可整块退回（新主图 + 继承组一起消失）
     useStore.getState().undo();
@@ -452,7 +538,9 @@ describe("0.13 board inheritance, board removal and stage preference memory", ()
     const denia = makeChar("denia_(wuthering_waves)", "达妮娅");
 
     const first = ensurePuzzleImageBoard(imgA, "replacement", false, null)!;
-    attachCharacterToPuzzleGroup(first.groupId, denia, { replaceTarget: "居中" });
+    attachCharacterToPuzzleGroup(first.groupId, denia, {
+      replaceTarget: "居中",
+    });
 
     // 显式 null：粘贴流程要求“不要继承”时必须给出空白组
     const blank = ensurePuzzleImageBoard(imgB, "replacement", false, null)!;
@@ -471,7 +559,11 @@ describe("0.13 board inheritance, board removal and stage preference memory", ()
     // 省略参数 + 打开记忆：跟随“当前正在用的方案”
     usePuzzleStagePreferences.getState().update({ inheritNewBoard: true });
     usePuzzleBus.getState().setActive(first.imageNodeId, first.groupId);
-    const on = ensurePuzzleImageBoard(makeAsset("d200", "stairs.png"), "replacement", false)!;
+    const on = ensurePuzzleImageBoard(
+      makeAsset("d200", "stairs.png"),
+      "replacement",
+      false,
+    )!;
     expect(on.inherited).toBe(true);
     const projected = projectPuzzleWorkspace(useStore.getState().project);
     expect(
@@ -486,9 +578,13 @@ describe("0.13 board inheritance, board removal and stage preference memory", ()
 
     const boardA = ensurePuzzleImageBoard(imgA, "replacement", false, null)!;
     const boardB = ensurePuzzleImageBoard(imgB, "replacement", false, null)!;
-    attachCharacterToPuzzleGroup(boardA.groupId, denia, { replaceTarget: "左侧" });
+    attachCharacterToPuzzleGroup(boardA.groupId, denia, {
+      replaceTarget: "左侧",
+    });
     // 同一张角色卡被两组共用（findOrMakeCharacterNode 复用同一节点）
-    attachCharacterToPuzzleGroup(boardB.groupId, denia, { replaceTarget: "右侧" });
+    attachCharacterToPuzzleGroup(boardB.groupId, denia, {
+      replaceTarget: "右侧",
+    });
     const sharedCharId = projectPuzzleWorkspace(useStore.getState().project)
       .boards[0].groups[0].characters[0].edgeFrom;
 
@@ -496,24 +592,34 @@ describe("0.13 board inheritance, board removal and stage preference memory", ()
     const removed = removePuzzleBoard(boardA.imageNodeId);
     // 主图 + 方案组（共享的角色卡不在此列）
     expect(removed).toBe(2);
-    expect(nodesBefore - useStore.getState().project.promptGraph.nodes.length).toBe(2);
+    expect(
+      nodesBefore - useStore.getState().project.promptGraph.nodes.length,
+    ).toBe(2);
 
     let projected = projectPuzzleWorkspace(useStore.getState().project);
     expect(projected.boards).toHaveLength(1);
     expect(projected.boards[0].imageNode.id).toBe(boardB.imageNodeId);
     expect(projected.boards[0].groups).toHaveLength(1);
-    expect(projected.boards[0].groups[0].characters[0].edgeFrom).toBe(sharedCharId);
+    expect(projected.boards[0].groups[0].characters[0].edgeFrom).toBe(
+      sharedCharId,
+    );
     // 共用角色卡仍然存在，而且只剩指向 boardB 的那条边
     const graph = useStore.getState().project.promptGraph;
     expect(graph.nodes.some((node) => node.id === sharedCharId)).toBe(true);
-    expect(graph.edges.filter((edge) => edge.from === sharedCharId)).toHaveLength(1);
+    expect(
+      graph.edges.filter((edge) => edge.from === sharedCharId),
+    ).toHaveLength(1);
 
     // 一次撤销完整还原主图、方案组与角色绑定
     useStore.getState().undo();
     projected = projectPuzzleWorkspace(useStore.getState().project);
     expect(projected.boards).toHaveLength(2);
-    expect(projected.boards[0].groups[0].characters[0].edgeFrom).toBe(sharedCharId);
-    expect(useStore.getState().project.promptGraph.nodes).toHaveLength(nodesBefore);
+    expect(projected.boards[0].groups[0].characters[0].edgeFrom).toBe(
+      sharedCharId,
+    );
+    expect(useStore.getState().project.promptGraph.nodes).toHaveLength(
+      nodesBefore,
+    );
 
     // 不存在的 id 返回 0，不改画布
     expect(removePuzzleBoard("no-such-board")).toBe(0);

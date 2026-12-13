@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export type GallerySource = { id: string; label: string; searchable: boolean };
+export type GallerySource = { id: string; label: string; searchable: boolean; numbered?: boolean };
 
 export type GalleryItem = {
   key: string;
@@ -14,6 +14,8 @@ export type GalleryPage = {
   items: GalleryItem[];
   next: string | null;
   queryUsed?: string;
+  received?: number;
+  total?:number;
   cached?: boolean;
   warning?: string;
 };

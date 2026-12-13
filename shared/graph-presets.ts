@@ -181,12 +181,17 @@ export function captureGraphNodePreset(
 export function applyGraphNodePreset(
   node: GraphPresetNode,
   preset: GraphNodePreset,
+  defaults?:Project["workspace"]["graphPromptDefaults"],
 ): GraphPresetNode {
+  const effective=node.promptOptions??defaults;
   const { kind, ...existing } = node;
   const settings = {
     ...existing,
     instruction: preset.instruction ?? node.instruction,
-    promptOptions: preset.promptOptions,
+    promptOptions: {...preset.promptOptions,
+      ...(effective?.wd14===false?{wd14:false}:{}),
+      ...(effective?.correctBindings===false?{correctBindings:false}:{})
+    },
   };
   if (preset.kind === "transform")
     return { ...settings, kind: "transform", role: preset.role };

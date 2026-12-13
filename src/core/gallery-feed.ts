@@ -1,6 +1,7 @@
 import type { GalleryItem } from "../../shared/gallery";
 
 export type GalleryChunk = {
+  received?:number;total?:number;
   index: number;
   cursor: string | null;
   items: GalleryItem[];
@@ -21,10 +22,11 @@ export function galleryFeedItems(chunks: GalleryChunk[]) {
 export function galleryFeedNext(
   chunks: GalleryChunk[],
   known: (string | null)[],
+  allowEmpty=false,
 ) {
   const next = chunks.at(-1)?.next;
   const last = chunks.at(-1);
-  if (chunks.length > 1 && last?.items.length) {
+  if (!allowEmpty && chunks.length > 1 && last?.items.length) {
     const earlier = new Set(
       chunks
         .slice(0, -1)

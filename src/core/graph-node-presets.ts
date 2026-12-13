@@ -23,7 +23,7 @@ export function applyPresetToGraphNode(id: string, preset: GraphNodePreset) {
   return updatePromptGraph((graph) => ({
     ...graph,
     nodes: graph.nodes.map((item) =>
-      item === node ? applyGraphNodePreset(node, preset) : item,
+      item === node ? applyGraphNodePreset(node, preset,useStore.getState().project.workspace.graphPromptDefaults) : item,
     ),
   }));
 }
@@ -37,7 +37,7 @@ export function addGraphNodePreset(preset: GraphNodePreset, at?: Point) {
     preset.kind === "transform"
       ? createGraphNode("transform", x, y)
       : createGraphNode("combine", x, y);
-  const node = applyGraphNodePreset({ ...base, label: preset.name }, preset);
+  const node = applyGraphNodePreset({ ...base, label: preset.name }, preset,project.workspace.graphPromptDefaults);
   if (
     !updatePromptGraph((graph) => ({ ...graph, nodes: [...graph.nodes, node] }))
   )

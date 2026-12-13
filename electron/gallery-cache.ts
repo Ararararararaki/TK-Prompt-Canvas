@@ -26,11 +26,12 @@ export type GalleryPicture = z.infer<typeof pictureSchema>;
 const snapshotSchema = z.object({
   version: z.literal(1),
   page: z.object({
-    items: z.array(itemSchema).max(200),
+    items: z.array(itemSchema).max(3000),
+    received:z.number().optional(),total:z.number().optional(),warning:z.string().optional(),
     next: z.string().max(800).nullable(),
     queryUsed: z.string().max(250).optional(),
   }),
-  pictures: z.array(pictureSchema).max(200),
+  pictures: z.array(pictureSchema).max(3000),
 });
 
 /** Only metadata for pages the user actually opened; never downloads originals. */

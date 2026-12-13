@@ -68,6 +68,13 @@ async function start() {
   });
   await wait(() => window.__canvasRead?.().ready);
   await assertHidden();
+  await app.evaluate(({clipboard,ClipboardItem})=>{
+    let items=[];
+    clipboard.write=async next=>{items=[...next]};
+    clipboard.read=async()=>[...items];
+    clipboard.writeText=async text=>{items=[new ClipboardItem({"text/plain":text})]};
+    clipboard.readText=async()=>{const t=items.find(i=>i.types.includes("text/plain"));return t?(await t.getType("text/plain")).text():""};
+  });
 }
 
 async function closeApp() {
@@ -211,6 +218,7 @@ async function pointerDrag(fromLocator, toLocator, { steps = 12, holdBeforeDropM
   });
 
   await check("create a workflow text card in Node View, then switch to Puzzle Stage and see it live in Canvas Nodes dock", async () => {
+    await win.getByRole("button",{name:"节点连线",exact:true}).click();
     await win.getByRole("button", { name: "文字", exact: true }).click();
     await wait(() => window.__canvasRead().project.promptGraph.nodes.length === 1);
     await win.getByRole("button", { name: "拼图舞台" }).click();
@@ -251,7 +259,7 @@ async function pointerDrag(fromLocator, toLocator, { steps = 12, holdBeforeDropM
     await win.locator(".character-pinned-dock").waitFor({ state: "visible" });
     await win.locator(".puzzle-dock-tabs button", { hasText: "星标与组合" }).click();
     await win.getByTestId("puzzle-dock-starred").locator(".puzzle-quick-chip", { hasText: "Hatsune Miku" }).waitFor({ state: "visible" });
-    await win.locator(".puzzle-dock-tabs button", { hasText: "画布节点" }).click();
+    await win.locator(".puzzle-dock-tabs button", { hasText: "项目卡片" }).click();
 
     // Drag Hatsune Miku onto Hero Image Left zone!
     const leftZone = win.locator('[data-puzzle-drop="img-zone"][data-zone-label="左侧"]');
@@ -299,7 +307,7 @@ async function pointerDrag(fromLocator, toLocator, { steps = 12, holdBeforeDropM
     );
 
     // Switch back to Canvas Nodes dock tab and drag Megurine Luka over collapsed Group A (auto-expand!)
-    await win.locator(".puzzle-dock-tabs button", { hasText: "画布节点" }).click();
+    await win.locator(".puzzle-dock-tabs button", { hasText: "项目卡片" }).click();
     const lukaCard = win.locator(".character-card-compact", { hasText: "Megurine Luka" });
     const collapsedA = win.locator('[data-puzzle-drop="collapsed-group"]').first();
     await pointerDrag(lukaCard, collapsedA, { holdBeforeDropMs: 340 });
@@ -314,10 +322,15 @@ async function pointerDrag(fromLocator, toLocator, { steps = 12, holdBeforeDropM
   await check("directly reuse live workflow node from bottom Canvas Nodes dock (zero duplication) + batch apply 全组 + auto History + Batch Swap", async () => {
     // Filter Canvas Nodes to 文字 and click our pre-existing Node View text card to attach without duplicating nodes!
     const nodeCountBefore = (await read()).project.promptGraph.nodes.length;
-    await win.locator(".puzzle-dock-filters button", { hasText: "文字" }).click();
+    await win.getByLabel("按来源筛选").selectOption("graph");
     const textNodeCard = win.getByTestId("puzzle-dock-nodes").locator(".puzzle-node-card").first();
     await textNodeCard.waitFor({ state: "visible" });
     await textNodeCard.click();
+    await win.getByLabel("素材卡名称").waitFor();
+    await win.getByLabel("素材卡正文").fill("sunset");
+    await win.getByText("保存卡片",{exact:true}).click();
+    await textNodeCard.hover();
+    await textNodeCard.getByRole("button",{name:/^添加 /}).click();
     await win.waitForTimeout(200);
     // Zero new nodes created when reusing an existing workflow node!
     assert.equal(
@@ -331,7 +344,7 @@ async function pointerDrag(fromLocator, toLocator, { steps = 12, holdBeforeDropM
     await win.locator(".puzzle-dock-filters button", { hasText: "全部" }).click();
 
     // Drag the top resizer handle of the bottom dock upward by 110px to verify smooth resizing & multi-row grid!
-    const resizer = win.getByRole("separator", { name: "调整复用栏高度" });
+    const resizer = win.getByRole("separator", { name: "调整素材库高度" });
     const dockBody = win.locator(".puzzle-dock-body");
     const beforeH = (await dockBody.boundingBox()).height;
     const rBox = await resizer.boundingBox();
@@ -383,7 +396,7 @@ async function pointerDrag(fromLocator, toLocator, { steps = 12, holdBeforeDropM
       (id) => window.__canvasRead().project.promptGraph.edges.some((e) => e.from === id),
       mikuVal,
     );
-    await win.locator(".puzzle-dock-tabs button", { hasText: "画布节点" }).click();
+    await win.locator(".puzzle-dock-tabs button", { hasText: "项目卡片" }).click();
   });
 
   await check("attach extra reference image via Assets hover '+参考' and cycle role + edit inline instruction", async () => {
@@ -391,12 +404,12 @@ async function pointerDrag(fromLocator, toLocator, { steps = 12, holdBeforeDropM
     const refCard = win.getByRole("button", { name: "资源 outfit-ref.png" });
     await refCard.hover();
     await refCard.getByRole("button", { name: "+参考" }).click();
-    const roleBtn = win.locator(".puzzle-ref-role").first();
+    const roleBtn = win.locator(".puzzle-ref-chip").filter({has:win.locator("img")}).locator(".puzzle-ref-role").first();
     await roleBtn.waitFor({ state: "visible" });
-    const role1 = (await roleBtn.textContent())?.trim();
-    await roleBtn.click();
+    const role1 = (await roleBtn.inputValue())?.trim();
+    await roleBtn.selectOption("expression");
     await win.waitForTimeout(120);
-    const role2 = (await roleBtn.textContent())?.trim();
+    const role2 = (await roleBtn.inputValue())?.trim();
     assert.notEqual(role1, role2, "clicking reference role pill should cycle role");
 
     // Type inline extra modification

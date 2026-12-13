@@ -1,5 +1,5 @@
 import { z } from "zod";
-export const SCHEMA_VERSION = 7;
+export const SCHEMA_VERSION = 8;
 import { loraItemSchema } from "./loras";
 import { graphPromptOptionsSchema } from "./graph-prompt-options";
 import {
@@ -123,6 +123,14 @@ export function referencedAssetIds(project: Project): Set<string> {
   for (const node of project.promptGraph.nodes)
     if (node.kind === "reference" && node.source.kind === "image")
       ids.add(node.source.assetId);
+  for(const n of project.promptGraph.nodes) if(n.coverAssetId) ids.add(n.coverAssetId);
+  for(const m of project.materials??[]) {
+    if(m.assetId) ids.add(m.assetId);
+    for(const n of m.recipe?.node.nodes??[]){
+      if(n.coverAssetId) ids.add(n.coverAssetId);
+      if(n.kind==="reference" && n.source.kind==="image") ids.add(n.source.assetId);
+    }
+  }
   return ids;
 }
 export const blendModes = [
@@ -207,6 +215,14 @@ export const viewportSchema = z.object({
   y: finite,
   zoom: finite.min(0.02).max(8),
 });
+export const materialSchema = z.object({
+  id, name:z.string().trim().min(1).max(200), text:z.string().max(20000), assetId:id.optional(),
+  imageInput:z.boolean(), categories:z.array(z.string().trim().min(1).max(40)).max(64),
+  note:z.string().max(2000), starred:z.boolean(), updated:z.number(),
+  recipe:z.object({node:promptGraphSchema,groupId:id}).optional(),
+});
+export type Material=z.infer<typeof materialSchema>;
+export const materialsSchema=z.array(materialSchema).max(5000);
 export const projectSchema = z
   .object({
     schemaVersion: z.literal(SCHEMA_VERSION),
@@ -242,6 +258,7 @@ export const projectSchema = z
       )
       .max(20000),
     prompt: z.string().max(100000),
+    materials: materialsSchema.default([]),
     promptGraph: promptGraphSchema.default(emptyPromptGraph),
     generation: generationSchema.default(emptyGeneration),
     workspace: z.object({
@@ -368,6 +385,7 @@ export function emptyProject(): Project {
     entities: [],
     splits: [],
     prompt: "",
+    materials: [],
     promptGraph: emptyPromptGraph(),
     generation: emptyGeneration(),
     audit: [],

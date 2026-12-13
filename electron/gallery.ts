@@ -48,12 +48,13 @@ const sourceList = z.object({
       z.object({
         id: gallerySearchInput.shape.source,
         label: z.string().min(1).max(200),
-        capabilities: z.object({ query: z.boolean().optional() }).optional(),
+        capabilities: z.object({ query: z.boolean().optional(),page_numbers:z.boolean().optional() }).optional(),
       }),
     )
     .max(50),
 });
 const postList = z.object({
+  warnings:z.array(z.string()).optional().catch(undefined),total:z.number().nonnegative().optional().catch(undefined),
   items: z.array(z.unknown()).optional(),
   posts: z.array(z.unknown()).optional(),
   next_cursor: z.union([z.string().max(800), z.number()]).nullish(),
@@ -182,7 +183,7 @@ export class ToolkitGallery {
       );
     } catch (error) {
       throw Error(
-        "Toolkit 画廊：" +
+        (/ERR_CONNECTION_REFUSED|ECONNREFUSED/.test(String(error))?"画廊服务未连接，请检查绘世和工作区中的服务地址。":"Toolkit 画廊：") +
           (error instanceof Error ? error.message : String(error)),
       );
     }
@@ -196,13 +197,14 @@ export class ToolkitGallery {
       await this.json(host, "/anima/gallery/sources", 20000, signal),
     );
     return [
-      { id: "danbooru", label: "D 站（Danbooru）", searchable: true },
+      { id: "danbooru", label: "D 站（Danbooru）", searchable: true, numbered:true },
       ...data.sources
         .filter((source) => source.id !== "danbooru")
         .map((source) => ({
           id: source.id,
           label: source.id === "pixiv" ? "P 站（Pixiv）" : source.label,
           searchable: source.capabilities?.query !== false,
+          numbered: source.capabilities?.page_numbers ?? (isBooru(source.id)||source.id==="pixiv"),
         })),
     ];
   }
@@ -513,7 +515,7 @@ export class ToolkitGallery {
         Object.entries(input.filters ?? {}).sort(),
       );
       const key = this.cache.key([
-        host,
+        ...(input.source==="pixiv"?["full-works-v2"]:[]),host,
         input.source,
         input.query.trim(),
         input.cursor ?? null,
@@ -541,7 +543,7 @@ export class ToolkitGallery {
         await this.cache.save(key, result, pictures);
         if (result.queryUsed && result.queryUsed !== input.query.trim()) {
           const alias = this.cache.key([
-            host,
+            ...(input.source==="pixiv"?["full-works-v2"]:[]),host,
             input.source,
             result.queryUsed,
             input.cursor ?? null,
@@ -571,7 +573,9 @@ export class ToolkitGallery {
     if (!chosen) throw Error("这个图源当前不可用");
     const keyword = query.trim();
     const danbooru = source === "danbooru";
-    const page = cursor ? Number(cursor) : 1;
+    const numbered=cursor?.startsWith("page:") ? Number(cursor.slice(5)) : undefined;
+    if(numbered!==undefined && (!chosen.numbered || !Number.isSafeInteger(numbered)||numbered<1||numbered>100000)) throw Error("该图源不支持这个页码");
+    const page = numbered ?? (cursor ? Number(cursor) : 1);
     if (danbooru && (!Number.isSafeInteger(page) || page < 1 || page > 100000))
       throw Error("页码无效");
 
@@ -609,14 +613,17 @@ export class ToolkitGallery {
       }
       resolved = parts.join("") + keyword.slice(last);
     }
-    const parameters = (term: string) =>
-      galleryParameters(
+    const parameters = (term: string) => {
+      const params=galleryParameters(
         source,
         chosen.searchable ? term : "",
         filters,
-        pageLimit,
-        cursor,
+        source==="pixiv"?30:pageLimit,
+        numbered===undefined?cursor:null,
       );
+      if(numbered!==undefined) params.set("page",String(numbered));
+      return params;
+    };
     const route = danbooru
       ? "/anima/danbooru/posts"
       : `/anima/gallery/${source}/search`;
@@ -646,10 +653,7 @@ export class ToolkitGallery {
     }
     const posts = body.posts ?? body.items ?? [];
     const items = new Map<string, GalleryItem>();
-    for (const raw of posts.slice(
-      0,
-      source === "pixiv" && !keyword ? 200 : pageLimit * 2,
-    )) {
+    for (const raw of posts) {
       const result = postSchema.safeParse(raw);
       if (!result.success) continue;
       const post = result.data;
@@ -700,14 +704,14 @@ export class ToolkitGallery {
     while (this.pictures.size > 1000)
       this.pictures.delete(this.pictures.keys().next().value!);
     return {
-      items: [...items.values()],
+      items: [...items.values()],received:posts.length,total:body.total, warning:body.warnings?.join(" · ")||undefined,
       queryUsed,
       next: danbooru
-        ? posts.length === pageLimit && page < 100000
+        ? posts.length >= pageLimit && page < 100000
           ? String(page + 1)
           : null
         : body.next_cursor != null && String(body.next_cursor) !== cursor
-          ? String(body.next_cursor)
+          ? source==="pixiv" && !keyword ? "page:"+((numbered??1)+1) : String(body.next_cursor)
           : null,
     };
   }

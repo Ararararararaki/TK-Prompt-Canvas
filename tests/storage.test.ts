@@ -49,8 +49,8 @@ describe("SQLite 和只读源图安全", () => {
     expect(readProject(file).assets).toHaveLength(3000);
     expect(readProject(file).prompt).toBe("catalog revision 11");
   });
-  it.each([1, 2, 3, 4, 5, 6])(
-    "v%s 只读升级，首次写入 v7 前保留逐字节完整备份",
+  it.each([1, 2, 3, 4, 5, 6, 7])(
+    "v%s 只读升级，首次写入 v8 前保留逐字节完整备份",
     (version) => {
       const file = path.join(folder, `legacy-${version}.tkcanvas`),
         p = emptyProject();
@@ -67,18 +67,18 @@ describe("SQLite 和只读源图安全", () => {
       db.close();
       const bytes = fs.readFileSync(file),
         migrated = readProject(file);
-      expect(migrated.schemaVersion).toBe(7);
+      expect(migrated.schemaVersion).toBe(8);
       expect(migrated.promptGraph).toEqual(promptGraph);
       expect(fs.readFileSync(file)).toEqual(bytes);
       writeProject(file, migrated);
       const backups = fs
         .readdirSync(folder)
-        .filter((n) => n.startsWith(`legacy-${version}.tkcanvas.before-v7-`));
+        .filter((n) => n.startsWith(`legacy-${version}.tkcanvas.before-v8-`));
       expect(backups).toHaveLength(1);
       expect(fs.readFileSync(path.join(folder, backups[0]))).toEqual(bytes);
       const updated = new DatabaseSync(file, { readOnly: true });
       expect(updated.prepare("PRAGMA user_version").get()?.user_version).toBe(
-        7,
+        8,
       );
       updated.close();
     },

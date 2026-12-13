@@ -152,6 +152,7 @@ async function launch(env) {
   await native.dispose();
   win.on("pageerror", (error) => errors.push(String(error)));
   await win.waitForFunction(() => window.__canvasRead?.().ready);
+  await win.getByRole("button",{name:"节点连线",exact:true}).click();
   return win;
 }
 
@@ -587,7 +588,7 @@ async function verifyPresets(
   await named(card(newNode.id), "编辑").click();
   await pick(details()).selectOption(firstId);
   assert.equal(await field("额外修改").inputValue(), firstText);
-  assert.equal((await state()).schemaVersion, 7);
+  assert.equal((await state()).schemaVersion, 8);
   pass(
     "Draft and both preset types recover from restart, deleting settings spares cards, and presets apply in a new project",
   );
@@ -714,6 +715,18 @@ async function main() {
         : []),
     ],
   };
+  const checkSwitches = process.env.TK_CANVAS_TEST_SWITCHES === "1";
+  if (checkSwitches) {
+    assert.equal(mode, "fixture", "Stage input checks are loopback only");
+    transform.promptOptions = { wd14: false, correctBindings: false };
+    project.promptGraph.nodes = [source, identity, extraPerson, extraText, transform];
+    project.promptGraph.edges = [
+      { from: source.id, to: transform.id },
+      { from: identity.id, to: transform.id },
+      { from: extraPerson.id, to: transform.id, purpose: "identity" },
+      { from: extraText.id, to: transform.id, purpose: "context", slot: "light", forPerson: identity.id },
+    ];
+  }
   const recovery = path.join(data, "recovery.tkcanvas");
   writeProject(recovery, project);
   fs.mkdirSync(path.join(data, "ai"), { recursive: true });
@@ -728,6 +741,50 @@ async function main() {
   fs.writeFileSync(settings, start);
 
   let win = await launch(env);
+  if (checkSwitches) {
+    console.log(run);
+    win.setDefaultTimeout(15000);
+    const click = (name) => named(win, name).click();
+    await click("拼图舞台");
+    const generate = async (n) => {
+      const reply = "A person working in a studio, view " + n + ".";
+      queuedOutputs.push(reply);
+      await click("生成提示词");
+      await win.locator(".puzzle-output-preview").filter({ hasText: reply }).waitFor();
+      assert.equal(calls.length, n);
+      assert.equal(calls[n-1].image, true);
+      return calls[n-1].args;
+    };
+    await click("隐藏 角色 Fixture Name");
+    const first = await generate(1);
+    assert.equal(first.evidence.length, 3);
+    assert.equal(first.evidence[1].purpose, "NEW_IDENTITY");
+    assert.match(first.evidence[1].text, /pink bobbed/);
+    assert.equal(first.evidence[2].forIdentityIndex, 1);
+    assert.doesNotMatch(JSON.stringify(first), /ref_code|Fixture Name/);
+    await named(win, "恢复 角色 Fixture Name").click({modifiers:["Alt"]});
+    const second = await generate(2);
+    assert.equal(second.evidence.length, 2);
+    assert.equal(second.evidence[1].identityIndex, 1);
+    assert.equal(second.evidence[1].name, "Fixture Name");
+    assert.doesNotMatch(JSON.stringify(second), /pink bobbed|midnight|粉发/);
+    await named(win, "退出独显 角色 Fixture Name").click({modifiers:["Alt"]});
+    await click("隐藏 角色 替换人物 · 粉发");
+    const mainOnly = await generate(3);
+    assert.equal(mainOnly.evidence.length, 1);
+    assert.equal(mainOnly.aspect, "free");
+    assert.equal(mainOnly.bindings, undefined);
+    assert.equal(await win.locator(".puzzle-char-chip").count(), 2);
+    await click("恢复 角色 替换人物 · 粉发");
+    await click("隐藏 光影 额外文字参考");
+    const last = await generate(4);
+    assert.equal(last.evidence.length, 2);
+    assert.doesNotMatch(JSON.stringify(last), /midnight|ref_code/);
+    assert.deepEqual(errors, []);
+    pass("Actual stage requests exclude paused roles and references and keep original with all roles paused");
+    fs.writeFileSync(path.join(run, "results.json"), JSON.stringify({run, mode, checks, calls}, null, 2));
+    return;
+  }
   const card = (id) => win.locator(`[data-card-id="${id}"]`);
   const details = () => win.getByRole("complementary", { name: "卡片详情" });
   const label = (name) => details().getByLabel(name, { exact: true });

@@ -61,7 +61,7 @@ async function main() {
     if (!url.pathname.endsWith("/search"))
       return json({ error: "unexpected route" }, 404);
     const query = url.searchParams.get("query") || "";
-    const page = Number(url.searchParams.get("cursor") || 1);
+    const page = Number(url.searchParams.get("page") || url.searchParams.get("cursor") || 1);
     requests.push({ query, page, source: url.pathname });
     if (searchOutage) return json({ error: "temporary refresh failure" }, 503);
     if (query.startsWith("journey") && page === 2 && !failedPage) {
@@ -155,7 +155,7 @@ async function main() {
       (url) => window.desktop.comfyUrl(url),
       `http://127.0.0.1:${server.address().port}`,
     );
-    await win.getByRole("button", { name: "工作流", exact: true }).click();
+    await win.getByRole("button", { name: "节点连线", exact: true }).click();
     if (!(await win.getByRole("button", { name: "画廊", exact: true }).count()))
       await win
         .getByRole("button", { name: "切换左侧资源区", exact: true })
@@ -447,6 +447,19 @@ async function main() {
     check(
       "middle drag on a gallery node search field pans the workflow instead of changing the node",
     );
+    for(const region of [browser,gallery]){
+      const beforeJump=requests.length;
+      const input=region.getByLabel("输入页码跳转");
+      await input.fill("80");
+      await input.press("Enter");
+      await region.getByRole("button",{name:"Safebooru #1818",exact:true}).waitFor({timeout:12000});
+      assert.deepEqual(requests.slice(beforeJump).map(r=>r.page),[80]);
+      await input.fill("15");await input.press("Enter");
+      await region.getByRole("button",{name:"Safebooru #323",exact:true}).waitFor({timeout:12000});
+      assert.equal(requests.at(-1).page,15);
+    }
+    check("jump forward and backward to unseen pages in both entrances without fetching intermediate pages");
+    await capture(app,win,{path:path.join(run,"direct-pages.png")});
     fs.writeFileSync(
       path.join(run, "results.json"),
       JSON.stringify({ checks, requests, aborted, hidden: true }, null, 2),

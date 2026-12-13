@@ -136,7 +136,11 @@ export default function ToolkitGallery({
     hover.close();
     return () => cancelAnimationFrame(scrollFrame.current);
   }, [sourceId, current.query, filters]);
-  const next = galleryFeedNext(chunks, pages);
+  const next = galleryFeedNext(chunks, pages,true);
+  const numbered=!!source?.numbered;
+  const [jumpText,setJumpText]=useState("");
+  const [nextFailed,setNextFailed]=useState<number|null>(null);
+  const [paused,setPaused]=useState(false);
   const selected = items.find((item) => item.key === current.selected);
   const localItems = useMemo(() => {
     if (!local) return [];
@@ -225,7 +229,7 @@ export default function ToolkitGallery({
     setError("");
     setMoreError("");
     setCacheWarning("");
-    setLoadingMore(false);
+    setLoadingMore(false); setPaused(false); setNextFailed(null);setJumpText("");
     pendingJump.current = null;
     restoreScroll.current = visit.scroll;
     restoring.current = true;
@@ -262,7 +266,7 @@ export default function ToolkitGallery({
         if (page.warning) setCacheWarning(page.warning);
         restored.push({
           index,
-          cursor: visit.pages[index],
+          cursor: visit.pages[index],received:page.received,total:page.total,
           items: page.items,
           next: page.next,
         });
@@ -282,72 +286,58 @@ export default function ToolkitGallery({
     }
   }
 
-  async function loadPage(index: number, jump = false) {
-    const visit = visitFor(sourceId);
-    const existing = chunksRef.current.find((chunk) => chunk.index === index);
-    if (existing) {
-      if (jump) jumpPage(index);
-      return;
-    }
-    if (loading || pendingPage.current !== null) return;
-    const cursor =
-      index < visit.pages.length
-        ? visit.pages[index]
-        : galleryFeedNext(chunksRef.current, visit.pages);
-    if (cursor == null && index !== 0) return;
-    const turn = request.current;
-    const id = sourceId;
-    pendingPage.current = index;
-    setLoadingMore(true);
-    setMoreError("");
+  async function loadPage(index:number, jump=false, direct=false) {
+    const visit=visitFor(sourceId);
+    if(index<0 || index>99999 || loading) return;
+    if(chunksRef.current.some(c=>c.index===index)) { if(jump)jumpPage(index); return; }
+    if(pendingPage.current!==null){if(!direct)return;cancelSearch();++request.current;}
+    const turn=request.current,id=sourceId;
+    const job=requestId.current+":"+turn;
+    activeRequest.current=job;
+    const reset=numbered && (direct || (index<visit.pages.length && !visit.pages[index] && index>0) || index< (chunksRef.current[0]?.index??0));
+    let cursor=reset ? index===0?null:"page:"+(index+1) : index<visit.pages.length?visit.pages[index]:galleryFeedNext(chunksRef.current,visit.pages,true);
+    if(!cursor && index!==0)return;
+    pendingPage.current=index;setLoadingMore(true);setMoreError("");setPaused(false);setNextFailed(null);
+    let previous=reset?[]:chunksRef.current, cursors=visit.pages.slice();
+    let target=index;
     try {
-      const page = await window.desktop.gallerySearch({
-        source: id,
-        query: visit.resolved || visit.query,
-        cursor,
-        filters: visit.filters,
-        preferCache: true,
-        requestId: activeRequest.current,
-      });
-      if (turn !== request.current) return;
-      const previous = chunksRef.current;
-      const known = new Set(
-        previous.flatMap((chunk) => chunk.items.map((item) => item.key)),
-      );
-      const duplicateOnly =
-        page.items.length > 0 &&
-        page.items.every((item) => known.has(item.key));
-      const added: GalleryChunk = {
-        index,
-        cursor,
-        items: page.items,
-        next: duplicateOnly ? null : page.next,
-      };
-      const updated = [...previous, added].sort((a, b) => a.index - b.index);
-      const cursors =
-        index < visit.pages.length ? visit.pages : [...visit.pages, cursor];
-      patchVisit(id, {
-        pages: cursors,
-        feedStart: updated[0].index,
-        loadedPages: updated.map((chunk) => chunk.index),
-      });
-      if (jump) pendingJump.current = index;
-      updateChunks(updated);
-      if (page.warning) setCacheWarning(page.warning);
-      if (duplicateOnly)
-        setCacheWarning(
-          "图源返回了重复图片，已停止自动续页，可刷新当前页重试。",
-        );
-    } catch (error) {
-      if (turn === request.current) setMoreError(message(error));
-    } finally {
-      if (turn === request.current) {
-        pendingPage.current = null;
-        setLoadingMore(false);
+      for(let attempt=0;attempt<3;attempt++,target++){
+        const page=await window.desktop.gallerySearch({source:id,query:visit.resolved||visit.query,cursor,filters:visit.filters,preferCache:true,requestId:job});
+        if(request.current!==turn)return;
+        const known=new Set(previous.flatMap(c=>c.items.map(i=>i.key)));
+        const empty=page.items.every(i=>known.has(i.key));
+        if(reset && !attempt && !page.items.length && !page.next && !page.received){
+          if(page.warning){setCacheWarning(page.warning+" 已保留原页。");return;}
+          setCacheWarning("第 "+(target+1)+" 页没有结果，已保留当前页。");return;
+        }
+        if(reset && !attempt){cursors=Array(target+1).fill(null);restoreScroll.current=0;}
+        cursors[target]=cursor;
+        const added:GalleryChunk={index:target,cursor,items:page.items,next:page.next,received:page.received,total:page.total};
+        previous=[...previous,added].sort((a,b)=>a.index-b.index);
+        const indices=previous.map(c=>c.index);
+        patchVisit(id,{pages:cursors.slice(),feedStart:indices[0],loadedPages:indices,...(jump?{pageIndex:target,scroll:reset?0:visit.scroll}:{})});
+        if(jump)pendingJump.current=target;
+        updateChunks(previous);
+        setCacheWarning(page.warning || (empty?"本页内容重复或已过滤。":""));
+        const more=galleryFeedNext(previous,cursors,true);
+        if(!empty || !more || target>=99999)break;
+        if(attempt===2){setPaused(true);setCacheWarning("连续三页没有新图片，已暂停。可手动继续。");break}
+        cursor=more;
       }
-    }
+    } catch(e) {if(request.current===turn){setNextFailed(target);setMoreError(message(e))}}
+    finally {if(request.current===turn){pendingPage.current=null;setLoadingMore(false)}}
   }
 
+  function jumpToNumber(){
+    const target=Number(jumpText)-1;
+    if(!Number.isInteger(target)||target<0||target>99999){useStore.getState().notify("请输入有效页码");return}
+    setJumpText("");
+    if(local){
+      const n=Math.min(target,Math.max(0,Math.ceil(localItems.length/localPageSize)-1));
+      if(n<=localPage)jumpPage(n);else {pendingJump.current=n;patchVisit(sourceId,{localPage:n})}
+    }else void loadPage(target,true,true)
+  }
+  const pageInput=<div className="gallery-jump"><input aria-label="输入页码跳转" inputMode="numeric" maxLength={6} title="输入目标页码后按回车" value={jumpText} placeholder="页码" onChange={e=>setJumpText(e.target.value.replace(/\D/g,""))} onKeyDown={e=>{if(e.key==="Enter"){e.preventDefault();jumpToNumber()}}}/><button type="button" disabled={!jumpText} onClick={jumpToNumber}>跳转</button></div>;
   function jumpPage(index: number) {
     const target = results.current?.querySelector<HTMLElement>(
       `[data-gallery-page="${index}"]`,
@@ -739,7 +729,7 @@ export default function ToolkitGallery({
                   (localPage + 1) * localPageSize < localItems.length
                 )
                   patchVisit(sourceId, { localPage: localPage + 1 });
-                else if (!local && next && !moreError)
+                else if (!local && next && !moreError && !paused)
                   void loadPage(pages.length);
               }
             }
@@ -1003,6 +993,7 @@ export default function ToolkitGallery({
         )}
         {!loading && !error && !local && (loadingMore || moreError || next) && (
           <div className="gallery-load-more" aria-live="polite">
+
             {moreError && (
               <p className="hint" role="alert">
                 {moreError}
@@ -1012,7 +1003,7 @@ export default function ToolkitGallery({
               type="button"
               className="graph-button"
               disabled={loadingMore}
-              onClick={() => void loadPage(pages.length)}
+              onClick={() => void loadPage(nextFailed??pages.length,nextFailed!==null,nextFailed!==null&&nextFailed!==pages.length)}
             >
               {loadingMore
                 ? "正在加载下一页…"
@@ -1028,7 +1019,7 @@ export default function ToolkitGallery({
           items.length > 0 &&
           !next &&
           !loadingMore && (
-            <p className="gallery-end">已加载 {items.length} 张 · 到底了</p>
+            <p className="gallery-end">已显示 {items.length} 张 · 图源未提供下一页</p>
           )}
       </div>
       {cacheWarning && (
@@ -1122,7 +1113,7 @@ export default function ToolkitGallery({
           >
             <ChevronLeft size={16} />
           </button>
-          <select
+          {pageInput}<select
             aria-label="跳转项目素材已加载页"
             value={pageIndex}
             onChange={(event) => jumpPage(Number(event.currentTarget.value))}
@@ -1157,8 +1148,9 @@ export default function ToolkitGallery({
           </button>
         </div>
       )}
-      {source && !loading && !error && (pages.length > 1 || next) && (
+      {source && !local && !loading && !error && (numbered || pages.length > 1 || next) && (
         <div className="gallery-pagination">
+          {loadingMore && <button type="button" className="graph-button" onClick={()=>{cancelSearch();++request.current;setLoadingMore(false);setPaused(true)}}>停止加载</button>}
           <button
             type="button"
             className="icon-button"
@@ -1168,7 +1160,7 @@ export default function ToolkitGallery({
           >
             <ChevronLeft size={16} />
           </button>
-          <select
+          {numbered&&pageInput}<select
             aria-label="跳转画廊已浏览页"
             value={pageIndex}
             disabled={loadingMore}
@@ -1176,13 +1168,13 @@ export default function ToolkitGallery({
               void loadPage(Number(event.currentTarget.value), true)
             }
           >
-            {pages.map((_, index) => (
+            {(current.loadedPages??pages.map((_,i)=>i)).map((index) => (
               <option key={index} value={index}>
                 第 {index + 1} 页
               </option>
             ))}
           </select>
-          <span>{items.length} 张</span>
+          <span title={"本页返回 "+(chunks.find(c=>c.index===pageIndex)?.received??"未知")+" 条，已去重并过滤不支持的格式。联想数字为标签统计，当前筛选总数 "+(chunks.at(-1)?.total??"未知")}>已载 {items.length} 张{chunks.at(-1)?.total!=null?" / "+chunks.at(-1)?.total:""}</span>
           <button
             type="button"
             className="icon-button"

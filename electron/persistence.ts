@@ -63,6 +63,7 @@ export function writeProject(file: string, input: Project) {
       fs.copyFileSync(file, backup, fs.constants.COPYFILE_EXCL);
       if (!fs.readFileSync(file).equals(fs.readFileSync(backup)))
         throw Error("升级备份校验失败");
+      if(version<7) fs.copyFileSync(backup,file+".before-v7-"+Date.now()+".bak",fs.constants.COPYFILE_EXCL);
     }
   }
   const db = new DatabaseSync(file);

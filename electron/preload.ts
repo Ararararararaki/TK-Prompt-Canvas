@@ -9,6 +9,9 @@ const bridge: DesktopBridge = {
   importWebImages: (urls) => call("import-web-images", urls),
   assetSaveCopy: (assetId, crop, name) =>
     call("asset-save-copy", assetId, crop, name),
+  personalMaterials:()=>call("personal-list"),
+  savePersonalMaterial:card=>call("personal-save",card),
+  removePersonalMaterial:id=>call("personal-remove",id),
   gallerySources: () => call("gallery-sources"),
   gallerySearch: (input) => call("gallery-search", input),
   galleryCancel: (requestId) => call("gallery-cancel", requestId),

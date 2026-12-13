@@ -10,6 +10,11 @@ import {
 import {
   createGraphNode,
   graphCardSize,
+  edgeSlot,
+  edgeMuted,
+  graphReplacementWiring,
+  type GraphEdge,
+  enabledGraphInputs,
   graphNodeStatus,
   graphNodeText,
   graphReplacementInputs,
@@ -29,6 +34,7 @@ import { usePuzzleBus } from "./workbench-drop";
 
 export type PuzzleCharacterSlot = {
   edgeFrom: string;
+  edge: GraphEdge;
   node: PromptGraphNode;
   character?: CharacterReference;
   label: string;
@@ -38,6 +44,7 @@ export type PuzzleCharacterSlot = {
 
 export type PuzzleReferenceSlot = {
   edgeFrom: string;
+  edge: GraphEdge;
   node: PromptGraphNode;
   /** Underlying image asset when this reference is an image or an image->transform extractor. */
   asset?: Asset;
@@ -73,6 +80,7 @@ export type PuzzleWorkspaceProjection = {
 
 export const PUZZLE_REF_ROLES: GraphRole[] = [
   "clothes",
+  "action",
   "expression",
   "light",
   "background",
@@ -84,6 +92,7 @@ export const PUZZLE_ZONE_CYCLE = ["左侧", "居中", "右侧", ""] as const;
 
 const isExtractorRole = (role: GraphRole) =>
   role === "clothes" ||
+  role === "action" ||
   role === "expression" ||
   role === "light" ||
   role === "background" ||
@@ -94,7 +103,12 @@ function isSubReferenceExtractor(
   node: PromptGraphNode,
   allAnchorIds: Set<string>,
 ) {
-  if (node.kind !== "transform" || !isExtractorRole(node.role)) return false;
+  if (node.kind !== "transform") return false;
+  if (
+    !isExtractorRole(node.role) &&
+    !graph.edges.some((e) => e.from === node.id && e.slot === node.role)
+  )
+    return false;
   const incoming = graph.edges.filter((edge) => edge.to === node.id);
   const outgoing = graph.edges.filter((edge) => edge.from === node.id);
   if (incoming.length !== 1 || !outgoing.length) return false;
@@ -119,7 +133,7 @@ export function projectPuzzleWorkspace(
   const replacementAnchors = new Set<string>();
   for (const node of graph.nodes) {
     if (node.kind === "transform" && node.role === "replacement") {
-      const rep = graphReplacementInputs(graph, node);
+      const rep = graphReplacementWiring(graph, node);
       if (rep?.anchor && isGraphImage(rep.anchor))
         replacementAnchors.add(rep.anchor.id);
     }
@@ -153,7 +167,7 @@ export function projectPuzzleWorkspace(
           return true;
         const target = nodesById.get(edge.to);
         if (target?.kind === "transform" && target.role === "replacement") {
-          const rep = graphReplacementInputs(graph, target);
+          const rep = graphReplacementWiring(graph, target);
           return rep?.anchor?.id !== node.id;
         }
         return false;
@@ -167,9 +181,28 @@ export function projectPuzzleWorkspace(
     (node): node is Extract<PromptGraphNode, { kind: "reference" }> =>
       isGraphImage(node) &&
       !helperImageIds.has(node.id) &&
-      !secondaryOnlyImages.has(node.id),
+      !secondaryOnlyImages.has(node.id) &&
+      !node.materialId,
   );
 
+  // Blank boards exist only as group metadata. Never persist a fake source or image.
+  const blanks = new Set<string>();
+  for (const n of graph.nodes)
+    if (
+      (n.kind === "combine" || n.kind === "transform") &&
+      n.blankBoardId &&
+      !blanks.has(n.blankBoardId)
+    ) {
+      blanks.add(n.blankBoardId);
+      imageNodes.push({
+        kind: "reference",
+        source: { kind: "text", text: "" },
+        id: n.blankBoardId,
+        label: "空白创作 " + blanks.size,
+        x: n.x - 345,
+        y: n.y,
+      });
+    }
   const represented = new Set<string>();
   const boards: PuzzleBoard[] = [];
 
@@ -181,28 +214,42 @@ export function projectPuzzleWorkspace(
         : undefined;
 
     const directGroupNodes = graph.edges
-      .filter((edge) => edge.from === imageNode.id)
+      .filter(
+        (edge) => edge.from === imageNode.id && !edge.slot && !edge.purpose,
+      )
       .map((edge) => nodesById.get(edge.to))
       .filter(
         (
           node,
-        ): node is Extract<PromptGraphNode, { kind: "transform" | "combine" }> =>
+        ): node is Extract<
+          PromptGraphNode,
+          { kind: "transform" | "combine" }
+        > =>
           !!node &&
           (node.kind === "transform" || node.kind === "combine") &&
           !helperTransformIds.has(node.id) &&
           (node.kind !== "transform" ||
             node.role !== "replacement" ||
-            graphReplacementInputs(graph, node)?.anchor?.id === imageNode.id),
+            graphReplacementWiring(graph, node)?.anchor?.id === imageNode.id),
       );
 
-    const uniqueGroups = [...new Map(directGroupNodes.map((n) => [n.id, n])).values()];
+    if (blanks.has(imageNode.id))
+      for (const n of graph.nodes)
+        if (
+          (n.kind === "combine" || n.kind === "transform") &&
+          n.blankBoardId === imageNode.id
+        )
+          directGroupNodes.push(n);
+    const uniqueGroups = [
+      ...new Map(directGroupNodes.map((n) => [n.id, n])).values(),
+    ];
     const groups: PuzzleGroup[] = uniqueGroups.map((groupNode) => {
       represented.add(groupNode.id);
-      const rep =
-        groupNode.kind === "transform" && groupNode.role === "replacement"
-          ? graphReplacementInputs(graph, groupNode)
-          : null;
-      const identityIds = new Set(rep?.identities.map((item) => item.id) ?? []);
+      const rep = graphReplacementInputs(graph, groupNode);
+      const wiring = graphReplacementWiring(graph, groupNode);
+      const identityIds = new Set(
+        wiring?.identities.map((item) => item.id) ?? [],
+      );
       const incoming = graph.edges.filter(
         (edge) => edge.to === groupNode.id && edge.from !== imageNode.id,
       );
@@ -218,10 +265,11 @@ export function projectPuzzleWorkspace(
         const isCharSlot =
           identityIds.has(source.id) ||
           edge.purpose === "identity" ||
-          (source.kind === "reference" && source.source.kind === "character");
+          edgeSlot(graph, edge) === "character";
 
         if (isCharSlot) {
           characters.push({
+            edge,
             edgeFrom: source.id,
             node: source,
             character:
@@ -233,7 +281,7 @@ export function projectPuzzleWorkspace(
                 ? source.source.character.name || source.label
                 : source.label,
             replaceTarget: edge.replaceTarget ?? "",
-            disabled: !!source.disabled,
+            disabled: !!source.disabled || edgeMuted(graph, edge),
           });
           continue;
         }
@@ -247,33 +295,36 @@ export function projectPuzzleWorkspace(
               ? assetsById.get(imgNode.source.assetId)
               : undefined;
           references.push({
+            edge,
             edgeFrom: source.id,
             node: source,
             asset: refAsset,
             imageNodeId: imgNode?.id,
-            role: source.role,
+            role: edge.slot ?? source.role,
             label: refAsset?.name ?? source.label,
-            disabled: !!source.disabled,
+            disabled: !!source.disabled || edgeMuted(graph, edge),
           });
           continue;
         }
 
-        const directAsset =
-          source.kind === "reference" && source.source.kind === "image"
+        const directAsset = source.coverAssetId
+          ? assetsById.get(source.coverAssetId)
+          : source.kind === "reference" && source.source.kind === "image"
             ? assetsById.get(source.source.assetId)
             : undefined;
         references.push({
+          edge,
           edgeFrom: source.id,
           node: source,
           asset: directAsset,
           imageNodeId: directAsset ? source.id : undefined,
-          role: source.kind === "transform" ? source.role : undefined,
+          role: edgeSlot(graph, edge),
           label: source.label,
           textPreview:
             source.kind === "reference" && source.source.kind === "text"
               ? source.source.text
               : graphNodeText(project, source.id),
-          disabled: !!source.disabled,
+          disabled: !!source.disabled || edgeMuted(graph, edge),
         });
       }
 
@@ -295,7 +346,13 @@ export function projectPuzzleWorkspace(
         outputs,
         status: graphNodeStatus(project, groupNode.id),
         text: graphNodeText(project, groupNode.id),
-        problem: rep?.problem ?? null,
+        problem:
+          rep?.problem ??
+          (groupNode.blankBoardId &&
+          !groupNode.manual &&
+          !enabledGraphInputs(graph, groupNode.id).length
+            ? "先添加或启用一个栏目"
+            : null),
       };
     });
 
@@ -324,17 +381,14 @@ function ensureAssetRegistered(
 }
 
 function commitWithOptionalAsset(
-  project: Project,
+  _project: Project,
   asset: Asset | null,
   graph: PromptGraph,
 ) {
   const store = useStore.getState();
   const graphCmd = { kind: "prompt-graph" as const, graph };
   if (asset) {
-    return store.batch([
-      { kind: "add", assets: [asset], nodes: [] },
-      graphCmd,
-    ]);
+    return store.batch([{ kind: "add", assets: [asset], nodes: [] }, graphCmd]);
   }
   return store.command(graphCmd);
 }
@@ -383,6 +437,8 @@ function buildGroupClone(
       ? {
           ...source,
           id: newId,
+          taskNote: undefined,
+          blankBoardId: undefined,
           x: at.x,
           y: at.y,
           label,
@@ -396,6 +452,8 @@ function buildGroupClone(
       : {
           ...source,
           id: newId,
+          taskNote: undefined,
+          blankBoardId: undefined,
           x: at.x,
           y: at.y,
           label,
@@ -406,9 +464,17 @@ function buildGroupClone(
 
   const rep =
     source.kind === "transform" && source.role === "replacement"
-      ? graphReplacementInputs(graph, source)
+      ? graphReplacementWiring(graph, source)
       : null;
-  const sourceAnchorId = rep?.anchor?.id;
+  const sourceAnchorId =
+    rep?.anchor?.id ??
+    graph.edges.find(
+      (e) =>
+        e.to === sourceGroupId &&
+        !e.slot &&
+        !e.purpose &&
+        isGraphImage(graph.nodes.find((n) => n.id === e.from)),
+    )?.from;
   const copiedEdges = graph.edges
     .filter(
       (edge) =>
@@ -416,11 +482,26 @@ function buildGroupClone(
         edge.from !== sourceAnchorId &&
         edge.from !== targetImageNodeId,
     )
-    .map((edge) => ({ ...edge, to: newId }));
+    .map((edge) => ({ ...edge, to: newId, point: undefined }));
 
+  const blank = graph.nodes.some(
+    (n) =>
+      (n.kind === "transform" || n.kind === "combine") &&
+      n.blankBoardId === targetImageNodeId,
+  );
   return {
-    node: clone,
-    edges: [{ from: targetImageNodeId, to: newId }, ...copiedEdges],
+    node: blank
+      ? {
+          ...clone,
+          blankBoardId: targetImageNodeId,
+          ...(clone.kind === "transform"
+            ? { role: "free" as const, anchorId: undefined }
+            : {}),
+        }
+      : clone,
+    edges: blank
+      ? copiedEdges
+      : [{ from: targetImageNodeId, to: newId }, ...copiedEdges],
   };
 }
 
@@ -443,12 +524,15 @@ export function ensurePuzzleImageBoard(
     (node) =>
       node.kind === "reference" &&
       !node.gallery &&
+      !node.materialId &&
       node.source.kind === "image" &&
       node.source.assetId === asset.id,
   );
   if (existing) {
     if (extraAsset) {
-      useStore.getState().command({ kind: "add", assets: [extraAsset], nodes: [] });
+      useStore
+        .getState()
+        .command({ kind: "add", assets: [extraAsset], nodes: [] });
     }
     const latestProject = useStore.getState().project;
     const projection = projectPuzzleWorkspace(latestProject);
@@ -488,7 +572,7 @@ export function ensurePuzzleImageBoard(
     clone?.node ??
     ({
       ...createGraphNode("transform", groupPos.x, groupPos.y),
-      label: "方案 A · 换人物",
+      label: role === "free" ? "方案 A" : "方案 A · 换人物",
       role,
       anchorId: role === "replacement" ? reference.id : undefined,
     } as PromptGraphNode);
@@ -532,6 +616,13 @@ export function removePuzzleBoard(imageNodeId: string): number {
     grew = false;
     for (const node of graph.nodes) {
       if (drop.has(node.id) || otherImageIds.has(node.id)) continue;
+      if (
+        node.kind === "reference" &&
+        !node.materialId &&
+        (node.source.kind === "text" || node.coverAssetId)
+      )
+        continue;
+      if (node.kind !== "reference" && (node.result || node.manual)) continue;
       const outgoing = graph.edges.filter((edge) => edge.from === node.id);
       if (!outgoing.length) continue;
       if (!outgoing.every((edge) => drop.has(edge.to))) continue;
@@ -554,23 +645,66 @@ export function swapPuzzleBoardImage(imageNodeId: string, asset: Asset) {
   const { project } = useStore.getState();
   const extraAsset = ensureAssetRegistered(project, asset);
   const graph = project.promptGraph;
-  if (!graph.nodes.some((n) => n.id === imageNodeId && n.kind === "reference"))
-    return false;
+  const groups = projectPuzzleWorkspace(project).boards.find(
+    (b) => b.imageNode.id === imageNodeId,
+  )?.groups;
+  if (!groups) return false;
+  const blank = groups.some((g) => g.node.blankBoardId === imageNodeId);
+  const ids = new Set(groups.map((g) => g.id));
+  if (blank) {
+    const at = graphInsertionPoint(project, graph.nodes);
+    const ref = {
+      ...createGraphNode("reference", at.x, at.y),
+      id: imageNodeId,
+      source: { kind: "image" as const, assetId: asset.id },
+      label: asset.name.slice(0, 200),
+    };
+    return commitWithOptionalAsset(project, extraAsset, {
+      nodes: [
+        ref,
+        ...graph.nodes.map((n) =>
+          ids.has(n.id)
+            ? { ...n, blankBoardId: undefined, taskNote: undefined }
+            : n,
+        ),
+      ],
+      edges: [
+        ...groups.map((g) => ({ from: ref.id, to: g.id })),
+        ...graph.edges,
+      ],
+    });
+  }
   const next: PromptGraph = {
     ...graph,
+    edges: graph.edges.map((e) =>
+      ids.has(e.to) ? { ...e, point: undefined } : e,
+    ),
     nodes: graph.nodes.map((node) =>
-      node.id === imageNodeId && node.kind === "reference"
-        ? {
-            ...node,
-            label: asset.name.slice(0, 200),
-            source: { kind: "image", assetId: asset.id },
-          }
-        : node,
+      ids.has(node.id)
+        ? { ...node, taskNote: undefined }
+        : node.id === imageNodeId && node.kind === "reference"
+          ? {
+              ...node,
+              label: asset.name.slice(0, 200),
+              source: { kind: "image", assetId: asset.id },
+            }
+          : node,
     ),
   };
   return commitWithOptionalAsset(project, extraAsset, next);
 }
 
+export function addBlankGroup(boardId: string = crypto.randomUUID()) {
+  const { project } = useStore.getState();
+  const pos = graphInsertionPoint(project, project.promptGraph.nodes);
+  const group = {
+    ...createGraphNode("combine", pos.x, pos.y),
+    label: "自由组合",
+    blankBoardId: boardId,
+  };
+  const ok = updatePromptGraph((g) => ({ ...g, nodes: [...g.nodes, group] }));
+  return { boardId, groupId: ok ? group.id : "" };
+}
 /** Add a new parallel group acting on the same base image card. */
 export function addPuzzleParallelGroup(
   imageNodeId: string,
@@ -580,8 +714,20 @@ export function addPuzzleParallelGroup(
   const { project } = useStore.getState();
   const graph = project.promptGraph;
   const imageNode = graph.nodes.find((n) => n.id === imageNodeId);
-  if (!imageNode) return null;
-  const existingCount = graph.edges.filter((e) => e.from === imageNodeId).length;
+  if (!imageNode) {
+    if (
+      !graph.nodes.some(
+        (n) =>
+          (n.kind === "combine" || n.kind === "transform") &&
+          n.blankBoardId === imageNodeId,
+      )
+    )
+      return null;
+    return addBlankGroup(imageNodeId).groupId;
+  }
+  const existingCount = graph.edges.filter(
+    (e) => e.from === imageNodeId,
+  ).length;
   const letter = String.fromCharCode(65 + Math.min(25, existingCount));
   const at = graphInsertionPoint(project, graph.nodes, {
     x: imageNode.x + graphCardSize.width + 72,
@@ -608,7 +754,11 @@ export function clonePuzzleGroupToImage(
   const { project } = useStore.getState();
   const graph = project.promptGraph;
   const source = graph.nodes.find((n) => n.id === sourceGroupId);
-  const targetImage = graph.nodes.find((n) => n.id === targetImageNodeId);
+  const targetImage =
+    graph.nodes.find((n) => n.id === targetImageNodeId) ??
+    projectPuzzleWorkspace(project).boards.find(
+      (b) => b.imageNode.id === targetImageNodeId,
+    )?.imageNode;
   if (
     !source ||
     (source.kind !== "transform" && source.kind !== "combine") ||
@@ -640,15 +790,34 @@ function insertEdgeAtOrder(
   newEdge: PromptGraph["edges"][number],
   insertIndex?: number,
 ) {
-  const withoutDup = edges.filter(
-    (e) => !(e.from === newEdge.from && e.to === targetId),
+  // Adding the same character again (including from a saved cast) must
+  // respect the switch and any still-applicable pin in the receiving group.
+  const existing = edges.find(
+    (e) => e.from === newEdge.from && e.to === targetId,
   );
+  if (existing) {
+    newEdge = {
+      ...newEdge,
+      muted: existing.muted,
+      solo: existing.solo,
+      point: newEdge.point ?? (existing.replaceTarget === newEdge.replaceTarget
+        ? existing.point
+        : undefined),
+    };
+  }
+  const withoutDup = edges.filter((e) => e !== existing);
   if (insertIndex === undefined || insertIndex < 0)
     return [...withoutDup, newEdge];
 
   const targetIndices: number[] = [];
   withoutDup.forEach((edge, idx) => {
-    if (edge.to === targetId) targetIndices.push(idx);
+    if (
+      edge.to === targetId &&
+      (newEdge.purpose !== "identity" ||
+        edge.purpose === "identity" ||
+        edge.slot === "character")
+    )
+      targetIndices.push(idx);
   });
   if (!targetIndices.length || insertIndex >= targetIndices.length)
     return [...withoutDup, newEdge];
@@ -675,7 +844,9 @@ function findOrMakeCharacterNode(
   const at = graphInsertionPoint(
     project,
     nodes,
-    near ? { x: near.x - graphCardSize.width - 56, y: near.y + 180 } : undefined,
+    near
+      ? { x: near.x - graphCardSize.width - 56, y: near.y + 180 }
+      : undefined,
   );
   return {
     node: {
@@ -783,7 +954,12 @@ export function attachCharacterGroupAsParallel(
   const { project } = useStore.getState();
   const graph = project.promptGraph;
   const imageNode = graph.nodes.find((n) => n.id === imageNodeId);
-  if (!imageNode || !preset.members.length) return null;
+  if (!preset.members.length) return null;
+  if (!imageNode) {
+    const id = addPuzzleParallelGroup(imageNodeId, "free", preset.name);
+    if (id && attachCharacterGroupToPuzzleGroup(id, preset.members)) return id;
+    return null;
+  }
   const existingCount = graph.edges.filter(
     (e) => e.from === imageNodeId,
   ).length;
@@ -828,7 +1004,11 @@ export function moveOrCopyCharacterBetweenGroups(
   fromGroupId: string,
   sourceNodeId: string,
   toGroupId: string,
-  options: { insertIndex?: number; replaceTarget?: string; copy?: boolean } = {},
+  options: {
+    insertIndex?: number;
+    replaceTarget?: string;
+    copy?: boolean;
+  } = {},
 ) {
   return updatePromptGraph((graph) => {
     const oldEdge = graph.edges.find(
@@ -842,6 +1022,11 @@ export function moveOrCopyCharacterBetweenGroups(
         );
     const nextEdge: PromptGraph["edges"][number] = {
       ...oldEdge,
+      solo: fromGroupId === toGroupId ? oldEdge.solo : undefined,
+      point:
+        options.replaceTarget !== undefined || fromGroupId !== toGroupId
+          ? undefined
+          : oldEdge.point,
       to: toGroupId,
       purpose: "identity",
       replaceTarget:
@@ -863,7 +1048,11 @@ export function setPuzzleEdgeTarget(
     ...graph,
     edges: graph.edges.map((edge) =>
       edge.from === fromId && edge.to === groupId
-        ? { ...edge, replaceTarget: replaceTarget.trim() || undefined }
+        ? {
+            ...edge,
+            point: undefined,
+            replaceTarget: replaceTarget.trim() || undefined,
+          }
         : edge,
     ),
   }));
@@ -910,15 +1099,43 @@ export function attachReferenceImageToPuzzleGroup(
   return commitWithOptionalAsset(project, extraAsset, next);
 }
 
-export function setPuzzleReferenceRole(nodeId: string, role: GraphRole) {
-  return updatePromptGraph((graph) => ({
-    ...graph,
-    nodes: graph.nodes.map((node) =>
-      node.id === nodeId && node.kind === "transform"
-        ? { ...node, role }
-        : node,
-    ),
-  }));
+export function setPuzzleReferenceRole(
+  nodeId: string,
+  role: GraphRole,
+  groupId?: string,
+) {
+  return updatePromptGraph((graph) => {
+    const node = graph.nodes.find((n) => n.id === nodeId);
+    if (node?.kind !== "transform" || node.role === role) return graph;
+    const shared =
+      groupId && graph.edges.some((e) => e.from === nodeId && e.to !== groupId);
+    const id = shared ? crypto.randomUUID() : nodeId;
+    const replacement = {
+      ...node,
+      role,
+      id,
+      manual: undefined,
+      result: undefined,
+    };
+    const edges = graph.edges.map((e) =>
+      e.from === nodeId && (!groupId || e.to === groupId)
+        ? { ...e, from: id, slot: role }
+        : e,
+    );
+    if (shared) {
+      const pos = graphInsertionPoint(useStore.getState().project, graph.nodes);
+      edges.push(
+        ...graph.edges
+          .filter((e) => e.to === nodeId)
+          .map((e) => ({ ...e, to: id })),
+      );
+      return { edges, nodes: [...graph.nodes, { ...replacement, ...pos }] };
+    }
+    return {
+      edges,
+      nodes: graph.nodes.map((n) => (n.id === nodeId ? replacement : n)),
+    };
+  });
 }
 
 export function attachTextToPuzzleGroup(
@@ -971,9 +1188,7 @@ export function applyInstructionPresetToPuzzleGroup(
           ),
         };
       } catch (e) {
-        useStore
-          .getState()
-          .notify(e instanceof Error ? e.message : String(e));
+        useStore.getState().notify(e instanceof Error ? e.message : String(e));
         return node;
       }
     }),
@@ -989,7 +1204,11 @@ export function applyNodePresetToPuzzleGroup(
     nodes: graph.nodes.map((node) =>
       node.id === groupId &&
       (node.kind === "transform" || node.kind === "combine")
-        ? applyGraphNodePreset(node, preset)
+        ? applyGraphNodePreset(
+            node,
+            preset,
+            useStore.getState().project.workspace.graphPromptDefaults,
+          )
         : node,
     ),
   }));
@@ -1004,6 +1223,15 @@ export function detachSourceFromPuzzleGroup(
     const remainingEdges = graph.edges.filter(
       (edge) => !(edge.from === fromId && edge.to === groupId),
     );
+    const snapshot = graph.nodes.find((n) => n.id === fromId && n.materialId);
+    if (
+      snapshot &&
+      !remainingEdges.some((e) => e.from === fromId || e.to === fromId)
+    )
+      return {
+        nodes: graph.nodes.filter((n) => n !== snapshot),
+        edges: remainingEdges,
+      };
     if (!cleanupHelper) return { ...graph, edges: remainingEdges };
     // Clean up orphaned single-use helper reference extractors so graph stays tidy!
     const fromNode = graph.nodes.find((n) => n.id === fromId);
@@ -1014,6 +1242,9 @@ export function detachSourceFromPuzzleGroup(
       isExtractorRole(fromNode.role) &&
       !stillUsed &&
       !fromNode.result &&
+      !fromNode.manual &&
+      !fromNode.coverAssetId &&
+      !fromNode.taskNote &&
       !fromNode.instruction?.trim()
     ) {
       const incoming = remainingEdges.filter((e) => e.to === fromId);
@@ -1023,7 +1254,11 @@ export function detachSourceFromPuzzleGroup(
         const imgUsedElsewhere = remainingEdges.some(
           (e) => e.from === imgId && e.to !== fromId,
         );
-        if (!imgUsedElsewhere) dropIds.add(imgId);
+        if (
+          !imgUsedElsewhere &&
+          isGraphImage(graph.nodes.find((n) => n.id === imgId))
+        )
+          dropIds.add(imgId);
       }
       return {
         nodes: graph.nodes.filter((n) => !dropIds.has(n.id)),
@@ -1086,6 +1321,7 @@ export type PuzzleReusableNode = {
 };
 
 const NODE_ROLE_BADGES: Record<GraphRole, string> = {
+  action: "动作",
   free: "完整提取",
   composition: "构图提取",
   replacement: "换人物",
@@ -1103,6 +1339,7 @@ const NODE_ROLE_BADGES: Record<GraphRole, string> = {
  */
 export function collectReusableGraphNodes(
   project: Project,
+  includeSnapshots = false,
 ): PuzzleReusableNode[] {
   const graph = project.promptGraph;
   const nodesById = new Map(graph.nodes.map((node) => [node.id, node]));
@@ -1130,7 +1367,12 @@ export function collectReusableGraphNodes(
 
   const items: PuzzleReusableNode[] = [];
   for (const node of graph.nodes) {
-    if (node.disabled || isGenerationNode(node)) continue;
+    if (
+      node.disabled ||
+      isGenerationNode(node) ||
+      (!includeSnapshots && node.materialId)
+    )
+      continue;
     const liveText = graphNodeText(project, node.id).trim();
     const textPreview =
       liveText ||
@@ -1251,7 +1493,8 @@ export function wouldCreateGraphCycle(
 
 function isNaturalIdentityNode(node: PromptGraphNode | undefined): boolean {
   if (!node) return false;
-  if (node.kind === "reference" && node.source.kind === "character") return true;
+  if (node.kind === "reference" && node.source.kind === "character")
+    return true;
   if (node.kind === "transform" && node.role === "character") return true;
   return false;
 }
@@ -1276,8 +1519,7 @@ export function attachExistingNodeToPuzzleGroup(
   if (!source || !group) return false;
   if (wouldCreateGraphCycle(graph, sourceNodeId, groupId)) return false;
 
-  const asIdentity =
-    options?.asIdentity ?? isNaturalIdentityNode(source);
+  const asIdentity = options?.asIdentity ?? isNaturalIdentityNode(source);
   const purpose = asIdentity ? ("identity" as const) : ("context" as const);
   const targetText = options?.replaceTarget?.trim() || undefined;
 
@@ -1294,7 +1536,7 @@ export function attachExistingNodeToPuzzleGroup(
                 ...e,
                 purpose,
                 replaceTarget: asIdentity
-                  ? targetText ?? e.replaceTarget
+                  ? (targetText ?? e.replaceTarget)
                   : undefined,
               }
             : e,
@@ -1357,7 +1599,11 @@ export function batchApplyNodeToGroups(
         (e) => e.from === sourceNodeId && e.to === gid,
       );
       if (existingIdx >= 0) {
-        if (asIdentity && targetText && nextEdges[existingIdx].replaceTarget !== targetText) {
+        if (
+          asIdentity &&
+          targetText &&
+          nextEdges[existingIdx].replaceTarget !== targetText
+        ) {
           nextEdges[existingIdx] = {
             ...nextEdges[existingIdx],
             purpose,
@@ -1390,43 +1636,98 @@ export function batchSwapSourceAcrossGraph(
   oldSourceId: string,
   newSourceId: string,
   groupIds?: string[],
+  additional?: { node: PromptGraphNode; asset?: Asset },
 ): number {
   if (!oldSourceId || !newSourceId || oldSourceId === newSourceId) return 0;
   const scope = groupIds ? new Set(groupIds) : null;
   let swapped = 0;
 
-  const ok = updatePromptGraph((current) => {
+  const change = (current: PromptGraph) => {
     const newSource = current.nodes.find((n) => n.id === newSourceId);
     if (!newSource) return current;
-    const nextEdges: PromptGraph["edges"] = [];
-
+    const affected = new Set<string>();
+    const updates = new Map<
+      PromptGraph["edges"][number],
+      PromptGraph["edges"][number]
+    >();
+    const duplicates = new Set<PromptGraph["edges"][number]>();
     for (const edge of current.edges) {
-      const inScope = !scope || scope.has(edge.to);
       if (
-        edge.from === oldSourceId &&
-        inScope &&
-        !wouldCreateGraphCycle(current, newSourceId, edge.to)
-      ) {
-        // Avoid duplicate edge if target already receives newSourceId
-        const alreadyWired =
-          current.edges.some(
-            (other) => other !== edge && other.from === newSourceId && other.to === edge.to,
-          ) ||
-          nextEdges.some(
-            (other) => other.from === newSourceId && other.to === edge.to,
-          );
-        swapped += 1;
-        if (!alreadyWired) {
-          nextEdges.push({ ...edge, from: newSourceId });
-        }
-      } else {
-        nextEdges.push(edge);
+        edge.from !== oldSourceId ||
+        (scope && !scope.has(edge.to)) ||
+        wouldCreateGraphCycle(current, newSourceId, edge.to)
+      )
+        continue;
+      const parallel = current.edges.find(
+        (e) => e.from === newSourceId && e.to === edge.to,
+      );
+      if (parallel) {
+        if (
+          parallel.solo !== edge.solo ||
+          parallel.muted !== edge.muted ||
+          edgeSlot(current, parallel) !== edgeSlot(current, edge) ||
+          (parallel.forPerson &&
+            edge.forPerson &&
+            parallel.forPerson !== edge.forPerson) ||
+          (parallel.replaceTarget &&
+            edge.replaceTarget &&
+            parallel.replaceTarget !== edge.replaceTarget) ||
+          (parallel.point &&
+            edge.point &&
+            JSON.stringify(parallel.point) !== JSON.stringify(edge.point))
+        )
+          continue;
+        duplicates.add(parallel);
       }
+      updates.set(edge, {
+        ...edge,
+        from: newSourceId,
+        ...(parallel
+          ? {
+              replaceTarget: edge.replaceTarget ?? parallel.replaceTarget,
+              point: edge.point ?? parallel.point,
+              forPerson: edge.forPerson ?? parallel.forPerson,
+            }
+          : {}),
+      });
+      affected.add(edge.to);
     }
-
-    return swapped > 0 ? { ...current, edges: nextEdges } : current;
-  });
-
+    swapped = updates.size;
+    if (!swapped) return current;
+    const edges = current.edges
+      .filter((e) => !duplicates.has(e))
+      .map((e) => updates.get(e) ?? e)
+      .map((e) =>
+        affected.has(e.to) && e.forPerson === oldSourceId
+          ? { ...e, forPerson: newSourceId }
+          : e,
+      );
+    const nodes = current.nodes.map((n) =>
+      n.kind === "transform" && affected.has(n.id)
+        ? {
+            ...n,
+            anchorId: n.anchorId === oldSourceId ? newSourceId : n.anchorId,
+            identityId:
+              n.identityId === oldSourceId ? newSourceId : n.identityId,
+          }
+        : n,
+    );
+    return { nodes, edges };
+  };
+  if (additional) {
+    const { project } = useStore.getState();
+    const graph = change({
+      ...project.promptGraph,
+      nodes: [...project.promptGraph.nodes, additional.node],
+    });
+    if (
+      !swapped ||
+      !commitWithOptionalAsset(project, additional.asset ?? null, graph)
+    )
+      return 0;
+    return swapped;
+  }
+  const ok = updatePromptGraph(change);
   return ok ? swapped : 0;
 }
 
@@ -1466,7 +1767,11 @@ export function batchSyncGroupSetupToBoard(
           );
           if (!exists) {
             nextEdges.push({
+              ...current.edges.find(
+                (e) => e.from === ref.edgeFrom && e.to === sourceGroupId,
+              ),
               from: ref.edgeFrom,
+              solo: undefined,
               to: sib.id,
               purpose: "context",
             });
@@ -1480,7 +1785,11 @@ export function batchSyncGroupSetupToBoard(
           );
           if (!exists) {
             nextEdges.push({
+              ...current.edges.find(
+                (e) => e.from === ch.edgeFrom && e.to === sourceGroupId,
+              ),
               from: ch.edgeFrom,
+              solo: undefined,
               to: sib.id,
               purpose: "identity",
               replaceTarget: ch.replaceTarget || undefined,
@@ -1541,6 +1850,9 @@ export function batchCloneGroupToAllBoards(sourceGroupId: string): number {
 
     for (const board of targetBoards) {
       const imgNode = board.imageNode;
+      const blank = board.groups.some(
+        (g) => g.node.blankBoardId === imgNode.id,
+      );
       const at = graphInsertionPoint(project, [...allNodes, ...extraNodes], {
         x: imgNode.x + graphCardSize.width + 72,
         y: imgNode.y + board.groups.length * 140,
@@ -1550,10 +1862,12 @@ export function batchCloneGroupToAllBoards(sourceGroupId: string): number {
           ? {
               ...createGraphNode("transform", at.x, at.y),
               label: `${sourceNode.label} (批量复用)`.slice(0, 200),
-              role: sourceNode.role,
+              role: blank ? ("free" as const) : sourceNode.role,
               instruction: sourceNode.instruction,
               anchorId:
-                sourceNode.role === "replacement" ? imgNode.id : undefined,
+                !blank && sourceNode.role === "replacement"
+                  ? imgNode.id
+                  : undefined,
               promptOptions: sourceNode.promptOptions,
             }
           : {
@@ -1562,11 +1876,17 @@ export function batchCloneGroupToAllBoards(sourceGroupId: string): number {
               instruction: sourceNode.instruction,
               promptOptions: sourceNode.promptOptions,
             };
-      extraNodes.push(cloneNode);
-      extraEdges.push({ from: imgNode.id, to: cloneNode.id });
+      extraNodes.push({
+        ...cloneNode,
+        mutedSlots: sourceNode.mutedSlots,
+        ...(blank ? { blankBoardId: imgNode.id } : {}),
+      });
+      if (!blank) extraEdges.push({ from: imgNode.id, to: cloneNode.id });
       for (const edge of sourceEdges) {
         if (edge.from === imgNode.id) continue;
         extraEdges.push({
+          ...edge,
+          point: undefined,
           from: edge.from,
           to: cloneNode.id,
           purpose: edge.purpose,

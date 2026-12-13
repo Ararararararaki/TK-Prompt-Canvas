@@ -152,7 +152,7 @@ async function fixture() {
                                   item.purpose === "NEW_IDENTITY" &&
                                   item.text === secondIdentity,
                               )
-                            ? `${processedIdentity} on the left, ${secondIdentity} on the right, soft window light.`
+                            ? JSON.stringify({people:[{identityIndex:1,side:"left",description:processedIdentity},{identityIndex:2,side:"right",description:secondIdentity}],scene:"Soft window light."})
                             : processedIdentity +
                               ", she sits facing the camera under soft window light."
                           : "denia_(wuthering_waves), Denia sits facing the camera in a wide composition under soft window light.",
@@ -378,7 +378,7 @@ async function main() {
       await menu.waitFor({ state: "hidden", timeout: 5000 });
       return width;
     }
-    await button("工作流").click();
+    await button("节点连线").click();
     if (!(await button("画廊").count())) await button("切换左侧资源区").click();
     await button("画廊").click();
     const gallery = win.getByRole("region", { name: "TK 多重画廊" });
@@ -538,7 +538,7 @@ async function main() {
       ),
     );
     await capture(app, win, { path: path.join(run, "project-gallery.png") });
-    await button("素材").click();
+    await win.locator(".resource-tabs > button",{hasText:"素材"}).click();
     const projectImage = win.getByRole("button", { name: "资源 " + title });
     assert.equal(await previewFromMenu(projectImage, title), fullWidth);
     await button("画廊").click();
@@ -637,7 +637,7 @@ async function main() {
             "flower rating:g,s age:<1week score:>=50 favcount:>=10 mpixels:>=4 ratio:<1 filetype:gif order:favcount",
         ),
       );
-      await button("素材").click();
+      await win.locator(".resource-tabs > button",{hasText:"素材"}).click();
       await button("画廊").click();
       await win.getByRole("button", { name: /Danbooru.*#15/ }).waitFor();
       assert.equal(await source.inputValue(), "danbooru");
@@ -689,7 +689,7 @@ async function main() {
       await capture(app, win, {
         path: path.join(run, "wallpaper-results.png"),
       });
-      await button("素材").click();
+      await win.locator(".resource-tabs > button",{hasText:"素材"}).click();
       await button("画廊").click();
       await images.first().waitFor({ timeout: 30000 });
       assert.equal(await sourceForPanel(gallery).inputValue(), "danbooru");
@@ -733,7 +733,7 @@ async function main() {
       );
     }
     if (!live) {
-      await button("素材").click();
+      await win.locator(".resource-tabs > button",{hasText:"素材"}).click();
       const openGallery = button("打开画廊节点");
       await openGallery.click();
       const browser = win.getByRole("region", { name: "画廊节点浏览" });
@@ -1220,7 +1220,7 @@ async function main() {
         await details
           .getByRole("button", { name: "生成换人提示词", exact: true })
           .click();
-        const multi = `${processedIdentity} on the left, ${secondIdentity} on the right, soft window light.`;
+        const multi = `On the left of the frame, ${processedIdentity}. On the right of the frame, ${secondIdentity}. Soft window light.`;
         await recovered.waitForFunction(
           (text) =>
             document.querySelector('[aria-label="编辑结果"]')?.value === text,

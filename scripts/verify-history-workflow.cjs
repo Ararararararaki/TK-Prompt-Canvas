@@ -90,7 +90,7 @@ async function main() {
     );
     await win.evaluate((url) => window.desktop.comfyUrl(url), url);
     const button = (name) => win.getByRole("button", { name, exact: true });
-    await button("工作流").click();
+    await button("节点连线").click();
     await button("生图").click();
     const panel = win.getByRole("region", { name: "生图节点设置" });
     await panel.getByRole("button", { name: "读取最近出图" }).click();

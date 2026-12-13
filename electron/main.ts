@@ -27,6 +27,7 @@ import {
   cropSchema,
   type Project,
 } from "../shared/model";
+import {PersonalLibrary} from "./personal-library";
 import { AssetRegistry } from "./assets";
 import {
   gallerySearchInput,
@@ -418,6 +419,10 @@ else {
             name === undefined ? undefined : z.string().max(500).parse(name),
           ),
       );
+      const personal=new PersonalLibrary(registry);
+      handle("personal-list",()=>personal.list());
+      handle("personal-save",(card:unknown)=>personal.save(card));
+      handle("personal-remove",(id:unknown)=>personal.remove(id));
       handle("gallery-sources", () => gallery.sources());
       handle("gallery-search", (input: unknown) =>
         gallery.search(gallerySearchInput.parse(input)),

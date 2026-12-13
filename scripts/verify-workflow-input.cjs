@@ -84,7 +84,7 @@ async function main() {
         count,
         { timeout: 26000 },
       );
-    await button("工作流").click();
+    await button("节点连线").click();
     await drop("graph-canvas", {
       "text/html":
         '<a href="https://www.python.org/"><img src="' +
@@ -506,7 +506,7 @@ async function main() {
       "Scene canvas accepts a direct image URL and reuses the managed asset",
     );
     if (process.env.TK_CANVAS_TEST_AITAG_IMAGE) {
-      await button("工作流").click();
+      await button("节点连线").click();
       await drop("graph-canvas", {
         "text/uri-list": process.env.TK_CANVAS_TEST_AITAG_IMAGE,
       });
@@ -515,7 +515,7 @@ async function main() {
       await capture(app, win, { path: path.join(run, "aitag-import.png") });
       pass("AITag CDN artwork imports through the real proxy");
     }
-    await button("工作流").click();
+    await button("节点连线").click();
     await button("文字").click();
     const snippet = "A steep overhead angle above a blue locker aisle.";
     const field = win.getByRole("textbox", { name: "引用文字" });
@@ -762,7 +762,7 @@ async function main() {
     await win.getByLabel("按 1536 长边选比例").selectOption("3:2");
     assert.deepEqual((await project()).canvas.width, 1536);
     assert.deepEqual((await project()).canvas.height, 1024);
-    await button("工作流").click();
+    await button("节点连线").click();
     pass(
       "Blank canvas menu inserts at the pointer, keyboard opens node actions, and graph and scene resolutions apply immediately",
     );

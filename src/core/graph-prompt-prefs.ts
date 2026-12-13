@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import type { GraphPromptOptions } from "../../shared/graph-prompt-options";
+import {emptyProject} from "../../shared/model";
 import { useStore } from "./store";
 
 /**
@@ -90,7 +91,7 @@ export function promoteGraphPromptDefaults(options: GraphPromptOptions) {
 
 /**
  * 节点/方案组实际生效的自推设置：
- * 节点显式配置 → 项目默认 → 应用级记忆 → 空（由调用方回落内置 caption）。
+ * 节点显式配置 → 项目默认 → 内置 caption。应用记忆在新建项目时写入默认值，避免显示和实际调用不一致。
  */
 export function resolveGraphPromptOptions(
   promptOptions?: GraphPromptOptions,
@@ -98,6 +99,12 @@ export function resolveGraphPromptOptions(
   if (promptOptions) return promptOptions;
   const stored = useStore.getState().project.workspace.graphPromptDefaults;
   if (stored) return stored;
-  const remembered = useGraphPromptPreferences.getState().skill;
-  return remembered ? { skill: remembered } : {};
+  return {};
+}
+
+export function newProjectWithSkill(){
+  const project=emptyProject();
+  const skill=useGraphPromptPreferences.getState().skill;
+  if(skill)project.workspace.graphPromptDefaults={skill};
+  return project;
 }

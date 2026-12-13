@@ -9,6 +9,7 @@ export const graphRoles = [
   "character",
   "clothes",
   "expression",
+  "action",
   "background",
   "composition",
   "light",
@@ -52,6 +53,12 @@ const common = {
     .max(graphCardSize.maxHeight)
     .optional(),
   disabled: z.boolean().optional(),
+  coverAssetId: id.optional(),
+  materialId: id.optional(),
+  materialText: z.string().max(20000).optional(),
+  useCoverAsInput:z.boolean().optional(),
+  categories: z.array(z.string().max(40)).max(64).optional(),
+  starred: z.boolean().optional(),
 };
 const content = z.string().max(20000);
 const instruction = z.string().max(10000);
@@ -80,6 +87,11 @@ const graphInference = {
     )
     .max(8)
     .optional(),
+};
+const stageOptions = {
+  taskNote: instruction.optional(),
+  blankBoardId: id.optional(),
+  mutedSlots: z.array(z.enum(graphRoles)).optional(),
 };
 const computed = {
   manual: content.optional(),
@@ -117,6 +129,7 @@ export function definePromptGraph(
       kind: z.literal("transform"),
       role: z.enum(graphRoles),
       instruction,
+      ...stageOptions,
       promptOptions: graphPromptOptionsSchema.optional(),
       anchorId: id.optional(),
       identityId: id.optional(),
@@ -126,6 +139,7 @@ export function definePromptGraph(
       ...computed,
       kind: z.literal("combine"),
       instruction,
+      ...stageOptions,
       promptOptions: graphPromptOptionsSchema.optional(),
     }),
     z.object({
@@ -147,6 +161,12 @@ export function definePromptGraph(
             from: id,
             to: id,
             purpose: z.enum(["identity", "context"]).optional(),
+            slot: z.enum(graphRoles).optional(),
+            forPerson: id.optional(),
+            // Local to this use in a group. Source nodes can be shared by other groups.
+            muted: z.literal(true).optional(),
+            solo: z.literal(true).optional(),
+            point: z.tuple([z.number().min(0).max(1), z.number().min(0).max(1)]).optional(),
             replaceTarget: z.string().max(200).optional(),
           }),
         )
@@ -182,13 +202,70 @@ export function graphInputs(graph: PromptGraph, id: string): string[] {
   return graph.edges.filter((edge) => edge.to === id).map((edge) => edge.from);
 }
 
+export type GraphEdge = PromptGraph["edges"][number];
+export function edgeSlot(graph: PromptGraph, edge: GraphEdge): GraphRole {
+  if (edge.slot) return edge.slot;
+  if (edge.purpose === "context" && !edge.slot && edge.replaceTarget) return "free";
+  if (edge.purpose === "identity" || edge.replaceTarget) return "character";
+  const n = graph.nodes.find(n=>n.id===edge.from);
+  if(edge.purpose==="context" && n?.kind==="transform" && n.role==="character")return "free";
+  if (n?.kind==="reference" && n.source.kind==="character" && edge.purpose!=="context") return "character";
+  if(n?.kind==="transform" && n.role!=="replacement") return n.role;
+  return "free";
+}
+// Solo is an overlay. Underlying per-card switches survive edits, undo and reload.
+export function inputLane(graph: PromptGraph, edge: GraphEdge) {
+  const node = graph.nodes.find((n) => n.id === edge.to);
+  if (!node || (node.kind !== "transform" && node.kind !== "combine")) return;
+  if (!edge.slot && !edge.purpose) {
+    const wiring = graphReplacementWiring(graph, node);
+    if (wiring?.anchor?.id === edge.from) return;
+    if (wiring?.identities.some((n) => n.id === edge.from)) return "character";
+    if (isGraphImage(graph.nodes.find((n) => n.id === edge.from))) return;
+  }
+  const slot = edgeSlot(graph, edge);
+  return slot === "replacement" ? "free" : slot;
+}
+
+export function soloState(graph: PromptGraph, edge: GraphEdge) {
+  const selected = graph.edges.find((e) => e.to === edge.to && e.solo &&
+    inputLane(graph, e) === inputLane(graph, edge));
+  if (!selected || !inputLane(graph, edge)) return;
+  return selected.from === edge.from ? "solo" : "other";
+}
+export function inputMuted(graph: PromptGraph, edge: GraphEdge) {
+  const state = soloState(graph, edge);
+  return state ? state === "other" : !!edge.muted;
+}
+
+export function edgeMuted(graph: PromptGraph, edge: GraphEdge): boolean {
+  if (inputMuted(graph, edge)) return true;
+  const target = graph.nodes.find((n) => n.id === edge.to);
+  if (target?.kind !== "transform" && target?.kind !== "combine") return false;
+  if (edge.forPerson) {
+    const owner = graph.edges.find((e) => e.to === edge.to && e.from === edge.forPerson);
+    if (!owner || inputMuted(graph, owner) || target.mutedSlots?.includes("character") ||
+        graph.nodes.find((n) => n.id === owner.from)?.disabled ||
+        (edgeSlot(graph, owner) !== "character" &&
+         !graphReplacementWiring(graph, target)?.identities.some((n) => n.id === owner.from))) return true;
+  }
+  if (!target.mutedSlots?.length) return false;
+  if (!edge.purpose && !edge.slot && !edge.replaceTarget) {
+    // A pre-slot replacement may infer a character from a plain text or image wire.
+    if (target.kind === "transform" && target.role === "replacement" &&
+        graphReplacementWiring(graph, target)?.identities.some((n) => n.id === edge.from))
+      return target.mutedSlots.includes("character");
+    if (isGraphImage(graph.nodes.find((n) => n.id === edge.from))) return false;
+  }
+  return target.mutedSlots.includes(edgeSlot(graph, edge));
+}
 export function enabledGraphInputs(graph: PromptGraph, id: string): string[] {
   const disabled = new Set(
     graph.nodes.filter((node) => node.disabled).map((node) => node.id),
   );
   return disabled.has(id)
     ? []
-    : graphInputs(graph, id).filter((from) => !disabled.has(from));
+    : graph.edges.filter(e=>e.to===id && !disabled.has(e.from) && !edgeMuted(graph,e)).map(e=>e.from);
 }
 
 export function graphCardDimensions(node: PromptGraphNode) {
@@ -207,11 +284,17 @@ export function graphCardDimensions(node: PromptGraphNode) {
 export const isGraphImage = (node: PromptGraphNode | undefined) =>
   node?.kind === "reference" && (node.gallery || node.source.kind === "image");
 
-export function graphReplacementInputs(
+/** Resolve the original and the full cast before applying group switches.
+ * This keeps the board, slot type and anchor stable when the last actor is paused. */
+export function graphReplacementWiring(
   graph: PromptGraph,
   node: PromptGraphNode,
 ) {
-  if (node.kind !== "transform" || node.role !== "replacement") return null;
+  if (node.kind !== "transform" && node.kind !== "combine") return null;
+  const classic = node.kind==="transform" && node.role==="replacement";
+  if (!classic && !graph.edges.some(
+    (e) => e.to === node.id && edgeSlot(graph, e) === "character",
+  )) return null;
   const sources = new Map(graph.nodes.map((source) => [source.id, source]));
   const connected = graph.edges
     .filter((edge) => edge.to === node.id)
@@ -222,8 +305,7 @@ export function graphReplacementInputs(
             {
               source,
               purpose:
-                edge.purpose ??
-                (source.id === node.identityId ? "identity" : undefined),
+                edge.purpose ?? (edge.slot==="character" || edge.replaceTarget || (node.kind==="transform" && source.id === node.identityId) ? "identity" : edge.slot ? "context":undefined),
             },
           ]
         : [];
@@ -245,14 +327,14 @@ export function graphReplacementInputs(
   const anchor =
     connected.find(
       ({ source, purpose }) =>
-        source.id === node.anchorId && purpose !== "identity",
+        node.kind==="transform" && source.id === node.anchorId && purpose !== "identity",
     )?.source ??
     active.find(({ source }) => isGraphImage(source))?.source ??
     active.find(
       ({ source }) =>
         source.kind === "transform" && source.role === "composition",
     )?.source ??
-    (connected.length > 1
+    (classic && connected.length > 1
       ? active.find(({ source }) => textSource(source))?.source
       : undefined);
   const candidates = connected.filter(({ source }) => source.id !== anchor?.id);
@@ -261,15 +343,19 @@ export function graphReplacementInputs(
       ({ source, purpose }) =>
         !source.disabled &&
         (purpose === "identity" ||
-          (!purpose && (characterSource(source) || textSource(source)))),
+          (!purpose && (characterSource(source) || (classic && textSource(source))))),
     )
     .map(({ source }) => source);
-  if (!identities.length) {
+  if (classic && !identities.length) {
     const images = candidates.filter(
       ({ source, purpose }) =>
         !purpose && !source.disabled && isGraphImage(source),
     );
     if (images.length === 1) identities.push(images[0].source);
+  }
+  if (!classic) {
+    if(!identities.length) return null;
+    return {anchor,identities,problem:anchor?.disabled?"原始构图节点已停用":null};
   }
   const problem = !anchor
     ? "请接入原始构图图片或提示词"
@@ -279,6 +365,19 @@ export function graphReplacementInputs(
         ? null
         : "请接入或恢复新人物来源";
   return { anchor, identities, problem };
+}
+
+export function graphReplacementInputs(graph: PromptGraph, node: PromptGraphNode) {
+  const wiring = graphReplacementWiring(graph, node);
+  if (!wiring || (node.kind !== "transform" && node.kind !== "combine")) return null;
+  if (node.mutedSlots?.includes("character")) return null;
+  const identities = wiring.identities.filter((n) => {
+    const edge = graph.edges.find((e) => e.to === node.id && e.from === n.id);
+    return edge && !edgeMuted(graph, edge);
+  });
+  // Pausing every identity intentionally leaves an ordinary composition task.
+  if (wiring.identities.length && !identities.length) return null;
+  return { ...wiring, identities };
 }
 
 export function graphConnectionProblem(
@@ -367,7 +466,7 @@ export function createGraphNode(
 }
 
 export type GraphEvidence =
-  | { kind: "image"; assetId: string; crop?: Crop }
+  | { kind: "image"; assetId: string; crop?: Crop; text?: string }
   | { kind: "character"; character: CharacterReference }
   | { kind: "text"; text: string; role?: GraphRole; identityTags?: string[] };
 export type GraphNodeStatus = "empty" | "ready" | "stale";
@@ -406,17 +505,20 @@ function referenceState(
   assets: Map<string, Project["assets"][number]>,
 ): GraphState {
   const source = node.source;
+  if(source.kind==="text"&&node.useCoverAsInput&&node.coverAssetId){
+    return referenceState({...node,source:{kind:"image",assetId:node.coverAssetId},materialText:source.text},assets);
+  }
   if (source.kind === "image") {
     const asset = assets.get(source.assetId);
     if (!asset) return emptyState;
-    const evidence = { ...source, crop: source.crop ?? asset.metadata?.crop };
+    const evidence = { ...source, ...(node.materialText ? {text:node.materialText}:{}), crop: source.crop ?? asset.metadata?.crop };
     return {
       state: "ready",
       text: "",
       evidence,
       inputs: [],
       blocked: false,
-      signature: fingerprint([source.assetId, asset.hash, evidence.crop]),
+      signature: fingerprint([source.assetId, asset.hash, evidence.crop, ...(node.materialText?[node.materialText]:[])]),
     };
   }
   const text =
@@ -468,7 +570,7 @@ function graphStates(project: Project): Map<string, GraphState> {
   const assets = new Map(project.assets.map((asset) => [asset.id, asset]));
   const inputs = new Map<string, string[]>();
   for (const edge of graph.edges) {
-    if (nodes.get(edge.from)?.disabled) continue;
+    if (nodes.get(edge.from)?.disabled || edgeMuted(graph,edge)) continue;
     const upstream = inputs.get(edge.to) ?? [];
     upstream.push(edge.from);
     inputs.set(edge.to, upstream);
@@ -520,7 +622,9 @@ function graphStates(project: Project): Map<string, GraphState> {
           : node.kind === "transform" && node.anchorId
             ? [node.anchorId, node.identityId ?? ""]
             : []),
-        ...(targets?.some(Boolean) ? [targets] : []),
+        ...(targets?.some(Boolean) ? ["bound-targets-v2",targets] : []),
+        ...(node.kind!=="output" && node.taskNote?.trim() ? [node.taskNote.trim()] : []),
+        ...graph.edges.filter(e=>e.to===id && !edgeMuted(graph,e) && (e.slot || e.forPerson || e.point || (e.purpose && !replacement?.anchor))).map(e=>[e.from,e.slot,e.purpose,e.forPerson,e.point]),
         ...(options && Object.keys(options).length ? [options] : []),
       ]);
       const valid = !blocked && node.result?.signature === signature;
@@ -586,8 +690,8 @@ export function graphOutputAnchor(project: Project, outputId: string) {
     const node = nodes.get(id);
     if (!node || node.disabled) return;
     const inputs = enabledGraphInputs(graph, id);
-    const original = graphReplacementInputs(graph, node)?.anchor;
-    if (original && !original.disabled && isGraphImage(original))
+    const original = graphReplacementWiring(graph, node)?.anchor;
+    if (original && inputs.includes(original.id) && isGraphImage(original))
       anchors.add(original.id);
     inputs.forEach(visit);
   };

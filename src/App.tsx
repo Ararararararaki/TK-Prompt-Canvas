@@ -30,7 +30,6 @@ import {
   Sparkles,
   Bot,
 } from "lucide-react";
-import { emptyProject } from "../shared/model";
 import { useStore } from "./core/store";
 import { useAi } from "./core/ai";
 import { save, open, flush, newProject, exportOutput } from "./core/actions";
@@ -44,6 +43,8 @@ import {
 import Canvas from "./components/Canvas";
 import GraphCanvas from "./components/GraphCanvas";
 import "./components/graph-canvas.css";
+import {newProjectWithSkill} from "./core/graph-prompt-prefs";
+import {useWorkbenchMode} from "./core/workbench-drop";
 import { isWorkflowView } from "./core/workbench-view";
 import Library from "./components/Library";
 import Inspector from "./components/Inspector";
@@ -63,7 +64,7 @@ function bootstrap() {
     const s = useStore.getState();
     try {
       const r = await window.desktop.bootstrap();
-      s.load(r.project ?? emptyProject(), r.file);
+      s.load(r.project ?? newProjectWithSkill(), r.file);
       if (r.warnings?.length) s.notify(r.warnings.join("\n"));
       if (r.missing.length || r.changed.length)
         s.notify(
@@ -271,6 +272,7 @@ export default function App() {
     return () => clearTimeout(timer);
   }, [toast]);
   const w = p.workspace;
+  const {workflowMode,setWorkflowMode}=useWorkbenchMode();
   const workflowView = isWorkflowView(p);
   useEffect(() => setWorkflowSelection([]), [p.id, workflowView]);
   const liveGraphSelection = workflowSelection.filter((id) =>
@@ -384,12 +386,8 @@ export default function App() {
           </div>
           <i className="toolbar-divider" />
           <div className="workspace-mode" role="group" aria-label="工作台视图">
-            <button
-              aria-pressed={workflowView}
-              onClick={() => switchView("workflow")}
-            >
-              工作流
-            </button>
+            <button aria-pressed={workflowView&&workflowMode==="puzzle"} onClick={()=>{setWorkflowMode("puzzle");switchView("workflow")}}>拼图舞台</button>
+            <button aria-pressed={workflowView&&workflowMode==="nodes"} onClick={()=>{setWorkflowMode("nodes");switchView("workflow")}}>节点连线</button>
             <button
               aria-pressed={!workflowView}
               onClick={() => switchView("layout")}
@@ -715,7 +713,7 @@ export default function App() {
             )}
             <span>{workflowView ? "Ctrl + 拖动框选" : "Space 平移"}</span>
             <span>
-              {workflowView ? "滚轮缩放" : "Ctrl 滚轮缩放"} · 中键拖动平移
+              {workflowView && workflowMode==="puzzle"?"拖动素材到栏目":(workflowView ? "滚轮缩放 · 中键拖动平移" : "Ctrl 滚轮缩放 · 中键拖动平移")}
             </span>
             <i />
             {!workflowView && (

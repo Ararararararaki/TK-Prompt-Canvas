@@ -1130,6 +1130,7 @@ header strong span {
   font-size: 11px;
 }
 .gallery-results {
+  isolation: isolate;
   flex: 1;
   min-height: 0;
   overflow-y: auto;
@@ -1235,6 +1236,13 @@ header strong span {
   gap: 5px;
   font-size: 11px;
 }
+.gallery-pagination {flex-wrap:wrap;gap:3px}
+.gallery-pagination>.icon-button {width:23px;min-width:23px;height:25px;padding:1px}
+.gallery-pagination .gallery-jump input {width:39px;padding-inline:2px}
+.gallery-jump {display:flex; align-items:center; gap:3px}
+.gallery-jump button {padding:3px 4px; border-radius:4px; color:var(--accent)}
+.gallery-jump button:hover {background:var(--accent-soft)}
+.gallery-pagination input{width:54px;border:1px solid var(--line);border-radius:4px;padding:4px;background:var(--panel-soft);color:var(--text);text-align:center}
 .gallery-pagination select {
   min-width: 0;
   max-width: 110px;

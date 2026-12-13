@@ -1,4 +1,4 @@
-import type { Asset, Crop, Project } from "./model";
+import type { Material, Asset, Crop, Project } from "./model";
 import type { GraphInferenceReply } from "./prompt-graph";
 import type { ImportSummary, ImportPage } from "./imports";
 import type { LoraGroup, LoraLibrary, LoraResource } from "./loras";
@@ -63,6 +63,9 @@ export interface DesktopBridge {
   importImages(paths?: string[]): Promise<Imported>;
   importWebImages(urls: string[]): Promise<Imported>;
   assetSaveCopy(assetId: string, crop?: Crop, name?: string): Promise<Asset>;
+  personalMaterials(): Promise<{card:Material;assets:Asset[]}[]>;
+  savePersonalMaterial(card:Material): Promise<void>;
+  removePersonalMaterial(id:string): Promise<void>;
   gallerySources(): Promise<GallerySource[]>;
   gallerySearch(input: {
     source: string;

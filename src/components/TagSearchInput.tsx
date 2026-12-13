@@ -239,9 +239,9 @@ export default function TagSearchInput({
                   {row.count !== undefined && (
                     <span
                       className="gallery-tag-count"
-                      title={`${row.countSource === "danbooru" ? "D 站" : "当前图源"}${row.snapshot ? "索引快照" : ""}帖数`}
+                      title={`${row.countSource === "danbooru" ? "D 站" : "当前图源"}${row.snapshot ? "索引快照" : ""}标签总帖数（未套用当前筛选）`}
                     >
-                      {countFormat.format(row.count)}
+                      总 {countFormat.format(row.count)}
                     </span>
                   )}
                 </span>

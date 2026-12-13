@@ -175,7 +175,7 @@ let submissions = 0,
   );
   checks.push("Collected image is an editable scene object with undo");
   const button = (name) => win.getByRole("button", { name, exact: true });
-  await button("工作流").click();
+  await button("节点连线").click();
   await button("文字").click();
   const line = "A green train approaching a foggy station.";
   await win.getByRole("textbox", { name: "引用文字", exact: true }).fill(line);

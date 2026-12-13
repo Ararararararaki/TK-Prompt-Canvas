@@ -13,11 +13,8 @@ export type WorkflowMode = "nodes" | "puzzle";
 const workflowModeKey = "tk-workflow-mode-v1";
 function readWorkflowMode(): WorkflowMode {
   try {
-    return localStorage.getItem(workflowModeKey) === "puzzle"
-      ? "puzzle"
-      : "nodes";
-  } catch {
-    return "nodes";
+    return localStorage.getItem(workflowModeKey)==="nodes"?"nodes":"puzzle";
+  } catch {return "puzzle";
   }
 }
 
@@ -57,6 +54,7 @@ export const ACCORDION_SPRING: Transition = {
 };
 
 export type ResourcePayload =
+  | {kind:"material";id:string;assetId?:string;label:string}
   | { kind: "asset"; asset: Asset }
   | { kind: "gallery"; item: GalleryItem }
   | { kind: "character"; character: CharacterReference; key?: string }
@@ -150,9 +148,9 @@ export type PuzzleHistoryEntry = {
 const PUZZLE_HISTORY_KEY = "tk-puzzle-history-v1";
 const MAX_PUZZLE_HISTORY = 28;
 
-function readPuzzleHistory(): PuzzleHistoryEntry[] {
+function readPuzzleHistory(key:string): PuzzleHistoryEntry[] {
   try {
-    const raw = localStorage.getItem(PUZZLE_HISTORY_KEY);
+    const raw = localStorage.getItem(key)??localStorage.getItem(PUZZLE_HISTORY_KEY);
     if (!raw) return [];
     const parsed = JSON.parse(raw);
     return Array.isArray(parsed) ? parsed.slice(0, MAX_PUZZLE_HISTORY) : [];
@@ -161,30 +159,31 @@ function readPuzzleHistory(): PuzzleHistoryEntry[] {
   }
 }
 
-function writePuzzleHistory(items: PuzzleHistoryEntry[]) {
+function writePuzzleHistory(key:string,items: PuzzleHistoryEntry[]) {
   try {
-    localStorage.setItem(PUZZLE_HISTORY_KEY, JSON.stringify(items));
+    localStorage.setItem(key, JSON.stringify(items));
   } catch {}
 }
 
 export const usePuzzleHistory = create<{
-  items: PuzzleHistoryEntry[];
+  items: PuzzleHistoryEntry[];key:string;open:(id:string)=>void;
   record: (entry: Omit<PuzzleHistoryEntry, "timestamp">) => void;
   clear: () => void;
-}>((set) => ({
-  items: readPuzzleHistory(),
+}>((set,get) => ({
+  items: [],key:PUZZLE_HISTORY_KEY,
+  open(id){const key=PUZZLE_HISTORY_KEY+":"+id;if(get().key!==key)set({key,items:readPuzzleHistory(key)})},
   record(entry) {
     set((state) => {
       const next: PuzzleHistoryEntry[] = [
         { ...entry, timestamp: Date.now() },
         ...state.items.filter((item) => item.id !== entry.id),
       ].slice(0, MAX_PUZZLE_HISTORY);
-      writePuzzleHistory(next);
+      writePuzzleHistory(state.key,next);
       return { items: next };
     });
   },
   clear() {
-    writePuzzleHistory([]);
+    writePuzzleHistory(get().key,[]);
     set({ items: [] });
   },
 }));

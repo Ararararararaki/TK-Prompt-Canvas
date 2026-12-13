@@ -1,5 +1,6 @@
 import { z } from "zod";
 import {
+  materialsSchema,
   assetSchema,
   assetMetadataSchema,
   nodeSchema,
@@ -150,6 +151,7 @@ export const commandSchema = z.discriminatedUnion("kind", [
     background: z.string().regex(/^#[a-fA-F0-9]{6}$/),
   }),
   z.object({ kind: z.literal("prompt"), text: z.string().max(100000) }),
+  z.object({ kind: z.literal("materials"), materials: materialsSchema }),
   z.object({ kind: z.literal("prompt-graph"), graph: promptGraphSchema }),
   z.object({
     kind: z.literal("generation"),
@@ -563,6 +565,7 @@ export function execute(
   else if (c.kind === "generation")
     p.generation = { ...p.generation, ...c.patch };
   else if (c.kind === "prompt") p.prompt = c.text;
+  else if(c.kind==="materials") p.materials=c.materials;
   else if (c.kind === "prompt-graph") p.promptGraph = c.graph;
   else if (c.kind === "rename") p.name = c.name;
   else if (c.kind === "split")

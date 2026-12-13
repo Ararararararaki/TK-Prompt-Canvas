@@ -61,6 +61,7 @@ export default function QuickImagePrompt({
   const [character, setCharacter] = useState(
     defaults.quickPromptCharacter ?? null,
   );
+  const [target,setTarget]=useState("");
   const [instruction, setInstruction] = useState("");
   const [promptOptions, setPromptOptions] = useState<GraphPromptOptions>();
   const [busy, setBusy] = useState(false);
@@ -90,7 +91,7 @@ export default function QuickImagePrompt({
         instruction,
         request.source,
         request.fromGallery,
-        promptOptions,
+        promptOptions, target,
       );
       if ("failure" in output) {
         setFailure(output.failure);
@@ -151,7 +152,7 @@ export default function QuickImagePrompt({
           </div>
         </div>
         {role === "replacement" && (
-          <div className="quick-image-identity">
+          <div className="quick-image-identity"><input aria-label="原图替换位置" value={target} onChange={e=>setTarget(e.target.value)} maxLength={200} placeholder="替换原图里的谁，如左侧、右侧或衣着特征"/>
             <div className="quick-image-controls">
               <strong>{character?.name ?? "选择新人物"}</strong>
               {character && (

@@ -10,6 +10,7 @@ import {
   type PromptGraphNode,
   graphConnectionProblem,
   enabledGraphInputs,
+  inputLane,
   graphNodeStatus,
   graphNodeText,
   graphReplacementInputs,
@@ -40,6 +41,35 @@ export function updatePromptGraph(
   const state = useStore.getState();
   const graph = change(state.project.promptGraph);
   return state.command({ kind: "prompt-graph", graph });
+}
+
+export function toggleGraphSolo(from: string, to: string) {
+  return updatePromptGraph((graph) => {
+    const selected = graph.edges.find((e) => e.from === from && e.to === to);
+    const lane = selected && inputLane(graph, selected);
+    if (!selected || !lane) return graph;
+    return {
+      ...graph,
+      edges: graph.edges.map((e) => {
+        if (e === selected) return { ...e, solo: selected.solo ? undefined : true as const };
+        if (e.to === to && e.solo && inputLane(graph, e) === lane)
+          return { ...e, solo: undefined };
+        return e;
+      }),
+    };
+  });
+}
+
+/** Pause only this input. Leave the source, scope, placement and sibling uses intact. */
+export function setGraphInputMuted(from: string, to: string, muted: boolean) {
+  return updatePromptGraph((graph) => ({
+    ...graph,
+    edges: graph.edges.map((edge) =>
+      edge.from === from && edge.to === to
+        ? { ...edge, muted: muted ? true as const : undefined }
+        : edge,
+    ),
+  }));
 }
 
 export function commitGraphInstruction(id: string, instruction: string) {
@@ -120,7 +150,7 @@ export function setGraphReplacementIdentity(
     const purpose = asIdentity ? ("identity" as const) : ("context" as const);
     const edges = graph.edges.map((edge) =>
       edge.to === target && edge.from === source.id
-        ? { ...edge, purpose }
+        ? { ...edge, purpose, ...(edge.slot?{slot:asIdentity?"character" as const:"free" as const}:{}) }
         : edge,
     );
     if (!edges.some((edge) => edge.from === source.id && edge.to === target))
@@ -283,6 +313,7 @@ export function runQuickImagePrompt(
   source?: GraphImageSource,
   fromGallery = false,
   promptOptions?: GraphPromptOptions,
+  target?:string,
 ) {
   const { project } = useStore.getState();
   const present = project.assets.some((item) => item.id === asset.id);
@@ -315,7 +346,7 @@ export function runQuickImagePrompt(
       assets: present ? project.assets : [...project.assets, asset],
       promptGraph: {
         nodes: [...inputs, transform],
-        edges: inputs.map(({ id }) => ({ from: id, to: transform.id })),
+        edges: inputs.map(({ id }) => ({ from: id, to: transform.id,...(identity?.id===id?{purpose:"identity" as const,replaceTarget:target?.trim()||undefined}:{}) })),
       },
     },
     transform.id,

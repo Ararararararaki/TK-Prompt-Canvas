@@ -133,10 +133,10 @@ async function close() {
   for (const file of [saved, path.join(data, "recovery.tkcanvas")]) {
     const p = raw(file);
     assert.equal(p.version, 7);
-    assert.equal(p.project.schemaVersion, 7);
+    assert.equal(p.project.schemaVersion, 8);
     const old = fs
       .readdirSync(path.dirname(file))
-      .find((f) => f.startsWith(path.basename(file) + ".before-v7-"));
+      .find((f) => f.startsWith(path.basename(file) + ".before-v8-"));
     assert(old, "Migration needs complete old-file backup");
     assert.equal(
       hash(path.join(path.dirname(file), old)),
@@ -157,7 +157,7 @@ async function close() {
     recovered.workspace.aiConsumed,
   );
   checks.push(
-    "Native save/reopen upgrades both isolated SQLite files to schema 7; byte-identical before-v7 backups and consumed ledger verified",
+    "Native save/reopen upgrades both isolated SQLite files to schema 8; byte-identical before-v8 backups and consumed ledger verified",
   );
   await close();
   for (const r of manifest.records) assert.equal(hash(r.target), r.sha256);
