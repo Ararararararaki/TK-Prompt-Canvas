@@ -13,10 +13,8 @@ import {
 import {
   boundCaption,
   directionOf,
-  verifyLayoutBindings,
   suppliedTag,
 } from "../shared/person-binding";
-import { parseDraftJson } from "../shared/moss/vendor/json";
 import { useStore } from "../src/core/store";
 import { setGraphInputMuted, toggleGraphSolo } from "../src/core/prompt-graph";
 import {
@@ -75,7 +73,7 @@ const b = {
 const reply = (...rows: (typeof a)[]) =>
   JSON.stringify({ people: rows, scene: "A desk under a skylight." });
 
-test("viewer-relative targets survive reversed response order and refuse missing, swapped or contradictory identities", () => {
+test("viewer-relative targets survive reversed response order and keep imperfect replies", () => {
   expect(directionOf(left)).toBe("left");
   expect(directionOf({ ...left, target: "左手拿花的人" })).toBe("");
   expect(suppliedTag("alpha_(series), silver hair")).toBe(left.tag);
@@ -91,23 +89,16 @@ test("viewer-relative targets survive reversed response order and refuse missing
     reply(a, { ...b, description: b.description + " on the left" }),
     "no JSON",
   ]) {
-    expect(() => boundCaption(raw, people)).toThrow("角色对应错误");
+    expect(boundCaption(raw, people).length).toBeGreaterThan(0);
   }
 });
-test("MOSS coordinates validate order, fractional box centers and the selected point", () => {
-  const draft = parseDraftJson(
-    '{"width":1000,"height":600,"items":[{"label":"character","caption":"beta_(series)","bbox":[602.1,0,899.9,500]},{"label":"character","caption":"alpha_(series)","bbox":[0,0,300,500]}]}',
-  ) as Parameters<typeof verifyLayoutBindings>[0];
-  expect(() => verifyLayoutBindings(draft, people)).not.toThrow();
-  expect(() =>
-    verifyLayoutBindings(draft, [{ ...right, point: [0.55, 0.5] }, left]),
-  ).toThrow("未覆盖");
-  expect(() =>
-    verifyLayoutBindings(draft, [{ ...right, target: "左侧" }, left]),
-  ).toThrow("位置不符");
+test("positioned descriptions keep other people's directions and ordinary text", () => {
+  const words = "looking at the person on the left while holding a notebook";
+  expect(boundCaption(reply({...b,description:words},a), people)).toContain(words);
+  for(const raw of ["好","text","{incomplete", "x".repeat(23000)])
+    expect(boundCaption(raw,people)).toEqual(raw);
 });
-
-test("an identity correction shares one retry, opt-out makes only one call and exposes original failed output", async () => {
+test("each nonempty reply returns directly with no extra model call" , async () => {
   const root = await fs.mkdtemp(path.join(os.tmpdir(), "tk-bind-"));
   const answers: string[] = [];
   const prompts: string[] = [];
@@ -157,24 +148,12 @@ test("an identity correction shares one retry, opt-out makes only one call and e
       })),
     };
     const wrong = reply({ ...a, side: "right" }, b);
-    answers.push(wrong, reply(a, b));
-    const output = await service.runPromptGraphNode(p, g.id);
-    expect(output).toMatchObject({
-      text: expect.stringContaining("On the left of the frame, alpha"),
-    });
-    expect(prompts).toHaveLength(2);
+    for (const answer of [wrong, reply(a,b), "正文", "x".repeat(23000), "A person as in the reference."]) {
+      answers.push(answer);
+      const output = await service.runPromptGraphNode(p,g.id);
+      expect(output).toMatchObject({text:boundCaption(answer,people)});
+    }
     expect(prompts[0]).toContain(g.taskNote);
-    expect(prompts[1]).toContain("Correct this issue");
-    g.promptOptions.correctBindings = false;
-    answers.push(wrong);
-    const failed = await service.runPromptGraphNode(p, g.id);
-    expect(prompts).toHaveLength(3);
-    expect(failed).toMatchObject({ failure: { attempts: [{ text: wrong }] } });
-    g.promptOptions.correctBindings = true;
-    answers.push(wrong, wrong);
-    expect(await service.runPromptGraphNode(p, g.id)).toMatchObject({
-      failure: { attempts: [{ text: wrong }, { text: wrong }] },
-    });
     expect(prompts).toHaveLength(5);
 
     // Verify actual model payloads too: selected subjects are reindexed without

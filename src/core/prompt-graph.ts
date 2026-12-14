@@ -233,8 +233,6 @@ function visit(projectId: string, id: string, force: boolean): Promise<string> {
             : characterEvidenceText(item.character);
         })
         .join("\n\n");
-      if (text.length > 20000)
-        throw Error("输出超过 20,000 字，请先用组合卡归纳");
       if (!text.trim()) throw Error("上游没有可输出的提示词");
       result = { text };
     } else {

@@ -74,7 +74,7 @@ async function fixture(env) {
         override ??
         (canvas
           ? JSON.stringify({
-              width: canvas.width - (calls.length === 1 ? 16 : 0),
+              width: canvas.width,
               height: canvas.height,
               bbox_coord_space: "abs",
               bbox_format: "xyxy",
@@ -101,7 +101,7 @@ async function fixture(env) {
       res.end(
         JSON.stringify({
           model: body.model,
-          choices: [{ message: { content: reply }, finish_reason: "stop" }],
+          choices: [{ message: { content: reply }, finish_reason: process.env.TK_CANVAS_TEST_SWITCHES === "1" && calls.length <= 2 ? "content_filter" : "stop" }],
         }),
       );
     });
@@ -718,11 +718,15 @@ async function main() {
   const checkSwitches = process.env.TK_CANVAS_TEST_SWITCHES === "1";
   if (checkSwitches) {
     assert.equal(mode, "fixture", "Stage input checks are loopback only");
-    transform.promptOptions = { wd14: false, correctBindings: false };
+    transform.promptOptions = { wd14: false, correctBindings: true };
+    transform.lastFailure = {
+      message:"服务方标记本次请求为内容过滤（content_filter）。",
+      attempts:[{text:JSON.stringify({people:[{identityIndex:1,side:"right",description:"A pianist looking at the drummer on the left."}],scene:"A concert hall."}),message:"角色对应错误：正文方位矛盾",truncated:false}]
+    };
     project.promptGraph.nodes = [source, identity, extraPerson, extraText, transform];
     project.promptGraph.edges = [
       { from: source.id, to: transform.id },
-      { from: identity.id, to: transform.id },
+      { from: identity.id, to: transform.id, replaceTarget:"右侧" },
       { from: extraPerson.id, to: transform.id, purpose: "identity" },
       { from: extraText.id, to: transform.id, purpose: "context", slot: "light", forPerson: identity.id },
     ];
@@ -746,9 +750,15 @@ async function main() {
     win.setDefaultTimeout(15000);
     const click = (name) => named(win, name).click();
     await click("拼图舞台");
+    await click("查看模型原文");
+    await click("采用正文");
+    const preview=win.locator(".puzzle-output-preview");
+    await preview.filter({hasText:"A concert hall."}).waitFor();
+    assert.equal(calls.length,0);
+    await capture(app,win,{path:path.join(run,"recovered.png")});
     const generate = async (n) => {
       const reply = "A person working in a studio, view " + n + ".";
-      queuedOutputs.push(reply);
+      queuedOutputs.push(n===1 ? JSON.stringify({people:[{identityIndex:1,side:"right",description:"The musician looks at a colleague on the left."}],scene:reply}) : reply);
       await click("生成提示词");
       await win.locator(".puzzle-output-preview").filter({ hasText: reply }).waitFor();
       assert.equal(calls.length, n);
@@ -757,6 +767,10 @@ async function main() {
     };
     await click("隐藏 角色 Fixture Name");
     const first = await generate(1);
+    assert.match(await preview.innerText(),/On the right of the frame, The musician looks at a colleague on the left/);
+    assert.equal(first.bindings[0].side,"right");
+    await capture(app,win,{path:path.join(run,"positioned.png")});
+    pass("Earlier JSON restored without a request, positioned first response accepted with content_filter and one call");
     assert.equal(first.evidence.length, 3);
     assert.equal(first.evidence[1].purpose, "NEW_IDENTITY");
     assert.match(first.evidence[1].text, /pink bobbed/);
@@ -880,7 +894,7 @@ async function main() {
   });
   await capture(app, win, { path: path.join(run, "result.png") });
   if (mode === "fixture") {
-    assert.equal(calls.length, 2);
+    assert.equal(calls.length, 1);
     for (const call of calls) {
       assert.equal(call.model, models[1]);
       assert.match(call.system, new RegExp(rule));
@@ -893,7 +907,7 @@ async function main() {
     }
     assert.deepEqual(reports[0].output.items[0].bbox, [-288, -512, 256, -176]);
     pass(
-      "WD14 off is respected, malformed dimensions retry once, and MOSS boxes are compiled numerically",
+      "WD14 off is respected, Layout is compiled locally with one response",
     );
     await named(details(), "关闭卡片详情").click();
     await named(card(combine.id), "编辑").click();
@@ -924,65 +938,21 @@ async function main() {
     const output = quick.getByLabel("生成结果", { exact: true });
     await output.waitFor({ timeout: 30000 });
     assert.equal(JSON.parse(await output.inputValue()).bbox_format, "yxyx");
-    assert.equal(calls.length, 3);
+    assert.equal(calls.length, 2);
     assert.equal(calls.at(-1).model, models[1]);
     const quickRaw =
       "A full paragraph from the API, rather than a Layout draft.";
-    queuedOutputs.push(quickRaw, 503);
+    queuedOutputs.push(quickRaw);
     await named(quick, "生成提示词").click();
-    const quickModelOutput = quick.getByLabel("模型原文", { exact: true });
-    await quickModelOutput.waitFor({ timeout: 30000 });
-    assert.equal(await quickModelOutput.inputValue(), quickRaw);
-    await quick.getByText(/上游模型服务暂不可用/).waitFor();
-    assert.equal(await named(quick, "加入工作流").count(), 0);
+    await win.waitForFunction(text=>document.querySelector('[aria-label="生成结果"]')?.value===text,quickRaw);
+    assert.equal(calls.length,3);
     await named(quick, "关闭面板").click();
-    pass(
-      "Reference context-menu reverse uses the same saved Layout Skill and model",
-    );
     await named(card(transform.id), "编辑").click();
-    queuedOutputs.push("  The first response is prose.\n", '{"width":1152,');
+    queuedOutputs.push("The first response is prose.");
     await named(details(), "生成换人提示词").click();
-    const inspect = named(card(transform.id), "查看模型原文");
-    await inspect.waitFor({ timeout: 30000 });
-    await inspect.click();
-    const rawDialog = win.getByRole("dialog", {
-      name: "模型原文",
-      exact: true,
-    });
-    const originalText = rawDialog.getByLabel("模型原文", { exact: true });
-    assert.equal(await originalText.inputValue(), '{"width":1152,');
-    await rawDialog.getByLabel("选择返回").selectOption("0");
-    assert.equal(
-      await originalText.inputValue(),
-      "  The first response is prose.\n",
-    );
-    await app.evaluate(({ clipboard }) => {
-      clipboard.writeText = (text) => {
-        globalThis.tkClipboardResult = text;
-      };
-    });
-    await named(rawDialog, "复制原文").click();
-    await rawDialog.getByText("已复制原文").waitFor();
-    assert.equal(
-      await app.evaluate(() => globalThis.tkClipboardResult),
-      "  The first response is prose.\n",
-    );
-    await capture(app, win, {
-      path: path.join(run, "malformed-model-output.png"),
-    });
-    await named(rawDialog, "关闭面板").click();
-    const nodeResult = await win.evaluate(
-      (id) =>
-        window
-          .__canvasRead()
-          .project.promptGraph.nodes.find((node) => node.id === id).result.text,
-      transform.id,
-    );
-    assert.equal(JSON.parse(nodeResult).bbox_format, "yxyx");
-    assert(!nodeResult.includes("The first response"));
-    pass(
-      "Direct API invalid JSON exposes both original replies and copies the chosen one, keeping the last valid output; quick reverse retains its first reply after a retry HTTP error",
-    );
+    await win.waitForFunction(id=>window.__canvasRead().project.promptGraph.nodes.find(n=>n.id===id).result?.text==="The first response is prose.",transform.id);
+    assert.equal(calls.length,4);
+    pass("Quick reverse and graph use first prose reply without a format retry");
   }
   const closed = app.waitForEvent("close");
   await named(win, "关闭").click();
@@ -1003,35 +973,8 @@ async function main() {
   assert.equal(await label("WD14 预反推").isChecked(), false);
   assert.equal(await label("Layout 宽度").inputValue(), "1152");
   if (mode === "fixture") {
-    assert.equal(
-      persisted.promptGraph.nodes.find(({ id }) => id === transform.id)
-        .lastFailure.attempts.length,
-      2,
-    );
-    await named(details(), "查看模型原文").click();
-    const raw = win.getByRole("dialog", { name: "模型原文", exact: true });
-    assert.equal(
-      await raw.getByLabel("模型原文", { exact: true }).inputValue(),
-      '{"width":1152,',
-    );
-    await named(raw, "关闭面板").click();
-    await named(details(), "生成换人提示词").click();
-    await win.waitForFunction(
-      (id) => {
-        const node = window
-          .__canvasRead()
-          .project.promptGraph.nodes.find((item) => item.id === id);
-        return !!node?.result && !node.lastFailure;
-      },
-      transform.id,
-      { timeout: 30000 },
-    );
-    await named(card(transform.id), "查看模型原文").waitFor({
-      state: "detached",
-      timeout: 30000,
-    });
-    assert.equal(calls.length, 8);
-    pass("Invalid responses survive restart; a valid rerun clears the failure");
+    assert.equal(persisted.promptGraph.nodes.find(n=>n.id===transform.id).result.text,"The first response is prose.");
+    pass("Non-Layout text survives restart");
     await verifyPresets(win, env, {
       recovery,
       settings,

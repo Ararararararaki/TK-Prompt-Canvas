@@ -42,6 +42,7 @@ export const graphPromptOptionsSchema = z.object({
   skill: z
     .union([graphSkillFormat, graphSkillPresetSchema, graphSkillFileSchema])
     .optional(),
+  // Legacy data only. Preserve old result signatures without enabling retries.
   correctBindings:z.boolean().optional(),
   wd14: z.boolean().optional(),
   layoutSize: graphLayoutSizeSchema.optional(),

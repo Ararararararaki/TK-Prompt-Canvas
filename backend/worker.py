@@ -78,7 +78,7 @@ def list_api_models(client, connection, headers):
     }
 
 
-def llm(options,messages=None,max_tokens=4096,allow_empty=False):
+def llm(options,messages=None,max_tokens=4096,allow_empty=False,preserve_body=False):
     import httpx
     c=connections.resolve(options)
     proxy=None if urlsplit(c['base_url']).hostname in ('localhost','127.0.0.1','::1') else 'http://127.0.0.1:7890'
@@ -103,7 +103,7 @@ def llm(options,messages=None,max_tokens=4096,allow_empty=False):
                         raise ValueError('该 API 要求会话标识。请检查「API 会话标识」设置。')
                     raise ValueError(provider_error(error, r.status_code))
                 if 'text/event-stream' in r.headers.get('content-type',''):
-                    parts=[];finish=None;size=0
+                    parts=[];finish=None;size=0;refused=False
                     for line in r.iter_lines():
                         if not line.startswith('data:'):continue
                         line=line[5:].strip()
@@ -113,7 +113,7 @@ def llm(options,messages=None,max_tokens=4096,allow_empty=False):
                         for choice in d.get('choices',[]):
                             if choice.get('index',0)!=0:continue
                             delta=choice.get('delta',{})
-                            if refusal(delta):raise ValueError(REFUSAL)
+                            refused = refused or refusal(delta)
                             part=body_text(delta.get('content'));size+=len(part)
                             if size>2_000_000:raise ValueError('模型响应过大')
                             parts.append(part);finish=choice.get('finish_reason') or finish
@@ -126,10 +126,11 @@ def llm(options,messages=None,max_tokens=4096,allow_empty=False):
                     document=json.loads(raw)
                     if document.get('error'):raise ValueError(provider_error(document['error']))
                     choice=(document.get('choices') or [{}])[0];message=choice.get('message',{})
-                    if refusal(message):raise ValueError(REFUSAL)
+                    refused = refusal(message)
                     text=body_text(message.get('content'));finish=choice.get('finish_reason')
-                if finish=='content_filter':raise ValueError(FILTERED)
-                if refusal({}, text):raise ValueError(REFUSAL)
+                if not (preserve_body and text.strip()):
+                    if finish=='content_filter':raise ValueError(FILTERED)
+                    if refused or refusal({}, text):raise ValueError(REFUSAL)
                 if not text.strip():
                     if finish in ('tool_calls','function_call'):raise ValueError('模型请求调用工具，未返回可用的提示词')
                     if not allow_empty:
@@ -159,7 +160,7 @@ def main():
             elif op=='connection-test':
                 if a.get('transport')=='bridge':result={'provider':a.get('provider',''),'models':[m['id'] for m in bridge.models(a.get('bridgeUrl'),a.get('provider'),a.get('token',''))['models']]}
                 else:result=llm(a)
-            elif op=='chat':result=llm(a['connection'],a['messages'],a.get('maxTokens',4096),a.get('allowEmpty') is True)
+            elif op=='chat':result=llm(a['connection'],a['messages'],a.get('maxTokens',4096),a.get('allowEmpty') is True, a.get('preserveBody') is True)
             elif op=='bridge-status':result=bridge.status(a.get('url'),a.get('token',''))
             elif op=='bridge-models':result=bridge.models(a.get('url'),a.get('provider'),a.get('token',''))
             elif op=='bridge-annotate':result=bridge.annotate(a.get('url'),a)

@@ -290,7 +290,7 @@ export default function QuickImagePrompt({
             {error}
           </p>
         )}
-        {failure && <GraphModelOutput failure={failure} />}
+        {failure && <GraphModelOutput failure={failure} adopt={(text)=>{setResult(text);setFailure(undefined);return true;}} />}
         {result && (
           <textarea
             aria-label="生成结果"

@@ -73,7 +73,7 @@ const graphModelFailureSchema = z.object({
   })).min(1).max(2),
 });
 const graphInference = {
-  text: content,
+  text: z.string(),
   model: z.string().max(500).optional(),
   identityTags: graphTags.max(32).optional(),
   wd14: z
@@ -94,7 +94,7 @@ const stageOptions = {
   mutedSlots: z.array(z.enum(graphRoles)).optional(),
 };
 const computed = {
-  manual: content.optional(),
+  manual: z.string().optional(),
   lastFailure: graphModelFailureSchema.optional(),
   result: z
     .object({

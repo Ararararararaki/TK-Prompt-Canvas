@@ -190,7 +190,6 @@ export function applyGraphNodePreset(
     instruction: preset.instruction ?? node.instruction,
     promptOptions: {...preset.promptOptions,
       ...(effective?.wd14===false?{wd14:false}:{}),
-      ...(effective?.correctBindings===false?{correctBindings:false}:{})
     },
   };
   if (preset.kind === "transform")

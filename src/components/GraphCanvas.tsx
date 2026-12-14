@@ -104,6 +104,7 @@ import {
   graphNodeStatus,
   graphNodeText,
   graphOutputSize,
+  graphTask,
   graphReplacementInputs,
   graphConnectionProblem,
   isGraphImage,
@@ -729,7 +730,7 @@ function GraphDetails({
                   key={result}
                   name="编辑结果"
                   initial={result}
-                  limit={20000}
+                  limit={Number.MAX_SAFE_INTEGER}
                   placeholder="运行后显示。也可以直接写入结果"
                   commit={(manual) =>
                     changeNode(node.id, (item) =>
@@ -3270,7 +3271,20 @@ export default function GraphCanvas({
       )}
       {modelFailure && createPortal(
         <Dialog title="模型原文" onClose={() => setFailureNodeId(null)}>
-          <GraphModelOutput key={failureNodeId} failure={modelFailure} />
+          <GraphModelOutput key={failureNodeId} failure={modelFailure} adopt={(text) => {
+            if (!failureNodeId || !text || statuses[failureNodeId]?.state === "running") return false;
+            const current = useStore.getState().project;
+            const task = graphTask(current, failureNodeId);
+            if (!task || current.id !== project.id) return false;
+            const saved = updatePromptGraph((g) => ({
+              ...g,
+              nodes: g.nodes.map((n) => n.kind !== "reference" && n.id === failureNodeId
+                ? {...n, result: {text, signature: task.signature}, lastFailure: undefined}
+                : n),
+            }));
+            if (saved) setFailureNodeId(null);
+            return saved;
+          }} />
         </Dialog>,
         document.querySelector(".app") ?? document.body,
       )}

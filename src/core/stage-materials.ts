@@ -296,12 +296,11 @@ export function attachCards(
         input.kind === "reference" &&
         (input.source.kind === "image" || input.useCoverAsInput)
       ) {
-        const { model, wd14, correctBindings } =
+        const { model, wd14 } =
           group.promptOptions ?? p.workspace.graphPromptDefaults ?? {};
         const promptOptions = {
           model,
           wd14,
-          correctBindings,
           skill: "caption" as const,
         };
         let prepared = g.nodes.find(
@@ -311,7 +310,6 @@ export function attachCards(
             !n.taskNote &&
             n.promptOptions?.model === model &&
             n.promptOptions?.wd14 === wd14 &&
-            n.promptOptions?.correctBindings === correctBindings &&
             n.promptOptions?.skill === "caption" &&
             n.role === role &&
             !n.disabled &&

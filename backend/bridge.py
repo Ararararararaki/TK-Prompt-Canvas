@@ -183,10 +183,11 @@ def annotate(url, args):
                     if agent and frame.get('mode') != 'agent':
                         raise ValueError('DSH 未确认 Agent 模式')
                     done = True
-    if agent and not done:
-        raise ValueError('DSH Agent 未返回完整正文；未保存')
     text = ''.join(parts)
-    if refusal({}, text):
+    keep = args.get('preserveBody') is True and text.strip()
+    if agent and not done and not keep:
+        raise ValueError('DSH Agent 未返回完整正文；未保存')
+    if not keep and refusal({}, text):
         raise ValueError(REFUSAL)
     if not text.strip():
         raise ValueError('桥接没有返回正文；可以先重试一次，仍为空再换模型')

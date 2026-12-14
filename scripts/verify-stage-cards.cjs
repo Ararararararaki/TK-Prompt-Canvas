@@ -252,13 +252,8 @@ async function main() {
   console.log(
     "PASS scoped reference follows its owner, own mute survives, graph settings switch syncs both ways",
   );
-  const correction = () => win.getByLabel(/换人出错自动纠正一次/);
-  await correction().uncheck();
+  await win.getByText(/收到正文直接保留/).waitFor();
   await click("关闭卡片详情");
-  const groupNode = (await read()).promptGraph.nodes.find(
-    (n) => n.id === edge.to,
-  );
-  assert.equal(groupNode.promptOptions.correctBindings, false);
   const other = "舞台角色乙";
   await win
     .locator(".puzzle-dock-filters")
@@ -305,7 +300,7 @@ async function main() {
   await label("本次要求").first().waitFor();
   assert.equal(await label("本次要求").first().inputValue(), "两人在整理衣领");
   console.log(
-    "PASS switch correction off and apply saved combination without temporary instructions",
+    "PASS check single-call policy and apply saved combination without temporary instructions",
   );
   await altEye("恢复 角色 " + other);
   await shot("stage");
@@ -339,8 +334,7 @@ async function main() {
     "PASS stored combination, switch between two actors, reference state and per-card settings after restart",
   );
   await click("设置");
-  assert.equal(await correction().isChecked(), false);
-  await correction().check();
+  await win.getByText(/收到正文直接保留/).waitFor();
   await click("关闭卡片详情");
   await win.getByRole("tab", { name: /个人库/ }).click();
   await tile(name).waitFor();

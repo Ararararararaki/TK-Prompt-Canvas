@@ -1,14 +1,15 @@
+import { boundCaption } from "../../shared/person-binding";
 import { useState } from "react";
 import type { GraphModelFailure } from "../../shared/prompt-graph";
 
-export default function GraphModelOutput({ failure }: { failure: GraphModelFailure }) {
+export default function GraphModelOutput({ failure, adopt }: { failure: GraphModelFailure; adopt?: (text:string)=>boolean }) {
   const [selected, setSelected] = useState(failure.attempts.length - 1);
   const [status, setStatus] = useState("");
   const attempt = failure.attempts[selected];
   return (
     <div className="graph-model-output">
-      <p className="graph-error">{failure.message}</p>
-      <p className="hint">此处保留模型的未校验原文，供查看和复制。</p>
+      <p className="hint">已保留之前的回复。采用正文会更新当前结果，不调用模型，可撤销。</p>
+      <small className="hint">上次处理记录 · {failure.message}</small>
       <div className="graph-inline">
         {failure.attempts.length > 1 && (
           <select
@@ -26,6 +27,9 @@ export default function GraphModelOutput({ failure }: { failure: GraphModelFailu
             ))}
           </select>
         )}
+        {adopt && <button type="button" className="graph-button graph-primary" onClick={()=>{
+          if (!adopt(boundCaption(attempt.text))) setStatus("当前输入不可用或结果已锁定，可复制原文");
+        }}>采用正文</button>}
         <button type="button" className="graph-button" onClick={async () => {
           try {
             await window.desktop.copyText(attempt.text);

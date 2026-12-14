@@ -392,9 +392,7 @@ export default function GraphPromptSettings({
         />
         WD14 预反推
       </label>
-      <label className="graph-prompt-toggle" title="检查指定角色与画面位置。位置错误时最多多调用一次模型，和格式重试共用一次额度。">
-        <input type="checkbox" checked={options.correctBindings!==false} onChange={e=>onChange({...options,correctBindings:e.target.checked})}/>换人出错自动纠正一次（可能增加一次调用）
-      </label>
+      <small>角色方位用于指导生成。收到正文直接保留，不自动重试。</small>
       {format==="tags" && <small>纯标签无法可靠表达多人站位，建议选自然语言或 Layout。</small>}
       {format === "layout" && (
         <GraphResolution

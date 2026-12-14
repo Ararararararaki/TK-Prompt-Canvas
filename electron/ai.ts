@@ -1,4 +1,4 @@
-import {boundCaption,verifyLayoutBindings,directionOf,suppliedTag} from "../shared/person-binding";
+import {boundCaption,directionOf,suppliedTag} from "../shared/person-binding";
 import fs from "node:fs/promises";
 import path from "node:path";
 import crypto from "node:crypto";
@@ -18,11 +18,9 @@ import {
   enabledGraphInputs,
   graphReplacementInputs,
   graphOutputSize,
-  graphRawOutputLimit,
   graphTask,
   type GraphInference,
   type GraphInferenceReply,
-  type GraphModelFailure,
   type GraphRole,
 } from "../shared/prompt-graph";
 import {
@@ -152,7 +150,6 @@ import { PythonWorker } from "./python";
 import { WorkerPool, type InferenceWorker } from "./worker-pool";
 import { composeAiSkill, normalizeAiDescription } from "../shared/ai-presets";
 import {
-  plainTextReply,
   salvageJson,
   singleDescriptionReply,
 } from "../shared/json-salvage";
@@ -682,117 +679,27 @@ export class AiService {
               model: connection.model,
               reasoningEffort: connection.reasoningEffort,
               ...this.bridgeRequest(content, 8192),
+              preserveBody: true,
             }
           : {
               connection,
               messages: content,
               maxTokens: budget,
-              allowEmpty: true,
+              preserveBody: true,
             },
         180000,
       );
-    const read = (reply: VisionReply) => {
-      if (!reply.text.trim())
-        throw Error(
-          reply.finish === "length"
-            ? "模型达到输出长度上限，未返回正文。可在反推设置里调低思考强度。"
-            : "模型未返回正文。可在反推设置里检测连接或选择可看图的模型。",
-        );
-      if (layout) {
-        try {
-          const raw = reply.text
-            .trim()
-            .replace(/^\x60\x60\x60(?:json)?\s*|\s*\x60\x60\x60$/gi, "")
-            .trim();
-          if (!raw.startsWith("{"))
-            throw Error("模型正文需要以 JSON 对象开头。");
-          const draft = parseDraftJson(raw) as {
-            width?: number;
-            height?: number;
-          } | null;
-          if (draft?.width !== layout.width || draft.height !== layout.height)
-            throw Error(`应使用 ${layout.width} × ${layout.height}`);
-          const compiled = compilePrompt(draft);
-          if(bound) verifyLayoutBindings(draft as Parameters<typeof verifyLayoutBindings>[0],people);
-          const parsed = JSON.parse(compiled);
-          standaloneCaption(parsed.summary.caption);
-          parsed.items.forEach(({ caption }: { caption: string }) =>
-            standaloneCaption(caption),
-          );
-          return compiled;
-        } catch (error) {
-          throw Error(
-            (error instanceof Error && error.message.startsWith("角色对应错误")?"":"模型返回的 MOSS Layout 无法编译：") +
-              (error instanceof Error ? error.message : String(error)),
-          );
-        }
-      }
-      const output = bindingRule ? boundCaption(reply.text,people) : plainTextReply(reply.text);
-      if (!output || !/[A-Za-z]{3}/u.test(output))
-        throw Error("模型没有返回可用的英文画面描述");
-      if (output.length > 20000)
-        throw Error("模型返回内容过长，请缩小提取范围");
-      return standaloneCaption(output);
-    };
-    const attempts: GraphModelFailure["attempts"] = [];
-    const messageOf = (error: unknown) =>
-      (error instanceof Error ? error.message : String(error)).slice(0, 1000);
-    const remember = (reply: VisionReply, error: unknown) => {
-      if (reply.text.trim())
-        attempts.push({
-          text: reply.text.slice(0, graphRawOutputLimit),
-          message: messageOf(error),
-          truncated: reply.text.length > graphRawOutputLimit,
-        });
-    };
-    const failed = (error: unknown): { failure: GraphModelFailure } => {
-      if (!attempts.length) throw error;
-      return { failure: { message: messageOf(error), attempts } };
-    };
-    let reply = await ask(messages);
-    let output: string;
-    try {
-      output = read(reply);
-    } catch (error) {
-      remember(reply, error);
-      if (
-        !(error instanceof Error) ||
-        (error.message.startsWith("角色对应错误") && options?.correctBindings===false) ||
-        !/角色对应错误|未返回正文|提示词依赖原图|没有返回可用的英文|MOSS Layout 无法编译/u.test(
-          error.message,
-        )
-      )
-        return failed(error);
-      const budget =
-        !reply.text.trim() && reply.finish === "length" ? 8192 : 4096;
+    const reply = await ask(messages);
+    const raw = reply.text.trim();
+    if (!raw) throw Error("模型未返回正文，请检查连接或模型。");
+    let output = bindingRule ? boundCaption(raw, people) : raw;
+    if (layout) {
       try {
-        reply = await ask(
-          withReminder(
-            messages,
-            bindingRule ? bindingRule+" Correct this issue: "+error.message : layout
-              ? layoutRule + (bound?" Correct binding error: "+error.message:"") +
-                  (error.message.includes("提示词依赖原图")
-                    ? "\nRewrite each caption as a direct description of visible details. Remove any comparisons with the original or reference and any mention of where the composition, pose or background came from."
-                    : "\nBegin with { and end with }. Use the exact requested dimensions and absolute pixel boxes.")
-              : format === "tags"
-                ? "Return only comma-separated English Danbooru tags."
-                : "Start the final English caption immediately. Describe visual facts directly in a short paragraph. " +
-                  TEXT_TO_IMAGE_CONTRACT,
-          ),
-          budget,
-        );
-      } catch (retryError) {
-        return failed(retryError);
-      }
-      try {
-        output = read(reply);
-      } catch (retryError) {
-        remember(reply, retryError);
-        if (retryError instanceof Error && !reply.text.trim())
-          return failed(
-            Error((reply.model || connection.model) + " 重试后仍无正文。" + retryError.message),
-          );
-        return failed(retryError);
+        const draft = parseDraftJson(raw.replace(/^\x60\x60\x60(?:json)?\s*|\s*\x60\x60\x60$/gi, ""));
+        output = compilePrompt(draft);
+      } catch {
+        // Keep the response for editing, even when it cannot become a Layout.
+        return {text:raw,model:reply.model || connection.model,...(wd14.length ? {wd14} : {})};
       }
     }
     const identityTags = anchored
@@ -824,11 +731,6 @@ export class AiService {
     const usedNames = identityTags.filter(
       (tag) => retainWd14Names(text, [tag], [tag]) === text,
     );
-    if (text.length > 20000) {
-      const error = Error("模型返回内容过长，请缩小提取范围");
-      remember(reply, error);
-      return failed(error);
-    }
     return {
       text,
       model: reply.model || connection.model,
