@@ -163,6 +163,7 @@ export function definePromptGraph(
             purpose: z.enum(["identity", "context"]).optional(),
             slot: z.enum(graphRoles).optional(),
             forPerson: id.optional(),
+            autoDress: z.literal(true).optional(),
             // Local to this use in a group. Source nodes can be shared by other groups.
             muted: z.literal(true).optional(),
             solo: z.literal(true).optional(),

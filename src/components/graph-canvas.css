@@ -698,8 +698,13 @@
   justify-content: space-between;
 }
 .graph-prompt-provider small,
-.graph-prompt-settings > small {
+.graph-prompt-settings > small,
+.graph-prompt-warning small {
   overflow-wrap: anywhere;
+}
+.graph-prompt-warning {
+  justify-content: space-between;
+  color: var(--danger);
 }
 .graph-prompt-settings label.graph-prompt-toggle {
   display: flex;

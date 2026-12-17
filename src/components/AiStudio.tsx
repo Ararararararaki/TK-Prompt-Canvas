@@ -47,9 +47,9 @@ export default function AiStudio({ onClose }: { onClose: () => void }) {
     [scope, setScope] = useState("selection"),
     [key, setKey] = useState(""),
     [bridge, setBridge] = useState<AiBridge | null>(null),
-    [bridgeModels, setBridgeModels] = useState<{ id: string; name: string }[]>(
-      [],
-    ),
+    [bridgeModels, setBridgeModels] = useState<
+      { id: string; name: string; reasoning?: string[] }[]
+    >([]),
     [modelsLoading, setModelsLoading] = useState(false),
     [busy, setBusy] = useState(false),
     [message, setMessage] = useState("");
@@ -149,17 +149,37 @@ export default function AiStudio({ onClose }: { onClose: () => void }) {
         : undefined,
     selectedProvider = connection?.provider ?? "",
     knownModels = bridged ? bridgeModels : (provider?.models ?? []),
+    efforts = bridged
+      ? (bridgeModels.find((m) => m.id === connection?.model)?.reasoning ?? [])
+      : provider?.id === "workbuddy"
+        ? [
+            "off",
+            ...(provider.models.find((m) => m.id === connection?.model)
+              ?.reasoning ?? []),
+          ]
+        : ["low", "medium", "high"],
+    effortLabels = {
+      off: "关闭",
+      low: "低",
+      medium: "中",
+      high: "高",
+      max: "最高",
+      xhigh: "超高",
+    },
     modelNames = new Map(knownModels.map(({ id, name }) => [id, name])),
     refreshedModels = detectedModels ?? (!key ? savedCatalog : undefined),
     capabilities = new Map(
       refreshedModels?.capabilities?.map(({ id, vision }) => [id, vision]),
     ),
-    availableModels = refreshedModels
-      ? [...new Set(refreshedModels.models)].map((id) => ({
-          id,
-          name: modelNames.get(id) ?? id,
-        }))
-      : knownModels,
+    availableModels =
+      provider?.live && !detectedModels
+        ? knownModels
+        : refreshedModels
+          ? [...new Set(refreshedModels.models)].map((id) => ({
+              id,
+              name: modelNames.get(id) ?? id,
+            }))
+          : knownModels,
     search = modelFilter.trim().toLowerCase(),
     shownModels = search
       ? availableModels.filter(
@@ -215,16 +235,34 @@ export default function AiStudio({ onClose }: { onClose: () => void }) {
       live = false;
     };
   }, [bridged, bridge?.ok, selectedProvider, bridgeUrl]);
-  const save = async () => {
+  const save = async (savedText?: string) => {
     if (!connection) return;
+    const prevKey = config ? connectionCatalogKey(config) : "";
+    const nextSnapshot = connectionSnapshot(connection);
     await useAi
       .getState()
       .save(
         connection.source === "manual" ? key || undefined : undefined,
-        connectionSnapshot(connection),
+        nextSnapshot,
       );
     setDraft({});
     setKey("");
+    const nextKey = connectionCatalogKey(connection);
+    const store = useStore.getState();
+    const defaults = store.project.workspace.graphPromptDefaults;
+    if (defaults?.model && prevKey && prevKey !== nextKey) {
+      const supportedIds = new Set(availableModels.map((m) => m.id));
+      if (!supportedIds.has(defaults.model)) {
+        const nextDefaults = { ...defaults };
+        delete nextDefaults.model;
+        store.workspace({ graphPromptDefaults: nextDefaults });
+        setMessage(
+          `设置已保存，已自动将不兼容的默认节点模型「${defaults.model}」重置为跟随连接默认`,
+        );
+        return;
+      }
+    }
+    if (savedText) setMessage(savedText);
   };
   return (
     <Dialog title="AI 描述助手" onClose={onClose}>
@@ -381,7 +419,7 @@ export default function AiStudio({ onClose }: { onClose: () => void }) {
                           }
                         >
                           <option value="api">OpenAI 兼容直连</option>
-                          <option value="bridge">DSH 宿主桥接</option>
+                          <option value="bridge">DSH Agent 桥接</option>
                         </select>
                       </label>
                       <label>
@@ -415,6 +453,15 @@ export default function AiStudio({ onClose }: { onClose: () => void }) {
                           ))}
                         </select>
                       </label>
+                      {selectedProvider === "workbuddy" && (
+                        <small>
+                          {bridged
+                            ? "Agent 仅列出宿主登记的模型。更多模型及低思考请选直连。"
+                            : provider?.live
+                              ? "直连本机 WorkBuddy，按模型显示可用档位，实际以网关为准。"
+                              : "未读取实时列表，显示静态配置。可检测连接刷新。"}
+                        </small>
+                      )}
                       {bridged && (
                         <div
                           className={
@@ -559,17 +606,26 @@ export default function AiStudio({ onClose }: { onClose: () => void }) {
                       思考强度
                       <select
                         aria-label="LLM 思考强度"
-                        value={connection.reasoningEffort}
+                        value={
+                          efforts.includes(connection.reasoningEffort)
+                            ? connection.reasoningEffort
+                            : "default"
+                        }
                         onChange={(e) =>
                           editConnection({
                             reasoningEffort: e.target.value as
-                              "low" | "medium" | "high",
+                              keyof typeof effortLabels | "default",
                           })
                         }
                       >
-                        <option value="low">低</option>
-                        <option value="medium">中</option>
-                        <option value="high">高</option>
+                        <option value="default">模型默认</option>
+                        {Object.entries(effortLabels)
+                          .filter(([id]) => efforts.includes(id))
+                          .map(([id, label]) => (
+                            <option key={id} value={id}>
+                              {label}
+                            </option>
+                          ))}
                       </select>
                     </label>
                   )}
@@ -690,8 +746,7 @@ export default function AiStudio({ onClose }: { onClose: () => void }) {
                   disabled={busy}
                   onClick={() =>
                     void run(async () => {
-                      await save();
-                      setMessage("设置已保存");
+                      await save("设置已保存");
                     })
                   }
                 >

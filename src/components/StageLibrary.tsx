@@ -1,6 +1,16 @@
+import { FilterMenu, displayName } from "./StudioTools";
 import { useState, useEffect, useMemo, type PointerEvent } from "react";
 import { createPortal } from "react-dom";
-import { Check, Copy, ImagePlus, Plus, Search, Star, X } from "lucide-react";
+import {
+  Check,
+  Copy,
+  Replace,
+  ImagePlus,
+  Plus,
+  Search,
+  Star,
+  X,
+} from "lucide-react";
 import { type Asset } from "../../shared/model";
 import {
   type Card,
@@ -415,12 +425,10 @@ export function MaterialEditor({
                     await window.desktop.removePersonalMaterial(card.id);
                     reload();
                   } else
-                    useStore
-                      .getState()
-                      .command({
-                        kind: "materials",
-                        materials: p.materials.filter((m) => m.id !== card.id),
-                      });
+                    useStore.getState().command({
+                      kind: "materials",
+                      materials: p.materials.filter((m) => m.id !== card.id),
+                    });
                   close();
                 })
               }
@@ -438,8 +446,10 @@ export function StageLibrary({
   cards,
   edit,
   drag,
+  context,
   apply,
   stage,
+  replace,
   filter,
   changeFilter,
   slot,
@@ -449,7 +459,9 @@ export function StageLibrary({
   cycle,
   extract,
   setExtract,
+  favoritePersonal,
 }: {
+  favoritePersonal: (card: Card) => Promise<void>;
   cards: Card[];
   edit: (c: Card) => void;
   drag: (
@@ -461,8 +473,10 @@ export function StageLibrary({
     click?: () => void,
     thumb?: string,
   ) => void;
+  context: (e: React.MouseEvent, c: Card) => void;
   apply: (c: Card[], whole?: boolean) => void;
   stage: (c: Card) => void;
+  replace?: (c: Card) => void;
   filter: string;
   changeFilter: (v: string) => void;
   slot: Slot | "";
@@ -483,7 +497,9 @@ export function StageLibrary({
     }
   });
   const [q, setQ] = useState<string>(prev.q ?? ""),
-    [size, setSize] = useState<number>(prev.size ?? 96),
+    [size, setSize] = useState<number>(
+      prev.size === 96 ? 92 : (prev.size ?? 92),
+    ),
     [kind, setKind] = useState<string>(prev.kind ?? "all");
   const [selected, setSelected] = useState<string[]>([]);
   useEffect(() => {
@@ -530,52 +546,57 @@ export function StageLibrary({
             onChange={(e) => setQ(e.target.value)}
           />
         </label>
-        <select
-          value={kind}
-          aria-label="按来源筛选"
-          onChange={(e) => setKind(e.target.value)}
+        <FilterMenu
+          label="素材库筛选与添加方式"
+          count={Number(kind !== "all") + Number(!!slot) + Number(extract)}
         >
-          <option value="all">所有来源</option>
-          <option value="images">有图片</option>
-          <option value="text">有文字</option>
-          <option value="graph">工作流节点</option>
-          <option value="cards">独立卡片</option>
-          <option value="star">星标</option>
-        </select>
-        <select
-          aria-label="素材卡大小"
-          value={size}
-          onChange={(e) => setSize(Number(e.target.value))}
-        >
-          {[72, 96, 136].map((n, i) => (
-            <option key={n} value={n}>
-              {["小图", "中图", "大图"][i]}
-            </option>
-          ))}
-        </select>
-        <select
-          aria-label="添加到栏目"
-          value={slot}
-          onChange={(e) => setSlot(e.target.value as Slot | "")}
-        >
-          <option value="">按用途添加</option>
-          {slotKeys.map((k) => (
-            <option key={k} value={k}>
-              加入{slots[k]}
-            </option>
-          ))}
-        </select>
-        <button className="puzzle-scope-pill" onClick={cycle}>
-          {scope}
-        </button>
-        <label title="仅影响接下来添加到栏目的图片，已添加的卡片保留原有方式。每张新图会增加一次模型调用，相同提取结果可复用。">
-          <input
-            type="checkbox"
-            checked={extract}
-            onChange={(e) => setExtract(e.target.checked)}
-          />
-          新图单独提取
-        </label>
+          <select
+            value={kind}
+            aria-label="按来源筛选"
+            onChange={(e) => setKind(e.target.value)}
+          >
+            <option value="all">所有来源</option>
+            <option value="images">有图片</option>
+            <option value="text">有文字</option>
+            <option value="graph">工作流节点</option>
+            <option value="cards">独立卡片</option>
+            <option value="star">星标</option>
+          </select>
+          <select
+            aria-label="素材卡大小"
+            value={size}
+            onChange={(e) => setSize(Number(e.target.value))}
+          >
+            {[72, 92, 136].map((n, i) => (
+              <option key={n} value={n}>
+                {["小图", "中图", "大图"][i]}
+              </option>
+            ))}
+          </select>
+          <select
+            aria-label="添加到栏目"
+            value={slot}
+            onChange={(e) => setSlot(e.target.value as Slot | "")}
+          >
+            <option value="">按用途添加</option>
+            {slotKeys.map((k) => (
+              <option key={k} value={k}>
+                加入{slots[k]}
+              </option>
+            ))}
+          </select>
+          <button className="puzzle-scope-pill" onClick={cycle}>
+            {scope}
+          </button>
+          <label title="仅影响接下来添加到栏目的图片，已添加的卡片保留原有方式。每张新图会增加一次模型调用，相同提取结果可复用。">
+            <input
+              type="checkbox"
+              checked={extract}
+              onChange={(e) => setExtract(e.target.checked)}
+            />
+            新图单独提取
+          </label>
+        </FilterMenu>
         {picked.length > 0 && (
           <button
             className="graph-button graph-primary"
@@ -643,8 +664,7 @@ export function StageLibrary({
                 )
               }
               onContextMenu={(e) => {
-                e.preventDefault();
-                edit(c);
+                context(e, c);
               }}
               onKeyDown={(e) => {
                 if (e.target === e.currentTarget && e.key === "Enter") edit(c);
@@ -663,9 +683,48 @@ export function StageLibrary({
               )}
               <strong>
                 {c.starred ? "★ " : ""}
-                {c.name}
+                {displayName(c.name)}
               </strong>
               <div data-dock-action="1" className="tile-actions">
+                <button
+                  title={c.starred ? "取消收藏" : "收藏"}
+                  aria-label={"收藏 " + c.name}
+                  aria-pressed={!!c.starred}
+                  onClick={async () => {
+                    const state = useStore.getState();
+                    if (c.live) {
+                      const graph = state.project.promptGraph;
+                      state.command({
+                        kind: "prompt-graph",
+                        graph: {
+                          ...graph,
+                          nodes: graph.nodes.map((n) =>
+                            n.id === c.live?.id
+                              ? { ...n, starred: !n.starred }
+                              : n,
+                          ),
+                        },
+                      });
+                      return;
+                    }
+                    if (!c.assets) {
+                      state.command({
+                        kind: "materials",
+                        materials: state.project.materials.map((m) =>
+                          m.id === c.id ? { ...m, starred: !m.starred } : m,
+                        ),
+                      });
+                      return;
+                    }
+                    try {
+                      await favoritePersonal(c);
+                    } catch (error) {
+                      useStore.getState().notify(String(error));
+                    }
+                  }}
+                >
+                  <Star size={13} fill={c.starred ? "currentColor" : "none"} />
+                </button>
                 <button
                   aria-label={"选择 " + c.name}
                   aria-pressed={selected.includes(c.id)}
@@ -682,6 +741,15 @@ export function StageLibrary({
                     <ImagePlus size={14} />
                   </button>
                 )}
+                {thumb && replace && (
+                  <button
+                    title="替换当前主图，保留方案并清空本次要求"
+                    aria-label={"替换主图 " + c.name}
+                    onClick={() => replace(c)}
+                  >
+                    <Replace size={14} />
+                  </button>
+                )}
                 {whole && !c.recipe && (
                   <button
                     title="接入本图全部方案"
@@ -696,7 +764,9 @@ export function StageLibrary({
                   title={
                     c.recipe
                       ? "套用组合"
-                      : "添加到" + (slot ? slots[slot] : slots[cardSlot(c)])
+                      : scope +
+                        " · 添加到" +
+                        (slot ? slots[slot] : slots[cardSlot(c)])
                   }
                   onClick={() => apply([c])}
                 >

@@ -11,6 +11,7 @@ import { useAssetPreferences } from "./asset-preferences";
 import { useStore } from "./store";
 import { graphInsertionPoint } from "./workbench-view";
 import {
+  dressNewCharacters,
   collectReusableGraphNodes,
   batchSwapSourceAcrossGraph,
   projectPuzzleWorkspace,
@@ -369,6 +370,7 @@ export function attachCards(
     s.notify("未添加，请检查是否重复、引用自身或未选择方案");
     return false;
   }
+  Object.assign(g, dressNewCharacters(p, g, p.promptGraph));
   const problem = graphProblem(g);
   if (problem) {
     s.notify(problem);
@@ -416,7 +418,11 @@ export function recipeOf(p: Project, group: PuzzleGroup): Material {
     recipe: { groupId: group.id, node },
   };
 }
-export function applyRecipe(card: Card, targetBoardId?: string) {
+export function applyRecipe(
+  card: Card,
+  targetBoardId?: string,
+  replace?: string,
+) {
   const boardId = targetBoardId ?? crypto.randomUUID();
   if (!card.recipe) return;
   const s = useStore.getState(),
@@ -430,9 +436,34 @@ export function applyRecipe(card: Card, targetBoardId?: string) {
     g.nodes.map((n) => [n.id, crypto.randomUUID() as string]),
   );
   const graph = structuredClone(p.promptGraph);
+  if (replace) {
+    if (!board?.groups.some((v) => v.id === replace)) return;
+    ids.set(groupId, replace);
+    graph.nodes = graph.nodes.filter((n) => n.id !== replace);
+    graph.edges = graph.edges.filter((e) => e.to !== replace);
+  }
   const blank =
     !board || board.groups.some((g) => g.node.blankBoardId === boardId);
+  // Reuse detached snapshots on repeated preset changes. Never merge two
+  // distinct roles or remove a user's node just because the values match.
+  const reused = new Set<string>();
+  const snapshot = ({ id, x, y, ...data }: PromptGraphNode) =>
+    JSON.stringify(data);
   for (const n of g.nodes) {
+    if (replace && n.kind === "reference") {
+      const match = graph.nodes.find(
+        (v) =>
+          v.kind === "reference" &&
+          !reused.has(v.id) &&
+          !graph.edges.some((e) => e.from === v.id || e.to === v.id) &&
+          snapshot(n) === snapshot(v),
+      );
+      if (match) {
+        ids.set(n.id, match.id);
+        reused.add(match.id);
+        continue;
+      }
+    }
     const next = {
       ...n,
       id: ids.get(n.id)!,
@@ -464,6 +495,12 @@ export function applyRecipe(card: Card, targetBoardId?: string) {
     });
   const id = ids.get(groupId)!;
   if (!blank) graph.edges.unshift({ from: boardId, to: id });
+  const previous = replace && p.promptGraph.nodes.find((n) => n.id === replace);
+  const current = graph.nodes.find((n) => n.id === id);
+  if (previous && current) {
+    current.x = previous.x;
+    current.y = previous.y;
+  }
   const assets =
     card.assets?.filter((a) => !p.assets.some((x) => x.id === a.id)) ?? [];
   if (

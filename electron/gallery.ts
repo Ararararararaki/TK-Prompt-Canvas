@@ -833,9 +833,9 @@ export class ToolkitGallery {
     });
   }
 
-  async import(key: string) {
+  async import(key: string,sample=false) {
     const picture = await this.getPicture(key);
-    const { bytes } = await this.previewImage(picture, "full");
+    const { bytes } = await this.previewImage(picture, sample?"hover":"full");
     return storeManagedImage(
       this.registry,
       bytes,

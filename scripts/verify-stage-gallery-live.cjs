@@ -35,6 +35,16 @@ async function main() {
     );
     await win.getByRole("button", { name: "画廊", exact: true }).click();
     const gallery = win.getByRole("region", { name: "TK 多重画廊" });
+    await gallery.locator(".studio-filter").click();
+    const toggle = gallery.getByLabel("独立画廊");
+    await toggle.waitFor();
+    assert(await toggle.isChecked());
+    await toggle.uncheck();
+    await gallery.getByText("随 ComfyUI").waitFor();
+    await toggle.check();
+    await gallery.getByRole("button", { name: "重启画廊" }).click();
+    await gallery.getByRole("button", { name: "重启画廊" }).waitFor();
+    console.log("PASS gallery mode switch");
     const labels = () =>
       gallery
         .locator(".gallery-item")
@@ -42,7 +52,7 @@ async function main() {
           nodes.map((n) => n.getAttribute("aria-label").split("#").at(-1)),
         );
     await gallery.getByLabel("画廊图源").selectOption("danbooru");
-    await gallery.getByRole("button", { name: /^筛选/ }).click();
+    if(!(await gallery.getByLabel("时间").isVisible()))await gallery.locator(".studio-filter").click();
     const filters = win.getByRole("region", { name: "画廊筛选" });
     await filters.getByLabel("时间").selectOption("1year");
     await filters.getByLabel("最低评分").selectOption("50");

@@ -45,7 +45,7 @@ export async function importGalleryImage(
   const state = useStore.getState();
   state.notify("正在读取画廊原图");
   try {
-    const asset = await window.desktop.galleryImport(key);
+    const asset = await window.desktop.galleryImport(key,localStorage.getItem("stage.original")!=="1");
     if (useStore.getState().project.id === state.project.id)
       addImported(
         { assets: [asset], errors: [] },

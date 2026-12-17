@@ -350,3 +350,31 @@ export function runQuickImagePrompt(
     transform.id,
   );
 }
+
+export function removeGraphCards(ids: string[]) {
+  const removed = new Set(ids);
+  return updatePromptGraph((state) => ({
+    nodes: state.nodes
+      .filter((item) => !removed.has(item.id))
+      .map((item) =>
+        item.kind === "transform" &&
+        ((item.anchorId && removed.has(item.anchorId)) ||
+          (item.identityId && removed.has(item.identityId)))
+          ? {
+              ...item,
+              anchorId:
+                item.anchorId && removed.has(item.anchorId)
+                  ? undefined
+                  : item.anchorId,
+              identityId:
+                item.identityId && removed.has(item.identityId)
+                  ? undefined
+                  : item.identityId,
+            }
+          : item,
+      ),
+    edges: state.edges.filter(
+      ({ from, to }) => !removed.has(from) && !removed.has(to),
+    ),
+  }));
+}

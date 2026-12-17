@@ -3,7 +3,11 @@ import type { AiConfig } from "./ai";
 export function hasVisionReasoningControl(
   config: Pick<AiConfig, "transport" | "source" | "provider" | "model" | "url">,
 ) {
-  if (config.transport === "bridge") return true;
+  if (
+    config.transport === "bridge" ||
+    (config.source === "dsh" && config.provider === "workbuddy")
+  )
+    return true;
   if (!/^deepseek-(?:v4(?:[.-]|$)|flash$)/i.test(config.model.trim()))
     return false;
   if (config.source === "dsh") return config.provider === "opencode-go";

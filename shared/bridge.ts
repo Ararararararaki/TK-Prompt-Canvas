@@ -66,6 +66,7 @@ export interface DesktopBridge {
   personalMaterials(): Promise<{card:Material;assets:Asset[]}[]>;
   savePersonalMaterial(card:Material): Promise<void>;
   removePersonalMaterial(id:string): Promise<void>;
+  galleryMode(enabled?:boolean,restart?:boolean):Promise<{enabled:boolean;running:boolean}>;
   gallerySources(): Promise<GallerySource[]>;
   gallerySearch(input: {
     source: string;
@@ -76,7 +77,7 @@ export interface DesktopBridge {
     requestId?: string;
   }): Promise<GalleryPage>;
   galleryCancel(requestId: string): Promise<boolean>;
-  galleryImport(key: string): Promise<Asset>;
+  galleryImport(key: string, sample?:boolean): Promise<Asset>;
   gallerySuggest(input: {
     source: string;
     query: string;

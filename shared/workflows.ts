@@ -1,3 +1,4 @@
+import {stageWorkflowId,stageGraph} from "./stage-generation";
 import { z } from "zod";
 import type { Project } from "./model";
 import type { LoraResource } from "./loras";
@@ -191,7 +192,9 @@ export function prepareWorkflow(
   "graph" | "errors" | "warnings" | "changes" | "loras" | "historyMode"
 > {
   if (workflow.history) return prepareHistoryWorkflow(project, workflow, info);
-  const graph = structuredClone(workflow.graph),
+  const params=project.generation.parameters;
+ const stage=workflow.id===stageWorkflowId;
+ const graph = stage?stageGraph(params.stageSecond===true,params.stageUpscale===true):structuredClone(workflow.graph),
     errors: string[] = [],
     warnings: string[] = [],
     changes: GenerationPreview["changes"] = [];
@@ -217,7 +220,7 @@ export function prepareWorkflow(
   let positive = "",
     width = project.canvas.width,
     height = project.canvas.height;
-  if (graphOutputId) {
+  if(stage){positive=String(params.stageText??"");width=Number(params["130:width"]);height=Number(params["130:height"])}else if (graphOutputId) {
     const output = project.promptGraph.nodes.find(
       (node) => node.id === graphOutputId && node.kind !== "reference",
     );
@@ -314,6 +317,7 @@ export function prepareWorkflow(
   for (const [name, value] of Object.entries(
     project.generation.parameters || {},
   )) {
+    if(stage&&["stageText","stageSecond","stageUpscale"].includes(name))continue;
     if (graphOutputId && ["positive", "width", "height"].includes(name))
       continue;
     set(name, value);

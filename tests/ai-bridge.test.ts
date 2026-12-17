@@ -456,3 +456,76 @@ test("Vision with transport=bridge sends the bridge payload, keeps the skill tex
     await service.stop();
   }
 });
+
+test("worker chat translates HTTP 400 model mismatch, HTTP 401 auth failure, and HTTP 400 unsupported image without leaking upstream URLs", async () => {
+  const scenarios = [
+    {
+      status: 400,
+      model: "cn:glm-5.3-flash",
+      error: {
+        type: "server_error",
+        message:
+          "Model cn:glm-5.3-flash isn't included in OpenCode Go. See https://opencode.ai/console/go and sk-secret-test.",
+      },
+      match: [/cn:glm-5\.3-flash/, /不支持/, /跟随连接默认/],
+      forbid: [/opencode\.ai/, /sk-secret-test/],
+    },
+    {
+      status: 401,
+      model: "gemini-4-argon",
+      error: {
+        type: "authentication_error",
+        message: "Invalid key at https://secret-internal.example/auth",
+      },
+      match: [/鉴权失败/, /HTTP 401/],
+      forbid: [/secret-internal\.example/, /Invalid key/],
+    },
+    {
+      status: 400,
+      model: "text-only-model",
+      error: {
+        type: "invalid_request_error",
+        message: "This model does not support image_url input",
+      },
+      match: [/text-only-model/, /不支持图片输入/, /支持图片/],
+      forbid: [/does not support image_url/],
+    },
+  ];
+  let idx = 0;
+  const server = http.createServer((req, res) => {
+    if (req.url !== "/v1/chat/completions") return res.writeHead(404).end();
+    req.resume();
+    req.on("end", () => {
+      const current = scenarios[idx++];
+      res.writeHead(current.status, { "Content-Type": "application/json" });
+      res.end(JSON.stringify({ error: current.error }));
+    });
+  });
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const { port } = server.address() as any;
+  const worker = new PythonWorker(process.cwd(), process.cwd());
+  try {
+    const messages = [{ role: "user", content: [{ type: "text", text: "hi" }] }];
+    for (const scenario of scenarios) {
+      let thrown = "";
+      try {
+        await worker.call("chat", {
+          connection: {
+            source: "manual",
+            url: `http://127.0.0.1:${port}/v1`,
+            key: "sk-secret-test",
+            model: scenario.model,
+          },
+          messages,
+        });
+      } catch (err) {
+        thrown = err instanceof Error ? err.message : String(err);
+      }
+      for (const re of scenario.match) expect(thrown).toMatch(re);
+      for (const re of scenario.forbid) expect(thrown).not.toMatch(re);
+    }
+  } finally {
+    worker.stop();
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+  }
+});

@@ -149,6 +149,7 @@ export default function Library({
         />
       ) : (
         tab !== "gallery" && (
+          <div className={"resource-query resource-query-"+tab} >
           <label className="search library-search-compact">
             <Search size={13} />
             <input
@@ -167,11 +168,13 @@ export default function Library({
               }
             />
           </label>
+          {tab==="assets"&&<div id="asset-filter-anchor"/>}
+          </div>
         )
       )}
       <div className="library-content">
         {tab === "assets" ? (
-          <AssetBrowser query={query} />
+          <AssetBrowser query={query} clearQuery={()=>setQueries(prev=>({...prev,assets:""}))} />
         ) : tab === "gallery" ? (
           <ToolkitGallery key={p.id} />
         ) : tab === "characters" ? (

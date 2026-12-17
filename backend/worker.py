@@ -78,6 +78,43 @@ def list_api_models(client, connection, headers):
     }
 
 
+# CN gateway capability fallback (workbuddy2api upstream/effort_catalog.go).
+def buddy_efforts(model):
+    return {
+        'cn:deepseek-v4-flash': ['low','high','max'],
+        'cn:deepseek-v4.1-flash': ['low','high','max'],
+        'cn:deepseek-v4-pro': ['low','high','xhigh'],
+        'cn:glm-5.3': ['low','high','max'],
+        'cn:glm-5.3-flash': ['low','high','max'],
+        'cn:glm-5.2': ['high','xhigh'],
+        'cn:hy4-preview': ['high'],
+        'cn:kimi-k3-1': ['medium'],
+    }.get(model, [])
+
+
+def catalog():
+    import httpx
+    result = connections.catalog()
+    for provider in result['providers']:
+        if provider['id'] != 'workbuddy':
+            continue
+        if urlsplit(provider['url']).hostname in ('127.0.0.1','localhost','::1'):
+            try:
+                c = connections.resolve({'source':'dsh','provider':'workbuddy'})
+                if c['base_url'] != provider['url']:
+                    continue
+                with httpx.Client(trust_env=False,timeout=3) as client:
+                    ids = list_api_models(client,c,{'Authorization':'Bearer '+c['key']})['models']
+                if ids:
+                    provider['models'] = [{'id':i,'name':i} for i in ids]
+                    provider['live'] = True
+            except (ValueError,httpx.HTTPError,OSError):
+                pass  # Offline: retain the static DSH list.
+        for m in provider['models']:
+            m['reasoning'] = buddy_efforts(m['id'])
+    return result
+
+
 def llm(options,messages=None,max_tokens=4096,allow_empty=False,preserve_body=False):
     import httpx
     c=connections.resolve(options)
@@ -92,7 +129,13 @@ def llm(options,messages=None,max_tokens=4096,allow_empty=False,preserve_body=Fa
                 return list_api_models(client, c, headers)
             if not c['model']: raise ValueError('模型 ID 不能为空')
             payload={'model':c['model'],'messages':messages,'stream':False,'max_tokens':max(1024,min(16384,int(max_tokens)))}
-            if supports_reasoning(c):
+            if c['provider']=='workbuddy':
+                effort=options.get('reasoningEffort')
+                if effort=='off':
+                    payload['thinking']={'type':'disabled'}
+                elif effort in buddy_efforts(c['model']):
+                    payload.update(thinking={'type':'enabled'},reasoning_effort=effort)
+            elif supports_reasoning(c) and options.get('reasoningEffort','low') in ('low','medium','high'):
                 payload['reasoning_effort']=options.get('reasoningEffort','low')
             with client.stream('POST',c['base_url']+'/chat/completions',headers=headers,json=payload) as r:
                 if r.status_code!=200:
@@ -101,7 +144,7 @@ def llm(options,messages=None,max_tokens=4096,allow_empty=False,preserve_body=Fa
                     except (ValueError, AttributeError): error = None
                     if isinstance(error, dict) and error.get('type') == 'MissingSessionID':
                         raise ValueError('该 API 要求会话标识。请检查「API 会话标识」设置。')
-                    raise ValueError(provider_error(error, r.status_code))
+                    raise ValueError(provider_error(error, r.status_code, c.get('model')))
                 if 'text/event-stream' in r.headers.get('content-type',''):
                     parts=[];finish=None;size=0;refused=False
                     for line in r.iter_lines():
@@ -109,7 +152,7 @@ def llm(options,messages=None,max_tokens=4096,allow_empty=False,preserve_body=Fa
                         line=line[5:].strip()
                         if not line or line=='[DONE]':continue
                         d=json.loads(line)
-                        if d.get('error'):raise ValueError(provider_error(d['error']))
+                        if d.get('error'):raise ValueError(provider_error(d['error'], model=c.get('model')))
                         for choice in d.get('choices',[]):
                             if choice.get('index',0)!=0:continue
                             delta=choice.get('delta',{})
@@ -124,7 +167,7 @@ def llm(options,messages=None,max_tokens=4096,allow_empty=False,preserve_body=Fa
                         raw+=chunk
                         if len(raw)>8*1024*1024:raise ValueError('模型响应过大')
                     document=json.loads(raw)
-                    if document.get('error'):raise ValueError(provider_error(document['error']))
+                    if document.get('error'):raise ValueError(provider_error(document['error'], model=c.get('model')))
                     choice=(document.get('choices') or [{}])[0];message=choice.get('message',{})
                     refused = refusal(message)
                     text=body_text(message.get('content'));finish=choice.get('finish_reason')
@@ -153,7 +196,7 @@ def main():
                 import onnxruntime as ort
                 result=ort.get_available_providers()
             elif op=='wd14':result=tagger.infer(a['path'],a['options'],cache);result['elapsed']=round(time.monotonic()-start,3)
-            elif op=='catalog':result=connections.catalog()
+            elif op=='catalog':result=catalog()
             elif op=='graph-skills':result=graph_skills.catalog(a.get('directories',[]))
             elif op=='graph-skill-instructions':result=graph_skills.instructions(a.get('directories',[]),a['id'],a['format'])
             elif op=='bridge-health':result=connections.bridge_part(a.get('url'))

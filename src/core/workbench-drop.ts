@@ -166,11 +166,12 @@ function writePuzzleHistory(key:string,items: PuzzleHistoryEntry[]) {
 }
 
 export const usePuzzleHistory = create<{
-  items: PuzzleHistoryEntry[];key:string;open:(id:string)=>void;
+  items: PuzzleHistoryEntry[];forget:(id:string)=>void;key:string;open:(id:string)=>void;
   record: (entry: Omit<PuzzleHistoryEntry, "timestamp">) => void;
   clear: () => void;
 }>((set,get) => ({
   items: [],key:PUZZLE_HISTORY_KEY,
+ forget(id){const items=get().items.filter(e=>{const d=e.payload;return !(d.kind==="material"&&d.id===id||d.kind==="graph-node"&&d.nodeId===id)});writePuzzleHistory(get().key,items);set({items})},
   open(id){const key=PUZZLE_HISTORY_KEY+":"+id;if(get().key!==key)set({key,items:readPuzzleHistory(key)})},
   record(entry) {
     set((state) => {

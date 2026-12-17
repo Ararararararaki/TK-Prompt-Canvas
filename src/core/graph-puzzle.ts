@@ -784,6 +784,20 @@ export function clonePuzzleGroupToImage(
   return ok ? newId : null;
 }
 
+export function dressNewCharacters(p:Project,g:PromptGraph,previous:PromptGraph){
+ if(typeof localStorage==="undefined"||localStorage.getItem("stage.dress")!=="1")return g;
+ const nodes=[...g.nodes],edges=[...g.edges];
+ for(const e of g.edges){
+ if(e.purpose!=="identity"||previous.edges.some(v=>v.to===e.to&&v.from===e.from)||edges.some(v=>v.to===e.to&&v.forPerson===e.from&&v.slot==="clothes"))continue;
+ const source=nodes.find(n=>n.id===e.from);
+ if(!source||isGenerationNode(source))continue;
+ const copy={...source,id:crypto.randomUUID(),...graphInsertionPoint(p,nodes)};
+ nodes.push(copy);
+ if(source.kind!=="reference")for(const link of g.edges.filter(v=>v.to===source.id))edges.push({...link,to:copy.id});
+ edges.push({from:copy.id,to:e.to,purpose:"context",slot:"clothes",autoDress:true,forPerson:e.from})
+ }
+ return {nodes,edges}
+}
 function insertEdgeAtOrder(
   edges: PromptGraph["edges"],
   targetId: string,
@@ -894,7 +908,7 @@ export function attachCharacterToPuzzleGroup(
       edge,
       options.insertIndex,
     );
-    return { nodes, edges };
+    return dressNewCharacters(project,{nodes,edges},graph);
   });
 }
 
@@ -942,7 +956,7 @@ export function attachCharacterGroupToPuzzleGroup(
       );
       if (cursor !== undefined && cursor >= 0) cursor++;
     }
-    return { nodes, edges };
+    return dressNewCharacters(project,{nodes,edges},graph);
   });
 }
 
@@ -995,7 +1009,7 @@ export function attachCharacterGroupAsParallel(
       });
     }
   }
-  const ok = updatePromptGraph(() => ({ nodes, edges }));
+  const ok = updatePromptGraph(() => dressNewCharacters(project,{ nodes, edges },graph));
   return ok ? group.id : null;
 }
 
@@ -1220,9 +1234,15 @@ export function detachSourceFromPuzzleGroup(
   cleanupHelper = true,
 ) {
   return updatePromptGraph((graph) => {
+    const helpers = new Set(graph.edges.filter(e=>e.to===groupId&&e.autoDress&&e.forPerson===fromId&&e.slot==="clothes").map(e=>e.from));
     const remainingEdges = graph.edges.filter(
-      (edge) => !(edge.from === fromId && edge.to === groupId),
+      (edge) => !(edge.to===groupId&&(edge.from===fromId||helpers.has(edge.from))),
     );
+    if(helpers.size){
+     for(const id of helpers)if(remainingEdges.some(e=>e.from===id))helpers.delete(id);
+     if(graph.nodes.some(n=>n.id===fromId&&n.materialId)&&!remainingEdges.some(e=>e.to===fromId||e.from===fromId))helpers.add(fromId);
+     return {nodes:graph.nodes.filter(n=>!helpers.has(n.id)),edges:remainingEdges.filter(e=>!helpers.has(e.to))}
+    }
     const snapshot = graph.nodes.find((n) => n.id === fromId && n.materialId);
     if (
       snapshot &&
@@ -1552,7 +1572,7 @@ export function attachExistingNodeToPuzzleGroup(
     };
 
     if (options?.insertIndex === undefined) {
-      return { ...current, edges: [...current.edges, newEdge] };
+      return dressNewCharacters(project,{ ...current, edges: [...current.edges, newEdge] },current);
     }
 
     // Splice at requested visual slot index among edges entering groupId
@@ -1567,7 +1587,7 @@ export function attachExistingNodeToPuzzleGroup(
     } else {
       edges.splice(anchorPos, 0, newEdge);
     }
-    return { ...current, edges };
+    return dressNewCharacters(project,{...current,edges},current);
   });
 }
 
@@ -1622,7 +1642,7 @@ export function batchApplyNodeToGroups(
       applied += 1;
     }
 
-    return applied > 0 ? { ...current, edges: nextEdges } : current;
+    return applied > 0 ? dressNewCharacters(useStore.getState().project,{ ...current, edges: nextEdges },current) : current;
   });
 
   return ok ? applied : 0;

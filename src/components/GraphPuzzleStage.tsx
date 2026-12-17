@@ -1,3 +1,6 @@
+import { DrawerGrip, FilterMenu, displayName } from "./StudioTools";
+import { StageGenerator, useStageResults } from "./StageGenerator";
+import { removeGraphCards } from "../core/prompt-graph";
 import {
   useEffect,
   useMemo,
@@ -70,11 +73,7 @@ import {
   type PuzzleBoard,
   type PuzzleGroup,
 } from "../core/graph-puzzle";
-import {
-  commitGraphInstruction,
-  updatePromptGraph,
-  usePromptGraphRun,
-} from "../core/prompt-graph";
+import { updatePromptGraph, usePromptGraphRun } from "../core/prompt-graph";
 import { useStore } from "../core/store";
 import {
   FILMSTRIP_RANGES,
@@ -114,18 +113,21 @@ import {
   rememberGraphSkill,
   promoteGraphPromptDefaults,
 } from "../core/graph-prompt-prefs";
-import { GRAPH_SKILLS } from "../../shared/graph-prompt-options";
+import {
+  graphSkillFormatOf,
+  GRAPH_SKILLS,
+} from "../../shared/graph-prompt-options";
 import "./graph-puzzle.css";
 import "./stage-library.css";
 
 const QUICK_BAR_KEY = "tk-puzzle-quickbar-v1";
 const DOCK_HEIGHT_KEY = "tk-puzzle-dock-height-v1";
-const MIN_DOCK_HEIGHT = 68;
+const MIN_DOCK_HEIGHT = 72;
 const DEFAULT_DOCK_HEIGHT = 158;
 
 function readQuickBarOpen() {
   try {
-    return localStorage.getItem(QUICK_BAR_KEY) !== "0";
+    return localStorage.getItem(QUICK_BAR_KEY) === "1";
   } catch {
     return true;
   }
@@ -142,8 +144,7 @@ function clampDockHeight(value: number) {
 function readDockHeight() {
   try {
     const raw = Number(localStorage.getItem(DOCK_HEIGHT_KEY));
-    if (Number.isFinite(raw) && raw >= MIN_DOCK_HEIGHT)
-      return clampDockHeight(raw);
+    if (Number.isFinite(raw) && raw > 0) return clampDockHeight(raw);
   } catch {}
   return DEFAULT_DOCK_HEIGHT;
 }
@@ -157,6 +158,7 @@ const EMPTY_GROUPS: NonNullable<
 
 export default function GraphPuzzleStage({
   selected,
+  inspectorId,
   onSelectNode,
   onOpenDetails,
   onRunCard,
@@ -164,8 +166,9 @@ export default function GraphPuzzleStage({
   onViewFailure,
 }: {
   selected: string | null;
+  inspectorId?: string;
   onSelectNode: (id: string | null) => void;
-  onOpenDetails: (id: string) => void;
+  onOpenDetails: (id: string, toggle?: boolean) => void;
   onRunCard: (id: string, force?: boolean) => void;
   onPreviewAsset: (asset: Asset) => void;
   onViewFailure: (id: string) => void;
@@ -235,7 +238,59 @@ export default function GraphPuzzleStage({
   const [catalogSlot, setCatalogSlot] = useState<Slot | "">("");
   const [extract, setExtract] = useState(!!memory.extract);
   const [pin, setPin] = useState("");
-  const [filmHeight, setFilmHeight] = useState<number>(memory.height ?? 112);
+  const historyDialog = useRef<HTMLDialogElement>(null);
+  const [autoDress, setAutoDress] = useState(
+    () => localStorage.getItem("stage.dress") === "1",
+  );
+  const [original, setOriginal] = useState(
+    () => localStorage.getItem("stage.original") === "1",
+  );
+  const [menu, setMenu] = useState<{ card: Card; x: number; y: number } | null>(
+    null,
+  );
+  function context(e: React.MouseEvent, card: Card) {
+    e.preventDefault();
+    e.stopPropagation();
+    setMenu({ card, x: e.clientX, y: e.clientY });
+  }
+  useEffect(() => {
+    const esc = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMenu(null);
+    };
+    window.addEventListener("keydown", esc);
+    return () => window.removeEventListener("keydown", esc);
+  }, []);
+  async function deleteCard(c: Card) {
+    if (
+      !window.confirm(
+        c.live
+          ? "删除工作流节点「" +
+              c.name +
+              "」及其连线？会影响使用它的方案，可撤销。"
+          : "从" +
+              (c.assets ? "个人库" : "项目") +
+              "删除「" +
+              c.name +
+              "」？已添加的内容保留。",
+      )
+    )
+      return;
+    try {
+      if (c.live) {
+        if (!removeGraphCards([c.live.id])) return;
+      } else if (c.assets) {
+        await window.desktop.removePersonalMaterial(c.id);
+        reloadPersonal();
+      } else
+        useStore.getState().command({
+          kind: "materials",
+          materials: project.materials.filter((m) => m.id !== c.id),
+        });
+      usePuzzleHistory.getState().forget(c.id);
+    } catch (err) {
+      useStore.getState().notify(String(err));
+    }
+  }
   const [filmSearch, setFilmSearch] = useState<string>(memory.search ?? "");
   const [recent, setRecent] = useState<boolean>(!!memory.recent);
   const [visits, setVisits] = useState<string[]>(memory.visits ?? []);
@@ -253,7 +308,7 @@ export default function GraphPuzzleStage({
   >(memory.groups ?? {});
   const [quickBarOpen, setQuickBarOpen] = useState(readQuickBarOpen);
   const [dockHeight, setDockHeight] = useState(readDockHeight);
-  const [resizingDock, setResizingDock] = useState(false);
+
   const [dockTab, setDockTab] = useState<
     "nodes" | "history" | "batch" | "starred" | "personal"
   >(memory.tab ?? "nodes");
@@ -337,10 +392,30 @@ export default function GraphPuzzleStage({
   }, [activeBoard?.imageNode.id, activeGroup?.id]);
 
   // 队列显示范围：0 = 全部；否则只显示最近 N 张，当前主图始终保留。
+  const historyNames = useMemo(
+    () =>
+      new Map(
+        boards.map((board, index) => {
+          const raw = board.asset?.name ?? board.imageNode.label;
+          const alias = !board.asset
+            ? raw.replace(/^空白创作\s+(\d+)$/, "空白创作 #$1")
+            : /^剪贴板[-_ ]+(?:\d{10,}|[a-f0-9]{16,})/i.test(raw)
+              ? `剪贴板 #${index + 1}`
+              : displayName(raw, "主图");
+          return [board.imageNode.id, alias] as const;
+        }),
+      ),
+    [boards],
+  );
   const visibleBoards = useMemo(() => {
     const q = filmSearch.trim().toLowerCase();
     let list = boards.filter((b) =>
-      [b.imageNode.label, b.asset?.name, ...b.groups.map((g) => g.node.label)]
+      [
+        historyNames.get(b.imageNode.id),
+        b.imageNode.label,
+        b.asset?.name,
+        ...b.groups.map((g) => g.node.label),
+      ]
         .join(" ")
         .toLowerCase()
         .includes(q),
@@ -360,6 +435,7 @@ export default function GraphPuzzleStage({
     return list;
   }, [
     boards,
+    historyNames,
     filmSearch,
     recent,
     visits,
@@ -390,7 +466,7 @@ export default function GraphPuzzleStage({
       filter,
       extract,
       search: filmSearch,
-      height: filmHeight,
+
       recent,
       visits,
     });
@@ -402,7 +478,7 @@ export default function GraphPuzzleStage({
     filter,
     extract,
     filmSearch,
-    filmHeight,
+
     recent,
     visits,
   ]);
@@ -563,7 +639,10 @@ export default function GraphPuzzleStage({
   async function resolveGalleryAsset(key: string): Promise<Asset | null> {
     setImportingGallery(true);
     try {
-      return await window.desktop.galleryImport(key);
+      return await window.desktop.galleryImport(
+        key,
+        localStorage.getItem("stage.original") !== "1",
+      );
     } catch (error) {
       useStore
         .getState()
@@ -1041,6 +1120,12 @@ export default function GraphPuzzleStage({
       const current = usePuzzleBus.getState().drag;
       if (!current) return;
       const hit = document.elementFromPoint(ev.clientX, ev.clientY);
+      if (
+        current.payload.kind === "group-clone" &&
+        hit?.closest("[data-history-trigger]") &&
+        !historyDialog.current?.open
+      )
+        historyDialog.current?.showModal();
       const zone = hit?.closest<HTMLElement>("[data-puzzle-drop]");
       const zt = zone?.dataset.puzzleDrop ?? "";
 
@@ -1097,6 +1182,7 @@ export default function GraphPuzzleStage({
       const zt = zone?.dataset.puzzleDrop ?? "";
 
       if (zone && acceptsZone(current.payload, zt)) {
+        if (zt === "filmstrip-board") historyDialog.current?.close();
         const insertIndex =
           zt === "chars" || zt === "refs"
             ? computeSlotIndex(zone, ev.clientX, ev.clientY)
@@ -1241,6 +1327,26 @@ export default function GraphPuzzleStage({
     useStore.getState().notify("已复制提示词");
   }
 
+  const runs = useStageResults(project);
+  const run = activeGroup && runs.items[activeGroup.id];
+  const output =
+    !pin && run?.selected
+      ? project.assets.find((a) => a.id === run.selected)
+      : undefined;
+  const shown = output ?? activeBoard?.asset;
+  const [folded, setFolded] = useState("");
+  const [expandedResult, setExpandedResult] = useState("");
+  function editResult(id: string, manual: string) {
+    updatePromptGraph((g) => ({
+      ...g,
+      nodes: g.nodes.map((n) =>
+        n.id === id && n.kind !== "reference"
+          ? { ...n, manual: manual || undefined }
+          : n,
+      ),
+    }));
+  }
+  const [generator, setGenerator] = useState("");
   function openGenerateForGroup(group: PuzzleGroup) {
     const genId = ensureGroupGenerationNode(group.id);
     if (genId) onOpenDetails(genId);
@@ -1278,36 +1384,9 @@ export default function GraphPuzzleStage({
   }
 
   function cycleDockHeight() {
-    const next = dockHeight < 140 ? 200 : dockHeight < 280 ? 340 : 112;
+    const next =
+      dockHeight < 180 ? 220 : dockHeight < 280 ? 340 : DEFAULT_DOCK_HEIGHT;
     updateDockHeight(next);
-  }
-
-  function startDockResize(event: ReactPointerEvent<HTMLDivElement>) {
-    if (event.button !== 0) return;
-    event.preventDefault();
-    const startY = event.clientY;
-    const startHeight = dockHeight;
-    let latest = startHeight;
-    setResizingDock(true);
-    document.body.style.cursor = "ns-resize";
-
-    const onMove = (ev: PointerEvent) => {
-      latest = clampDockHeight(startHeight + (startY - ev.clientY));
-      setDockHeight(latest);
-    };
-    const onUp = () => {
-      window.removeEventListener("pointermove", onMove);
-      window.removeEventListener("pointerup", onUp);
-      window.removeEventListener("pointercancel", onUp);
-      setResizingDock(false);
-      document.body.style.cursor = "";
-      try {
-        localStorage.setItem(DOCK_HEIGHT_KEY, String(latest));
-      } catch {}
-    };
-    window.addEventListener("pointermove", onMove);
-    window.addEventListener("pointerup", onUp);
-    window.addEventListener("pointercancel", onUp);
   }
 
   const dragPayload = drag?.payload;
@@ -1431,320 +1510,341 @@ export default function GraphPuzzleStage({
       )}
       {/* Main image history */}
       <div className="puzzle-topbar">
-        <div
-          className={
-            "puzzle-filmstrip" +
-            (stagePrefs.filmstripCollapsed ? " is-collapsed" : "") +
-            (stagePrefs.filmstripDensity === "compact" ? " is-compact" : "")
-          }
-          aria-label="舞台图片队列"
+        <div className="history-tools">
+          <button
+            className="graph-button"
+            data-history-trigger
+            title="展开大图历史，拖动方案到这里可跨图复用"
+            onClick={() => {
+              historyDialog.current?.showModal();
+              if (film.current) film.current.scrollTop = memory.scroll ?? 0;
+            }}
+          >
+            主图历史 {boards.length} ▾
+          </button>
+          <button onClick={createBlank}>空白创作</button>
+          <label title="只影响新添加的角色，同一素材自动加入服装栏并绑定本人">
+            <input
+              type="checkbox"
+              checked={autoDress}
+              onChange={(e) => {
+                setAutoDress(e.target.checked);
+                localStorage.setItem(
+                  "stage.dress",
+                  e.target.checked ? "1" : "0",
+                );
+              }}
+            />
+            角色自带服装
+          </label>
+          <label title="关闭时优先加载中图，图源未提供时使用原图">
+            <input
+              type="checkbox"
+              checked={original}
+              onChange={(e) => {
+                setOriginal(e.target.checked);
+                localStorage.setItem(
+                  "stage.original",
+                  e.target.checked ? "1" : "0",
+                );
+              }}
+            />
+            画廊用原图
+          </label>{" "}
+          <button
+            type="button"
+            data-puzzle-drop="filmstrip-new"
+            className={
+              "puzzle-film-add" +
+              (hotDropKey === "filmstrip-new:::" ? " is-hot" : "")
+            }
+            onClick={() => void importImages()}
+            title="导入本地图片，或直接把左侧「素材 / 画廊」图片拖到这里新增舞台"
+          >
+            <ImagePlus size={13} />
+            <span>{boards.length ? "+ 新增主图" : "选择参考图开始拼图"}</span>
+          </button>
+        </div>
+        <dialog
+          className="stage-history"
+          aria-label="主图历史"
+          ref={historyDialog}
+          onClick={(e) => {
+            if (e.target === e.currentTarget) historyDialog.current?.close();
+          }}
         >
-          <div className="history-tools">
-            <strong>主图历史 {boards.length}</strong>
-            <button
-              type="button"
-              className="puzzle-film-toggle"
-              aria-expanded={!stagePrefs.filmstripCollapsed}
-              aria-label={
-                stagePrefs.filmstripCollapsed ? "展开主图队列" : "收起主图队列"
-              }
-              title={
-                stagePrefs.filmstripCollapsed
-                  ? "展开主图队列"
-                  : "收起主图队列，把顶部空间让给画布"
-              }
-              onClick={() =>
-                stagePrefs.update({
-                  filmstripCollapsed: !stagePrefs.filmstripCollapsed,
-                })
-              }
-            >
-              {stagePrefs.filmstripCollapsed ? (
-                <ChevronRight size={12} />
-              ) : (
-                <ChevronDown size={12} />
-              )}
-            </button>
-
-            {!stagePrefs.filmstripCollapsed && (
-              <>
-                <input
-                  placeholder="搜索主图或方案"
-                  aria-label="搜索主图"
-                  value={filmSearch}
-                  onChange={(e) => setFilmSearch(e.target.value)}
-                />
-                <button
-                  aria-pressed={recent}
-                  onClick={() => setRecent(!recent)}
-                >
-                  最近使用
-                </button>
-                <button onClick={revealBoard}>定位当前</button>
-              </>
-            )}
-            <button onClick={createBlank} className="graph-button">
-              <Plus size={13} />
-              空白创作
-            </button>
-            {stagePrefs.filmstripCollapsed ? (
-              <span
-                className="puzzle-film-collapsed"
-                title="主图队列已收起；点左侧箭头展开"
-              >
-                <Layers size={12} />
-                {boards.length ? `${boards.length} 张主图` : "队列为空"}
-                {activeBoard?.asset
-                  ? ` · 当前「${activeBoard.asset.name}」`
-                  : ""}
-              </span>
-            ) : (
-              <div
-                ref={film}
-                className="history-grid"
-                style={{
-                  height:
-                    visibleBoards.length === 0
-                      ? 0
-                      : visibleBoards.length === 1
-                        ? Math.min(filmHeight, 54)
-                        : filmHeight,
-                }}
-                onScroll={(e) => {
-                  memory.scroll = e.currentTarget.scrollTop;
-                  localStorage.setItem(prefKey, JSON.stringify(memory));
+          {" "}
+          <div
+            className={
+              "puzzle-filmstrip" +
+              (stagePrefs.filmstripDensity === "compact" ? " is-compact" : "")
+            }
+            aria-label="舞台图片队列"
+          >
+            <div className="history-tools">
+              <strong>主图历史 {boards.length}</strong>
+              <input
+                placeholder="搜索主图或方案"
+                aria-label="搜索主图"
+                value={filmSearch}
+                onChange={(e) => setFilmSearch(e.target.value)}
+              />
+              <select
+                className="puzzle-film-range"
+                aria-label="历史排序与定位"
+                value={recent ? "recent" : "default"}
+                onChange={(e) => {
+                  if (e.target.value === "locate") revealBoard();
+                  else setRecent(e.target.value === "recent");
                 }}
               >
-                {hiddenBoardCount > 0 && (
-                  <button
-                    type="button"
-                    className="puzzle-film-more"
-                    title={`队列里还有 ${hiddenBoardCount} 张更早的主图；把显示范围改成「全部」即可看到，主图本身没有被删除`}
-                    onClick={() => stagePrefs.update({ filmstripRange: 0 })}
-                  >
-                    +{hiddenBoardCount}
-                  </button>
-                )}
-                {visibleBoards.map((board) => {
-                  const isActive =
-                    board.imageNode.id === activeBoard?.imageNode.id;
-                  const dropKey = `filmstrip-board:${board.imageNode.id}::`;
-                  return (
-                    <span
-                      key={board.imageNode.id}
-                      className={
-                        "puzzle-film-cell" +
-                        (hotDropKey === dropKey ? " is-hot" : "")
-                      }
-                    >
-                      <button
-                        type="button"
-                        data-puzzle-drop="filmstrip-board"
-                        data-board-id={board.imageNode.id}
-                        className={
-                          "puzzle-film-item" + (isActive ? " active" : "")
-                        }
-                        title={`${board.asset?.name ?? board.imageNode.label} · ${board.groups.length} 组并行\n把任意方案组的「⠿」拖到这里可跨图复用整套阵容`}
-                        onClick={() =>
-                          focusBoard(
-                            board.imageNode.id,
-                            activeGroupByBoard[board.imageNode.id] ??
-                              board.groups[0]?.id,
-                          )
-                        }
-                      >
-                        <span className="puzzle-film-thumb">
-                          {board.asset ? (
-                            <img
-                              src={`tkasset://image/${board.asset.id}`}
-                              alt=""
-                              draggable={false}
-                            />
-                          ) : (
-                            <ImagePlus size={14} />
-                          )}
-                        </span>
-                        <span className="puzzle-film-meta">
-                          <strong>
-                            {board.asset?.name ?? board.imageNode.label}
-                          </strong>
-                          <small>
-                            {board.groups.length} 组并行{" "}
-                            {board.groups.some(
-                              (g) => statuses[g.id]?.state === "running",
-                            )
-                              ? "生成中"
-                              : board.groups.some((g) => g.node.lastFailure)
-                                ? "失败"
-                                : board.groups.some((g) => g.status === "ready")
-                                  ? "✓"
-                                  : board.groups.some(
-                                        (g) => g.status === "stale",
-                                      )
-                                    ? "待更新"
-                                    : ""}
-                          </small>
-                        </span>
-                        {isActive && (
-                          <motion.span
-                            layoutId="puzzle-film-active-bar"
-                            className="puzzle-film-active-bar"
-                            transition={springTransition}
-                          />
-                        )}
-                      </button>
-                      <button
-                        type="button"
-                        className="puzzle-film-remove"
-                        aria-label={`把主图 ${board.asset?.name ?? board.imageNode.label} 移出舞台`}
-                        title="把这张主图连同它的方案组移出舞台（Ctrl+Z 可撤销）"
-                        onClick={(event) => {
-                          event.stopPropagation();
-                          removeBoard(board);
-                        }}
-                      >
-                        <X size={10} />
-                      </button>
-                    </span>
-                  );
-                })}
-              </div>
-            )}
-
-            <button
-              type="button"
-              data-puzzle-drop="filmstrip-new"
-              className={
-                "puzzle-film-add" +
-                (hotDropKey === "filmstrip-new:::" ? " is-hot" : "")
-              }
-              onClick={() => void importImages()}
-              title="导入本地图片，或直接把左侧「素材 / 画廊」图片拖到这里新增舞台"
-            >
-              <ImagePlus size={13} />
-              <span>{boards.length ? "+ 新增主图" : "选择参考图开始拼图"}</span>
-            </button>
-
-            {!stagePrefs.filmstripCollapsed && (
-              <>
-                <button
-                  type="button"
-                  className="puzzle-film-toggle"
-                  aria-pressed={stagePrefs.filmstripDensity === "compact"}
-                  aria-label={
-                    stagePrefs.filmstripDensity === "compact"
-                      ? "切回标准缩略图"
-                      : "只显示缩略图，一屏看更多张"
-                  }
-                  title={
-                    stagePrefs.filmstripDensity === "compact"
-                      ? "切回标准缩略图（带名称与组数）"
-                      : "紧凑模式：只显示缩略图，一屏能看到更多主图"
-                  }
-                  onClick={() =>
+                <option value="default">默认顺序</option>
+                <option value="recent">最近使用</option>
+                <option value="locate">定位当前</option>
+              </select>
+              <button
+                type="button"
+                className="puzzle-film-toggle"
+                aria-pressed={stagePrefs.filmstripDensity === "compact"}
+                aria-label={
+                  stagePrefs.filmstripDensity === "compact"
+                    ? "切回标准缩略图"
+                    : "只显示缩略图，一屏看更多张"
+                }
+                title={
+                  stagePrefs.filmstripDensity === "compact"
+                    ? "切回标准缩略图（带名称与组数）"
+                    : "紧凑模式：只显示缩略图，一屏能看到更多主图"
+                }
+                onClick={() =>
+                  stagePrefs.update({
+                    filmstripDensity:
+                      stagePrefs.filmstripDensity === "compact"
+                        ? "cozy"
+                        : "compact",
+                  })
+                }
+              >
+                <Expand size={12} />
+              </button>
+              {boards.length > 1 && (
+                <select
+                  className="puzzle-film-range"
+                  aria-label="队列显示范围"
+                  value={stagePrefs.filmstripRange}
+                  title="只影响这里显示多少张主图，主图本身不会被删除"
+                  onChange={(event) =>
                     stagePrefs.update({
-                      filmstripDensity:
-                        stagePrefs.filmstripDensity === "compact"
-                          ? "cozy"
-                          : "compact",
+                      filmstripRange: Number(event.currentTarget.value),
                     })
                   }
                 >
-                  <Expand size={12} />
+                  {FILMSTRIP_RANGES.map((count) => (
+                    <option key={count} value={count}>
+                      {count ? `最近 ${count} 张` : "全部"}
+                    </option>
+                  ))}
+                </select>
+              )}
+              <button
+                type="button"
+                className="puzzle-film-toggle"
+                aria-pressed={stagePrefs.inheritNewBoard}
+                aria-label="新图继承当前方案"
+                title={
+                  stagePrefs.inheritNewBoard
+                    ? "已开启：粘贴 / 上台的新图会继承当前方案的换人物、参考图、额外修改与扩写设置（点一下关闭）"
+                    : "已关闭：新图从空白方案开始（点一下开启继承）"
+                }
+                onClick={() =>
+                  stagePrefs.update({
+                    inheritNewBoard: !stagePrefs.inheritNewBoard,
+                  })
+                }
+              >
+                <Copy size={12} />
+                继承
+              </button>
+              <button
+                className="history-close"
+                aria-label="关闭主图历史"
+                title="关闭主图历史 (Esc)"
+                onClick={() => historyDialog.current?.close()}
+              >
+                <X size={18} />
+              </button>
+            </div>
+            <div
+              ref={film}
+              className="history-grid"
+              onScroll={(e) => {
+                memory.scroll = e.currentTarget.scrollTop;
+                localStorage.setItem(prefKey, JSON.stringify(memory));
+              }}
+            >
+              {hiddenBoardCount > 0 && (
+                <button
+                  type="button"
+                  className="puzzle-film-more"
+                  title={`队列里还有 ${hiddenBoardCount} 张更早的主图；把显示范围改成「全部」即可看到，主图本身没有被删除`}
+                  onClick={() => stagePrefs.update({ filmstripRange: 0 })}
+                >
+                  +{hiddenBoardCount}
                 </button>
-                {boards.length > 1 && (
-                  <select
-                    className="puzzle-film-range"
-                    aria-label="队列显示范围"
-                    value={stagePrefs.filmstripRange}
-                    title="只影响这里显示多少张主图，主图本身不会被删除"
-                    onChange={(event) =>
-                      stagePrefs.update({
-                        filmstripRange: Number(event.currentTarget.value),
-                      })
+              )}
+              {visibleBoards.map((board) => {
+                const isActive =
+                  board.imageNode.id === activeBoard?.imageNode.id;
+                const dropKey = `filmstrip-board:${board.imageNode.id}::`;
+                return (
+                  <span
+                    key={board.imageNode.id}
+                    className={
+                      "puzzle-film-cell" +
+                      (hotDropKey === dropKey ? " is-hot" : "")
                     }
                   >
-                    {FILMSTRIP_RANGES.map((count) => (
-                      <option key={count} value={count}>
-                        {count ? `最近 ${count} 张` : "全部"}
-                      </option>
-                    ))}
-                  </select>
+                    <button
+                      type="button"
+                      data-puzzle-drop="filmstrip-board"
+                      data-board-id={board.imageNode.id}
+                      className={
+                        "puzzle-film-item" +
+                        (!board.asset ? " is-placeholder" : "") +
+                        (isActive ? " active" : "")
+                      }
+                      title={`${board.asset?.name ?? board.imageNode.label} · ${board.groups.length} 组并行\n把任意方案组的「⠿」拖到这里可跨图复用整套阵容`}
+                      onClick={() => {
+                        historyDialog.current?.close();
+                        focusBoard(
+                          board.imageNode.id,
+                          activeGroupByBoard[board.imageNode.id] ??
+                            board.groups[0]?.id,
+                        );
+                      }}
+                    >
+                      {board.asset && (
+                        <span className="puzzle-film-thumb">
+                          <img
+                            src={`tkasset://image/${board.asset.id}`}
+                            alt=""
+                            draggable={false}
+                          />
+                        </span>
+                      )}
+                      <span className="puzzle-film-meta">
+                        <strong>{historyNames.get(board.imageNode.id)}</strong>
+                        <small>
+                          {!board.asset && "无参考图 · "}
+                          {board.groups.length} 组并行{" "}
+                          {board.groups.some(
+                            (g) => statuses[g.id]?.state === "running",
+                          )
+                            ? "生成中"
+                            : board.groups.some((g) => g.node.lastFailure)
+                              ? "失败"
+                              : board.groups.some((g) => g.status === "ready")
+                                ? "✓"
+                                : board.groups.some((g) => g.status === "stale")
+                                  ? "待更新"
+                                  : ""}
+                        </small>
+                      </span>
+                      {isActive && (
+                        <motion.span
+                          layoutId="puzzle-film-active-bar"
+                          className="puzzle-film-active-bar"
+                          transition={springTransition}
+                        />
+                      )}
+                    </button>
+                    <button
+                      type="button"
+                      className="puzzle-film-remove"
+                      aria-label={`把主图 ${board.asset?.name ?? board.imageNode.label} 移出舞台`}
+                      title="把这张主图连同它的方案组移出舞台（Ctrl+Z 可撤销）"
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        removeBoard(board);
+                      }}
+                    >
+                      <X size={10} />
+                    </button>
+                  </span>
+                );
+              })}
+            </div>
+          </div>
+        </dialog>
+        {menu &&
+          createPortal(
+            <div
+              className="stage-menu-shade"
+              onPointerDown={() => setMenu(null)}
+              onContextMenu={(e) => {
+                e.preventDefault();
+                setMenu(null);
+              }}
+            >
+              <div
+                className="stage-menu"
+                role="menu"
+                style={{
+                  left: Math.max(0, Math.min(menu.x, innerWidth - 190)),
+                  top: Math.max(0, Math.min(menu.y, innerHeight - 410)),
+                }}
+                onPointerDown={(e) => e.stopPropagation()}
+                onClick={() => setMenu(null)}
+              >
+                <button onClick={() => setEditor(menu.card)}>编辑卡片</button>
+                {menu.card.recipe ? (
+                  <button onClick={() => applyCards([menu.card])}>
+                    作为并行方案加入
+                  </button>
+                ) : (
+                  (Object.keys(slots) as Slot[]).map((slot) => (
+                    <button
+                      key={slot}
+                      onClick={() =>
+                        applyCards([menu.card], false, {
+                          slot,
+                          group: activeGroup?.id,
+                        })
+                      }
+                    >
+                      加入{slots[slot]}
+                    </button>
+                  ))
+                )}
+                {menu.card.assetId && (
+                  <button onClick={() => useAsBase(menu.card)}>用作主图</button>
+                )}
+                {menu.card.assetId && activeBoard && (
+                  <button
+                    onClick={() =>
+                      useAsBase(menu.card, activeBoard.imageNode.id)
+                    }
+                  >
+                    替换当前主图
+                  </button>
                 )}
                 <button
-                  type="button"
-                  className="puzzle-film-toggle"
-                  aria-pressed={stagePrefs.inheritNewBoard}
-                  aria-label="新图继承当前方案"
-                  title={
-                    stagePrefs.inheritNewBoard
-                      ? "已开启：粘贴 / 上台的新图会继承当前方案的换人物、参考图、额外修改与扩写设置（点一下关闭）"
-                      : "已关闭：新图从空白方案开始（点一下开启继承）"
-                  }
-                  onClick={() =>
-                    stagePrefs.update({
-                      inheritNewBoard: !stagePrefs.inheritNewBoard,
-                    })
-                  }
+                  style={{ color: "var(--danger)" }}
+                  onClick={() => void deleteCard(menu.card)}
                 >
-                  <Copy size={12} />
-                  继承
+                  {menu.card.live ? "删除工作流节点" : "删除卡片"}
                 </button>
-              </>
-            )}
-          </div>
-        </div>
+              </div>
+            </div>,
+            document.querySelector(".app") ?? document.body,
+          )}
         {importingGallery && (
           <span className="puzzle-busy-pill" role="status">
-            <LoaderCircle size={12} className="spin" /> 载入画廊原图…
+            <LoaderCircle size={12} className="spin" /> 载入画廊图片…
           </span>
         )}
       </div>
 
-      {!stagePrefs.filmstripCollapsed && (
-        <div
-          className="puzzle-dock-resizer history-grip"
-          role="separator"
-          tabIndex={0}
-          aria-label="调整主图历史高度"
-          aria-valuenow={filmHeight}
-          aria-orientation="horizontal"
-          onDoubleClick={() => setFilmHeight(filmHeight > 130 ? 112 : 224)}
-          onKeyDown={(e) => {
-            if (e.key === "ArrowUp" || e.key === "ArrowDown") {
-              e.preventDefault();
-              setFilmHeight((h) =>
-                Math.min(
-                  540,
-                  Math.max(52, h + (e.key === "ArrowDown" ? 26 : -26)),
-                ),
-              );
-            }
-          }}
-          onPointerDown={(e) => {
-            const y = e.clientY,
-              h = filmHeight;
-            e.preventDefault();
-            const move = (ev: PointerEvent) =>
-              setFilmHeight(
-                Math.max(
-                  52,
-                  Math.min(window.innerHeight * 0.46, h + ev.clientY - y),
-                ),
-              );
-            const up = () => {
-              window.removeEventListener("pointermove", move);
-              window.removeEventListener("pointerup", up);
-              window.removeEventListener("pointercancel", up);
-            };
-            window.addEventListener("pointermove", move);
-            window.addEventListener("pointerup", up);
-            window.addEventListener("pointercancel", up);
-          }}
-        >
-          <i />
-        </div>
-      )}
       {/* Center Stage */}
       {!activeBoard ? (
         <div className="puzzle-empty" data-puzzle-drop="filmstrip-new">
@@ -1778,17 +1878,66 @@ export default function GraphPuzzleStage({
           <div className="puzzle-main-grid">
             {/* Left Column: Hero Image Stage */}
             <section className="puzzle-hero-col" aria-label="主图舞台">
+              {activeGroup && run && (
+                <div className="history-tools stage-switch">
+                  <button
+                    aria-pressed={!output}
+                    onClick={() =>
+                      runs.update(activeGroup.id, { selected: undefined })
+                    }
+                  >
+                    主图
+                  </button>
+                  {run.images?.map(
+                    (a, i) =>
+                      project.assets.some((x) => x.id === a) && (
+                        <button
+                          key={a}
+                          aria-pressed={output?.id === a}
+                          onClick={() => {
+                            setPin("");
+                            runs.update(activeGroup.id, { selected: a });
+                          }}
+                        >
+                          生成图 {i + 1}
+                        </button>
+                      ),
+                  )}
+                  <span title={run.message}>{run.message}</span>
+                  {run.failed && (
+                    <>
+                      <button
+                        onClick={() =>
+                          runs.update(activeGroup.id, { failed: false })
+                        }
+                      >
+                        重试回收
+                      </button>
+                      <button
+                        title="不取消 ComfyUI 队列中的任务"
+                        onClick={() =>
+                          runs.update(activeGroup.id, {
+                            job: undefined,
+                            failed: false,
+                            message: "已停止跟踪",
+                          })
+                        }
+                      >
+                        停止跟踪
+                      </button>
+                    </>
+                  )}
+                </div>
+              )}{" "}
               <div
                 id="puzzle-hero-stage"
                 className="puzzle-hero-frame"
-                onDoubleClick={() =>
-                  activeBoard.asset && onPreviewAsset(activeBoard.asset)
-                }
+                onDoubleClick={() => shown && onPreviewAsset(shown)}
               >
-                {activeBoard.asset ? (
+                {shown ? (
                   <img
-                    src={`tkasset://image/${activeBoard.asset.id}`}
-                    alt={activeBoard.asset.name}
+                    src={`tkasset://image/${shown.id}`}
+                    alt={shown.name}
                     draggable={false}
                   />
                 ) : (
@@ -1802,7 +1951,7 @@ export default function GraphPuzzleStage({
                   </div>
                 )}
 
-                {activeGroup && activeBoard.asset && (
+                {!output && activeGroup && activeBoard.asset && (
                   <StagePin
                     group={activeGroup}
                     assetId={activeBoard.asset.id}
@@ -1816,34 +1965,37 @@ export default function GraphPuzzleStage({
                   </button>
                 )}
                 {/* Bottom live character zone badges */}
-                {activeGroup && activeGroup.characters.length > 0 && (
-                  <div className="puzzle-hero-badges" aria-hidden="true">
-                    {(["左侧", "居中", "右侧"] as const).map((zone) => {
-                      const items = activeGroup.characters.filter(
-                        (c) => !c.disabled && c.replaceTarget === zone,
-                      );
-                      return (
-                        <div key={zone} className="puzzle-hero-badge-col">
-                          {items.map((c) => (
-                            <span
-                              key={c.edgeFrom}
-                              className="puzzle-hero-badge"
-                            >
-                              <i
-                                style={{
-                                  background: characterAccent(
-                                    c.character?.id ?? c.edgeFrom,
-                                  ),
-                                }}
-                              />
-                              {activeGroup.characters.indexOf(c) + 1} {c.label}
-                            </span>
-                          ))}
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
+                {!output &&
+                  activeGroup &&
+                  activeGroup.characters.length > 0 && (
+                    <div className="puzzle-hero-badges" aria-hidden="true">
+                      {(["左侧", "居中", "右侧"] as const).map((zone) => {
+                        const items = activeGroup.characters.filter(
+                          (c) => !c.disabled && c.replaceTarget === zone,
+                        );
+                        return (
+                          <div key={zone} className="puzzle-hero-badge-col">
+                            {items.map((c) => (
+                              <span
+                                key={c.edgeFrom}
+                                className="puzzle-hero-badge"
+                              >
+                                <i
+                                  style={{
+                                    background: characterAccent(
+                                      c.character?.id ?? c.edgeFrom,
+                                    ),
+                                  }}
+                                />
+                                {activeGroup.characters.indexOf(c) + 1}{" "}
+                                {displayName(c.label)}
+                              </span>
+                            ))}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
 
                 {/* Context Overlay 1: Character/Pack drag -> L / C / R magnetic zones */}
                 <div className="puzzle-hero-overlay puzzle-overlay-chars">
@@ -1888,54 +2040,50 @@ export default function GraphPuzzleStage({
                   </div>
                 </div>
 
-                {activeBoard.asset && (
+                {shown && (
                   <button
                     type="button"
                     className="puzzle-hero-zoom"
                     aria-label="放大查看主图"
                     title="放大查看原图"
-                    onClick={() => onPreviewAsset(activeBoard.asset!)}
+                    onClick={() => onPreviewAsset(shown!)}
                   >
                     <Expand size={13} />
                   </button>
                 )}
               </div>
-
               <div className="puzzle-hero-foot">
                 <div className="puzzle-hero-info">
-                  <strong
-                    title={
-                      activeBoard.asset?.name ?? activeBoard.imageNode.label
-                    }
-                  >
-                    {activeBoard.asset?.name ?? activeBoard.imageNode.label}
+                  <strong title={shown?.name ?? activeBoard.imageNode.label}>
+                    {displayName(
+                      shown?.name ?? activeBoard.imageNode.label,
+                      "主图",
+                    )}
                   </strong>
                   <small>
-                    {activeBoard.asset
-                      ? `${activeBoard.asset.width} × ${activeBoard.asset.height}`
-                      : "未关联图片"}{" "}
+                    {shown ? `${shown.width} × ${shown.height}` : "未关联图片"}{" "}
                     · 拖左侧图可一键换底
                   </small>
                 </div>
                 <div className="puzzle-hero-btns">
-                  {activeBoard.asset && (
+                  {shown && (
                     <button
                       type="button"
                       className="graph-button"
                       title={
-                        isLibraryAsset(activeBoard.asset)
+                        isLibraryAsset(shown)
                           ? "在左侧项目素材中定位"
                           : "将此主图存入项目素材"
                       }
                       onClick={() => {
-                        if (!activeBoard.asset) return;
-                        if (isLibraryAsset(activeBoard.asset))
-                          locateAssetInLibrary(activeBoard.asset.id);
-                        else saveAssetsToLibrary([activeBoard.asset.id]);
+                        if (!shown) return;
+                        if (isLibraryAsset(shown))
+                          locateAssetInLibrary(shown.id);
+                        else saveAssetsToLibrary([shown.id]);
                       }}
                     >
                       <Archive size={12} />
-                      {isLibraryAsset(activeBoard.asset) ? "已存" : "存素材"}
+                      {isLibraryAsset(shown) ? "已存" : "存素材"}
                     </button>
                   )}
                   <button
@@ -2041,7 +2189,7 @@ export default function GraphPuzzleStage({
                           <GripVertical size={13} />
                         </span>
                         <strong className="puzzle-track-title">
-                          {group.node.label}
+                          {displayName(group.node.label)}
                         </strong>
                         <div className="puzzle-track-chips">
                           {group.characters.length ? (
@@ -2059,7 +2207,7 @@ export default function GraphPuzzleStage({
                                     ),
                                   }}
                                 />
-                                {c.label}
+                                {displayName(c.label)}
                               </span>
                             ))
                           ) : (
@@ -2148,133 +2296,201 @@ export default function GraphPuzzleStage({
                             ))}
                           </select>
                         )}
-                        <input
-                          className="puzzle-group-name-input"
-                          aria-label="方案组名称"
-                          value={group.node.label}
-                          maxLength={200}
-                          onChange={(e) => {
-                            const val = e.currentTarget.value;
-                            updatePromptGraph((graph) => ({
-                              ...graph,
-                              nodes: graph.nodes.map((n) =>
-                                n.id === group.id ? { ...n, label: val } : n,
-                              ),
-                            }));
-                          }}
-                        />
-                        <div className="puzzle-head-actions">
-                          <button
-                            className="graph-button"
-                            title="保存整套方案到项目素材库，排除主图及本次要求"
-                            onClick={() => setEditor(recipeOf(project, group))}
-                          >
-                            存组合
-                          </button>
-                          <select
-                            className="puzzle-role-select"
-                            aria-label="方案 Skill"
-                            title="扩写 Skill"
-                            value={
-                              typeof resolveGraphPromptOptions(
-                                group.node.promptOptions,
-                              ).skill === "object"
-                                ? "custom"
-                                : String(
-                                    resolveGraphPromptOptions(
-                                      group.node.promptOptions,
-                                    ).skill ?? "caption",
-                                  )
-                            }
+                        <div
+                          className="studio-group-title"
+                          title={group.node.label}
+                        >
+                          <span aria-hidden="true">
+                            {displayName(group.node.label, "方案")}
+                          </span>
+                          <input
+                            className="puzzle-group-name-input"
+                            aria-label="方案组名称"
+                            value={group.node.label}
+                            onFocus={(e) => e.currentTarget.select()}
+                            maxLength={200}
                             onChange={(e) => {
-                              if (e.target.value === "custom") {
-                                onOpenDetails(group.id);
-                                return;
-                              }
-                              const skill = e.target.value as
-                                "caption" | "tags" | "layout";
-                              const options = {
-                                ...resolveGraphPromptOptions(
-                                  group.node.promptOptions,
+                              const val = e.currentTarget.value;
+                              updatePromptGraph((graph) => ({
+                                ...graph,
+                                nodes: graph.nodes.map((n) =>
+                                  n.id === group.id ? { ...n, label: val } : n,
                                 ),
-                                skill,
-                              };
-                              rememberGraphSkill(skill);
-                              if (!group.node.promptOptions)
-                                promoteGraphPromptDefaults(options);
-                              else
-                                updatePromptGraph((g) => ({
-                                  ...g,
-                                  nodes: g.nodes.map((n) =>
-                                    n.id === group.id
-                                      ? { ...n, promptOptions: options }
-                                      : n,
-                                  ),
-                                }));
+                              }));
                             }}
-                          >
-                            {GRAPH_SKILLS.map((s) => (
-                              <option key={s.id} value={s.id}>
-                                {s.name}
+                          />
+                        </div>
+                        <select
+                          aria-label="切换预设组合"
+                          title="替换当前方案，可撤销"
+                          style={{ maxWidth: 130 }}
+                          value=""
+                          onChange={(e) => {
+                            const card = allCards.find(
+                              (c) => c.recipe && c.id === e.target.value,
+                            );
+                            if (
+                              card &&
+                              activeBoard &&
+                              applyRecipe(
+                                card,
+                                activeBoard.imageNode.id,
+                                group.id,
+                              )
+                            ) {
+                              focusBoard(activeBoard.imageNode.id, group.id);
+                              usedCard(card);
+                            }
+                          }}
+                        >
+                          <option value="">切换组合</option>
+                          {allCards
+                            .filter((c) => c.recipe)
+                            .map((c) => (
+                              <option key={c.id} value={c.id}>
+                                {displayName(c.name)}
                               </option>
                             ))}
-                            <option value="custom">自定义 Skill</option>
-                          </select>
+                        </select>
+                        <div className="puzzle-head-actions">
+                          {inspectorId !== group.id && (
+                            <select
+                              className="puzzle-role-select"
+                              aria-label="方案 Skill"
+                              title="扩写 Skill"
+                              value={
+                                typeof resolveGraphPromptOptions(
+                                  group.node.promptOptions,
+                                ).skill === "object"
+                                  ? "custom"
+                                  : String(
+                                      resolveGraphPromptOptions(
+                                        group.node.promptOptions,
+                                      ).skill ?? "caption",
+                                    )
+                              }
+                              onChange={(e) => {
+                                if (e.target.value === "custom") {
+                                  onOpenDetails(group.id);
+                                  return;
+                                }
+                                const skill = e.target.value as
+                                  "caption" | "tags" | "layout";
+                                const options = {
+                                  ...resolveGraphPromptOptions(
+                                    group.node.promptOptions,
+                                  ),
+                                  skill,
+                                };
+                                rememberGraphSkill(skill);
+                                if (!group.node.promptOptions)
+                                  promoteGraphPromptDefaults(options);
+                                else
+                                  updatePromptGraph((g) => ({
+                                    ...g,
+                                    nodes: g.nodes.map((n) =>
+                                      n.id === group.id
+                                        ? { ...n, promptOptions: options }
+                                        : n,
+                                    ),
+                                  }));
+                              }}
+                            >
+                              {GRAPH_SKILLS.map((s) => (
+                                <option key={s.id} value={s.id}>
+                                  {s.name}
+                                </option>
+                              ))}
+                              <option value="custom">自定义 Skill</option>
+                            </select>
+                          )}
                           <button
                             type="button"
                             className="graph-button"
-                            disabled={
-                              !group.characters.some(
-                                (c) => c.character && !c.disabled,
-                              )
-                            }
-                            title="只保存已启用的人物库角色。要连同隐藏卡片一起保存，请用「存组合」"
-                            onClick={() => {
-                              setSavePackErr("");
-                              setSavePackName(group.node.label.slice(0, 24));
-                              setSavingGroupId(
-                                savingGroupId === group.id ? null : group.id,
-                              );
-                            }}
-                          >
-                            <BookmarkPlus size={12} /> 存为人物组
-                          </button>
-                          <button
-                            type="button"
-                            className="graph-button"
+                            aria-label="设置"
+                            aria-expanded={inspectorId === group.id}
                             title="打开高级侧栏：WD14 / Skill / 模型 / 输出尺寸 / 节点预设"
-                            onClick={() => onOpenDetails(group.id)}
+                            onClick={() => onOpenDetails(group.id, true)}
                           >
-                            <Settings2 size={12} /> 设置
+                            <Settings2 size={12} /> 设置 / 模型
                           </button>
-                          <button
-                            type="button"
-                            className="graph-button graph-primary"
-                            disabled={isRunning || !!group.problem}
-                            title={group.problem ?? "运行本组提示词"}
-                            onClick={() =>
-                              onRunCard(group.id, group.status === "ready")
-                            }
-                          >
-                            {isRunning ? (
-                              <LoaderCircle size={12} className="spin" />
-                            ) : (
-                              <Play size={12} />
-                            )}
-                            {isRunning ? "生成中…" : "生成提示词"}
-                          </button>
-                          <button
-                            type="button"
-                            className="icon-button"
-                            aria-label={`移除方案组 ${group.node.label}`}
-                            title="移除此并行方案组（保留原图，Ctrl+Z 可撤销）"
-                            onClick={() => removePuzzleGroup(group.id)}
-                          >
-                            <X size={13} />
-                          </button>
+                          <FilterMenu label="方案更多操作" actions count={0}>
+                            <button
+                              className="graph-button"
+                              title="保存整套方案到项目素材库，排除主图及本次要求"
+                              onClick={() =>
+                                setEditor(recipeOf(project, group))
+                              }
+                            >
+                              存组合
+                            </button>
+                            <button
+                              type="button"
+                              className="graph-button"
+                              disabled={
+                                !group.characters.some(
+                                  (c) => c.character && !c.disabled,
+                                )
+                              }
+                              title="只保存已启用的人物库角色。要连同隐藏卡片一起保存，请用「存组合」"
+                              onClick={() => {
+                                setSavePackErr("");
+                                setSavePackName(group.node.label.slice(0, 24));
+                                setSavingGroupId(
+                                  savingGroupId === group.id ? null : group.id,
+                                );
+                              }}
+                            >
+                              <BookmarkPlus size={12} /> 存为人物组
+                            </button>
+                            <button
+                              className="graph-button"
+                              title="跳到最终提示词"
+                              aria-label="跳到最终提示词"
+                              onClick={(event) => {
+                                const trigger = event.currentTarget;
+                                setFolded("");
+                                requestAnimationFrame(() => {
+                                  const output = trigger
+                                    .closest("article")
+                                    ?.querySelector<HTMLTextAreaElement>(
+                                      ".studio-output",
+                                    );
+                                  output?.focus({ preventScroll: true });
+                                  output?.closest("footer")?.scrollIntoView({
+                                    block: "start",
+                                    behavior: reducedMotion
+                                      ? "instant"
+                                      : "smooth",
+                                  });
+                                });
+                              }}
+                            >
+                              <ChevronDown size={13} />
+                              出词区
+                            </button>
+                            <button
+                              className="graph-button"
+                              onClick={() =>
+                                setFolded(folded === group.id ? "" : group.id)
+                              }
+                            >
+                              {folded === group.id
+                                ? "显示出词区"
+                                : "折叠出词区"}
+                            </button>
+                            <button
+                              type="button"
+                              className="graph-button remove-group"
+                              aria-label={`移除方案组 ${group.node.label}`}
+                              title="移除此并行方案组（保留原图，Ctrl+Z 可撤销）"
+                              onClick={() => removePuzzleGroup(group.id)}
+                            >
+                              <X size={13} /> 关闭组
+                            </button>
+                          </FilterMenu>
                         </div>
                       </header>
-
                       {savingGroupId === group.id && (
                         <div className="puzzle-save-pack-row">
                           <input
@@ -2315,7 +2531,6 @@ export default function GraphPuzzleStage({
                           )}
                         </div>
                       )}
-
                       {/* Character Tag Cards Slot */}
                       <div
                         id="puzzle-char-slot"
@@ -2429,7 +2644,7 @@ export default function GraphPuzzleStage({
                                     type="button"
                                     className="puzzle-chip-name"
                                   >
-                                    {item.label}
+                                    {displayName(item.label)}
                                   </button>
                                   {activeBoard.asset && (
                                     <button
@@ -2572,7 +2787,6 @@ export default function GraphPuzzleStage({
                           </div>
                         )}
                       </div>
-
                       <StageLanes
                         group={group}
                         hot={hotDropKey}
@@ -2580,19 +2794,6 @@ export default function GraphPuzzleStage({
                         edit={editById}
                       />
                       <div className="stage-notes">
-                        <label>
-                          默认要求
-                          <textarea
-                            aria-label="拼图组额外修改"
-                            rows={2}
-                            maxLength={10000}
-                            value={group.node.instruction}
-                            placeholder="沿用到继承此方案的新图"
-                            onChange={(e) =>
-                              commitGraphInstruction(group.id, e.target.value)
-                            }
-                          />
-                        </label>
                         <label>
                           本次要求
                           <textarea
@@ -2613,61 +2814,165 @@ export default function GraphPuzzleStage({
                           />
                         </label>
                       </div>
-                      <footer className="puzzle-track-foot">
-                        <div className="puzzle-output-preview">
-                          {failure ? (
-                            <span className="puzzle-error-inline" role="alert">
-                              {failure.message}
-                              <button
-                                type="button"
-                                className="puzzle-link-btn"
-                                onClick={() => onViewFailure(group.id)}
+                      <footer
+                        className="puzzle-track-foot"
+                        data-folded={folded === group.id}
+                      >
+                        <div className="output-heading">
+                          <div className="puzzle-output-preview">
+                            <strong className="studio-output-title">
+                              最终提示词
+                            </strong>
+                            {failure ? (
+                              <span
+                                className="puzzle-error-inline"
+                                role="alert"
                               >
-                                查看模型原文
-                              </button>
-                            </span>
-                          ) : run?.state === "failed" ? (
-                            <span className="puzzle-error-inline" role="alert">
-                              {run.error}
-                            </span>
-                          ) : group.text ? (
-                            <span title={group.text}>
-                              <strong className="puzzle-ok-tag">已出词</strong>
-                              {group.text}
-                            </span>
-                          ) : (
-                            <span className="muted">
-                              {group.problem ??
-                                (group.status === "stale"
-                                  ? "方案已更改，请重新生成提示词"
-                                  : "就绪，点「生成提示词」即可运行")}
-                            </span>
-                          )}
-                        </div>
-                        <div className="puzzle-foot-btns">
-                          <button
-                            type="button"
-                            className="graph-button"
-                            disabled={!group.text.trim()}
-                            onClick={() => void copyPrompt(group)}
-                          >
-                            {copiedId === group.id ? (
-                              <Check size={12} />
+                                {failure.message}
+                                <button
+                                  type="button"
+                                  className="puzzle-link-btn"
+                                  onClick={() => onViewFailure(group.id)}
+                                >
+                                  查看模型原文
+                                </button>
+                              </span>
+                            ) : run?.state === "failed" ? (
+                              <span
+                                className="puzzle-error-inline"
+                                role="alert"
+                              >
+                                {run.error}
+                              </span>
+                            ) : group.text ? (
+                              <span>
+                                <strong className="puzzle-ok-tag">
+                                  {group.node.manual ? "手动锁定" : "已出词"}
+                                </strong>
+                              </span>
                             ) : (
-                              <Copy size={12} />
+                              <span className="muted">
+                                {group.problem ??
+                                  (group.status === "stale"
+                                    ? "方案已更改，请重新生成提示词"
+                                    : "就绪，点「生成提示词」即可运行")}
+                              </span>
                             )}
-                            {copiedId === group.id ? "已复制" : "复制"}
-                          </button>
-                          <button
-                            type="button"
-                            className="graph-button"
-                            title="连接或打开该方案组的 ComfyUI 生图面板"
-                            onClick={() => openGenerateForGroup(group)}
-                          >
-                            <Wand2 size={12} /> 去生图
-                          </button>
+                          </div>
+                          <div className="puzzle-foot-btns">
+                            {group.node.manual && (
+                              <button
+                                className="graph-button"
+                                onClick={() => editResult(group.id, "")}
+                              >
+                                恢复自动结果
+                              </button>
+                            )}
+                            <button
+                              className="graph-button"
+                              aria-expanded={expandedResult === group.id}
+                              onClick={() =>
+                                setExpandedResult(
+                                  expandedResult === group.id ? "" : group.id,
+                                )
+                              }
+                            >
+                              {expandedResult === group.id
+                                ? "收起全文"
+                                : "展开全文"}
+                            </button>
+                            <button
+                              type="button"
+                              className="graph-button"
+                              disabled={!group.text.trim()}
+                              onClick={() => void copyPrompt(group)}
+                            >
+                              {copiedId === group.id ? (
+                                <Check size={12} />
+                              ) : (
+                                <Copy size={12} />
+                              )}
+                              {copiedId === group.id ? "已复制" : "复制"}
+                            </button>
+                            <button
+                              type="button"
+                              className="graph-button"
+                              title="连接或打开该方案组的 ComfyUI 生图面板"
+                              onClick={() =>
+                                setGenerator(
+                                  generator === group.id ? "" : group.id,
+                                )
+                              }
+                            >
+                              <Wand2 size={12} /> 去生图
+                            </button>
+                            <button
+                              type="button"
+                              className="graph-button graph-primary"
+                              disabled={isRunning || !!group.problem}
+                              title={group.problem ?? "运行本组提示词"}
+                              onClick={() => {
+                                if (group.node.manual) {
+                                  if (
+                                    !window.confirm(
+                                      "重新生成会解除手动锁定并替换当前内容，继续吗？",
+                                    )
+                                  )
+                                    return;
+                                  editResult(group.id, "");
+                                }
+                                onRunCard(
+                                  group.id,
+                                  !!group.node.manual ||
+                                    group.status === "ready",
+                                );
+                              }}
+                            >
+                              {isRunning ? (
+                                <LoaderCircle size={12} className="spin" />
+                              ) : (
+                                <Play size={12} />
+                              )}
+                              {isRunning
+                                ? "生成中…"
+                                : group.text
+                                  ? "重新生成"
+                                  : "生成提示词"}
+                            </button>
+                          </div>
                         </div>
+                        <textarea
+                          hidden={folded === group.id}
+                          aria-label="编辑结果"
+                          className="studio-output"
+                          rows={4}
+                          data-format={graphSkillFormatOf(
+                            resolveGraphPromptOptions(group.node.promptOptions)
+                              .skill,
+                          )}
+                          data-expanded={expandedResult === group.id}
+                          placeholder="最终提示词 · 可直接输入，编辑后手动锁定"
+                          value={group.node.manual ?? group.text}
+                          onChange={(e) => editResult(group.id, e.target.value)}
+                        />
                       </footer>
+                      {generator === group.id && (
+                        <StageGenerator
+                          key={group.id}
+                          id={group.id}
+                          prompt={group.text}
+                          close={() => setGenerator("")}
+                          advanced={() => openGenerateForGroup(group)}
+                          busy={!!runs.items[group.id]?.job}
+                          submitted={(job) =>
+                            runs.update(group.id, {
+                              job,
+                              message: "已提交",
+                              failed: false,
+                            })
+                          }
+                        />
+                      )}{" "}
                     </motion.article>
                   );
                 })}
@@ -2683,32 +2988,16 @@ export default function GraphPuzzleStage({
         aria-label="工作流节点复用与批量底栏"
       >
         {quickBarOpen && (
-          <div
-            className={
-              "puzzle-dock-resizer" + (resizingDock ? " is-dragging" : "")
+          <DrawerGrip
+            axis="y"
+            size={dockHeight}
+            min={MIN_DOCK_HEIGHT}
+            max={580}
+            reset={DEFAULT_DOCK_HEIGHT}
+            commit={(next) =>
+              next ? updateDockHeight(next) : toggleQuickBar()
             }
-            role="separator"
-            aria-orientation="horizontal"
-            aria-label="调整素材库高度"
-            aria-valuenow={dockHeight}
-            aria-valuemin={MIN_DOCK_HEIGHT}
-            aria-valuemax={580}
-            tabIndex={0}
-            title="上下拖动调整素材库高度 · 双击快速切换展开高度"
-            onPointerDown={startDockResize}
-            onDoubleClick={cycleDockHeight}
-            onKeyDown={(e) => {
-              if (e.key === "ArrowUp") {
-                e.preventDefault();
-                updateDockHeight(dockHeight + 36);
-              } else if (e.key === "ArrowDown") {
-                e.preventDefault();
-                updateDockHeight(dockHeight - 36);
-              }
-            }}
-          >
-            <i />
-          </div>
+          />
         )}
         <div className="puzzle-dock-head">
           <button
@@ -2725,6 +3014,15 @@ export default function GraphPuzzleStage({
             )}
             <span>素材库</span>
           </button>
+          {quickBarOpen && (
+            <button
+              className="graph-button"
+              title="切换小、中、大三档高度"
+              onClick={cycleDockHeight}
+            >
+              高度 {dockHeight < 180 ? 1 : dockHeight < 280 ? 2 : 3} ↕
+            </button>
+          )}
 
           <button
             className="graph-button graph-primary"
@@ -2751,7 +3049,7 @@ export default function GraphPuzzleStage({
               onClick={() => {
                 setDockTab("personal");
                 setFilter("全部");
-                setQuickBarOpen(true);
+                if (!quickBarOpen) toggleQuickBar();
               }}
             >
               个人库 {personal.length}
@@ -2830,352 +3128,396 @@ export default function GraphPuzzleStage({
           )}
         </div>
 
-        {quickBarOpen && (
-          <div className="puzzle-dock-body" style={{ height: dockHeight }}>
-            {(dockTab === "nodes" || dockTab === "personal") && (
-              <StageLibrary
-                cards={dockTab === "personal" ? personal : cards}
-                edit={(c) =>
-                  setEditor(
-                    dockTab === "personal" && !c.name
-                      ? { ...c, assets: [] }
-                      : c,
-                  )
-                }
-                apply={applyCards}
-                stage={(c) => useAsBase(c)}
-                drag={beginLocalDrag}
-                filter={filter}
-                changeFilter={setFilter}
-                slot={catalogSlot}
-                setSlot={setCatalogSlot}
-                whole={totalBoardGroups > 1}
-                scope={
-                  batchScope === "active"
-                    ? "当前组"
-                    : batchScope === "board"
-                      ? "本图全部 " + totalBoardGroups
-                      : "全部方案 " + totalStageGroups
-                }
-                cycle={cycleBatchScope}
-                extract={extract}
-                setExtract={setExtract}
-              />
-            )}
-            {dockTab === "history" && (
-              <div
-                className="puzzle-dock-wrap"
-                data-testid="puzzle-dock-history"
-              >
-                {historyItems.map((entry) => (
-                  <button
-                    key={entry.id}
-                    type="button"
-                    className="puzzle-quick-chip puzzle-history-chip"
-                    title={`${entry.label}${entry.sublabel ? ` · ${entry.sublabel}` : ""}\n${entry.payload.kind === "material" || entry.payload.kind === "graph-node" ? "单击设置，拖动到目标栏目" : "单击添加，或拖动到目标栏目"}`}
-                    onPointerDown={(e) =>
-                      beginLocalDrag(
-                        e,
-                        entry.payload,
-                        entry.label,
-                        entry.sublabel,
-                        entry.accent,
-                        (rect) => {
-                          const data = entry.payload;
-                          const card = allCards.find((c) =>
-                            data.kind === "material"
-                              ? c.id === data.id
-                              : data.kind === "graph-node"
-                                ? data.nodeId === c.id
-                                : false,
-                          );
-                          if (card) {
-                            setEditor(card);
-                            return;
-                          }
-                          flyCardToSelector(
-                            {
-                              left: rect.left,
-                              top: rect.top,
-                              width: rect.width,
-                              height: rect.height,
-                            },
-                            entry.payload.kind === "character" ||
-                              entry.payload.kind === "character-group" ||
-                              (entry.payload.kind === "graph-node" &&
-                                entry.payload.category === "character")
-                              ? "#puzzle-char-slot"
-                              : "#puzzle-ref-slot",
-                            entry.label,
-                            entry.accent,
-                          );
-                          void applyPayload(data, { intent: "attach" });
-                        },
-                        entry.thumb,
-                      )
-                    }
-                  >
-                    {entry.thumb ? (
-                      <img
-                        className="puzzle-chip-thumb"
-                        src={entry.thumb}
-                        alt=""
-                        draggable={false}
-                      />
-                    ) : (
-                      <i
-                        style={{
-                          background: entry.accent ?? "var(--accent)",
-                        }}
-                      />
-                    )}
-                    <span>{entry.label}</span>
-                    {entry.sublabel && <small>{entry.sublabel}</small>}
-                  </button>
-                ))}
-                {historyItems.length === 0 && (
-                  <span className="puzzle-quickbar-hint">
-                    你拖入或点击用过的角色、画布节点、参考图与预设会自动记在这里，无需手动收藏
-                  </span>
-                )}
-              </div>
-            )}
-
-            {dockTab === "batch" && (
-              <div
-                className="puzzle-batch-strip"
-                data-testid="puzzle-dock-batch"
-              >
-                <div className="puzzle-batch-group">
-                  <span className="puzzle-batch-label">全图批量换源</span>
-                  <select
-                    aria-label="要被替换的画布节点"
-                    value={effectiveSwapFrom}
-                    disabled={!usedSourceNodes.length}
-                    onChange={(e) => setSwapFromId(e.target.value)}
-                  >
-                    {usedSourceNodes.length === 0 ? (
-                      <option value="">暂无已接入的来源节点</option>
-                    ) : (
-                      usedSourceNodes.map((n) => (
-                        <option key={n.nodeId} value={n.nodeId}>
-                          {n.label}（{n.roleLabel} · {n.usageCount}组）
-                        </option>
-                      ))
-                    )}
-                  </select>
-                  <span className="puzzle-batch-arrow">→ 换成</span>
-                  <select
-                    aria-label="替换为目标画布节点"
-                    value={effectiveSwapTo}
-                    disabled={!swapCandidates.length}
-                    onChange={(e) => setSwapToId(e.target.value)}
-                  >
-                    {swapCandidates.length === 0 ? (
-                      <option value="">画布暂无其他可替换节点</option>
-                    ) : (
-                      swapCandidates.map((n) => (
-                        <option key={n.nodeId} value={n.nodeId}>
-                          {n.label}（{n.roleLabel}）
-                        </option>
-                      ))
-                    )}
-                  </select>
-                  <button
-                    type="button"
-                    className="graph-button graph-primary"
-                    disabled={!effectiveSwapFrom || !effectiveSwapTo}
-                    onClick={runBatchSwap}
-                  >
-                    <ArrowLeftRight size={12} /> 立即批量替换
-                  </button>
-                </div>
-
-                <div className="puzzle-batch-divider" />
-
-                <div className="puzzle-batch-group">
-                  <button
-                    type="button"
-                    className="graph-button"
-                    disabled={
-                      !activeBoard || !activeGroup || totalBoardGroups < 2
-                    }
-                    title="把当前方案组的参考图、提取卡和额外修改一键同步给这张图的其余所有并行组"
-                    onClick={() => {
-                      if (!activeBoard || !activeGroup) return;
-                      const count = batchSyncGroupSetupToBoard(
-                        activeGroup.id,
-                        activeBoard.imageNode.id,
-                        "refs-and-instruction",
-                      );
-                      if (count > 0) {
-                        useStore
-                          .getState()
-                          .notify(
-                            `已将参考与修改同步到本图其余 ${count} 个并行组 · Ctrl+Z 可撤销`,
-                          );
-                      }
-                    }}
-                  >
-                    参考同步本图全组
-                  </button>
-                  <button
-                    type="button"
-                    className="graph-button"
-                    disabled={!activeGroup || boards.length < 2}
-                    title="把当前整套方案组（人物+站位+参考+修改）一键批量复制到顶部所有其他主图上"
-                    onClick={() => {
-                      if (!activeGroup) return;
-                      const count = batchCloneGroupToAllBoards(activeGroup.id);
-                      if (count > 0) {
-                        useStore
-                          .getState()
-                          .notify(
-                            `已将当前方案批量套用到其余 ${count} 张主图 · Ctrl+Z 可撤销`,
-                          );
-                      }
-                    }}
-                  >
-                    本组套用到全部主图 ({Math.max(0, boards.length - 1)})
-                  </button>
-                </div>
-              </div>
-            )}
-
-            {dockTab === "starred" && (
-              <div
-                className="puzzle-dock-wrap"
-                data-testid="puzzle-dock-starred"
-              >
-                {savedCards.map((c) => (
-                  <div className="puzzle-quick-chip" key={c.id}>
+        <AnimatePresence initial={false}>
+          {quickBarOpen && (
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{
+                duration: reducedMotion ? 0 : 0.18,
+                ease: "easeOut",
+              }}
+              className="puzzle-dock-body"
+              data-single={dockHeight < 180}
+              style={{ height: "var(--drawer-preview, " + dockHeight + "px)" }}
+            >
+              {(dockTab === "nodes" || dockTab === "personal") && (
+                <StageLibrary
+                  cards={dockTab === "personal" ? personal : cards}
+                  favoritePersonal={async (card) => {
+                    const original = personalRows.find(
+                      (row) => row.id === card.id,
+                    );
+                    if (!original) return;
+                    const { live, assets, usage, ...stored } = original;
+                    await window.desktop.savePersonalMaterial({
+                      ...stored,
+                      starred: !card.starred,
+                      updated: Date.now(),
+                    });
+                    reloadPersonal();
+                  }}
+                  edit={(c) =>
+                    setEditor(
+                      dockTab === "personal" && !c.name
+                        ? { ...c, assets: [] }
+                        : c,
+                    )
+                  }
+                  context={context}
+                  apply={applyCards}
+                  stage={(c) => useAsBase(c)}
+                  replace={
+                    activeBoard
+                      ? (c) => useAsBase(c, activeBoard.imageNode.id)
+                      : undefined
+                  }
+                  drag={beginLocalDrag}
+                  filter={filter}
+                  changeFilter={setFilter}
+                  slot={catalogSlot}
+                  setSlot={setCatalogSlot}
+                  whole={totalBoardGroups > 1}
+                  scope={
+                    batchScope === "active"
+                      ? "当前组"
+                      : batchScope === "board"
+                        ? "本图全部 " + totalBoardGroups
+                        : "全部方案 " + totalStageGroups
+                  }
+                  cycle={cycleBatchScope}
+                  extract={extract}
+                  setExtract={setExtract}
+                />
+              )}
+              {dockTab === "history" && (
+                <div
+                  className="puzzle-dock-wrap"
+                  data-testid="puzzle-dock-history"
+                >
+                  {historyItems.map((entry) => (
                     <button
-                      className="star-card"
+                      key={entry.id}
+                      type="button"
+                      className="puzzle-quick-chip puzzle-history-chip"
+                      onContextMenu={(e) => {
+                        const d = entry.payload;
+                        const card = allCards.find((c) =>
+                          d.kind === "material"
+                            ? d.id === c.id
+                            : d.kind === "graph-node" && d.nodeId === c.id,
+                        );
+                        if (card) context(e, card);
+                      }}
+                      title={`${entry.label}${entry.sublabel ? ` · ${entry.sublabel}` : ""}\n${entry.payload.kind === "material" || entry.payload.kind === "graph-node" ? "单击设置，拖动到目标栏目" : "单击添加，或拖动到目标栏目"}`}
                       onPointerDown={(e) =>
                         beginLocalDrag(
                           e,
-                          payloadFor(c),
-                          c.name,
-                          c.note,
-                          undefined,
-                          () => setEditor(c),
-                          c.assetId
-                            ? "tkasset://image/" + c.assetId
-                            : undefined,
+                          entry.payload,
+                          entry.label,
+                          entry.sublabel,
+                          entry.accent,
+                          (rect) => {
+                            const data = entry.payload;
+                            const card = allCards.find((c) =>
+                              data.kind === "material"
+                                ? c.id === data.id
+                                : data.kind === "graph-node"
+                                  ? data.nodeId === c.id
+                                  : false,
+                            );
+                            if (card) {
+                              setEditor(card);
+                              return;
+                            }
+                            flyCardToSelector(
+                              {
+                                left: rect.left,
+                                top: rect.top,
+                                width: rect.width,
+                                height: rect.height,
+                              },
+                              entry.payload.kind === "character" ||
+                                entry.payload.kind === "character-group" ||
+                                (entry.payload.kind === "graph-node" &&
+                                  entry.payload.category === "character")
+                                ? "#puzzle-char-slot"
+                                : "#puzzle-ref-slot",
+                              entry.label,
+                              entry.accent,
+                            );
+                            void applyPayload(data, { intent: "attach" });
+                          },
+                          entry.thumb,
                         )
                       }
                     >
-                      {c.assetId && (
+                      {entry.thumb ? (
                         <img
-                          draggable={false}
                           className="puzzle-chip-thumb"
-                          src={"tkasset://image/" + c.assetId}
+                          src={entry.thumb}
                           alt=""
+                          draggable={false}
+                        />
+                      ) : (
+                        <i
+                          style={{
+                            background: entry.accent ?? "var(--accent)",
+                          }}
                         />
                       )}
-                      {c.name}
+                      <span>{displayName(entry.label)}</span>
+                      {entry.sublabel && <small>{entry.sublabel}</small>}
                     </button>
-                    <button
-                      aria-label={"添加 " + c.name}
-                      onClick={() => applyCards([c])}
+                  ))}
+                  {historyItems.length === 0 && (
+                    <span className="puzzle-quickbar-hint">
+                      你拖入或点击用过的角色、画布节点、参考图与预设会自动记在这里，无需手动收藏
+                    </span>
+                  )}
+                </div>
+              )}
+
+              {dockTab === "batch" && (
+                <div
+                  className="puzzle-batch-strip"
+                  data-testid="puzzle-dock-batch"
+                >
+                  <div className="puzzle-batch-group">
+                    <span className="puzzle-batch-label">全图批量换源</span>
+                    <select
+                      aria-label="要被替换的画布节点"
+                      value={effectiveSwapFrom}
+                      disabled={!usedSourceNodes.length}
+                      onChange={(e) => setSwapFromId(e.target.value)}
                     >
-                      <Plus size={14} />
+                      {usedSourceNodes.length === 0 ? (
+                        <option value="">暂无已接入的来源节点</option>
+                      ) : (
+                        usedSourceNodes.map((n) => (
+                          <option key={n.nodeId} value={n.nodeId}>
+                            {displayName(n.label)}（{n.roleLabel} ·{" "}
+                            {n.usageCount}组）
+                          </option>
+                        ))
+                      )}
+                    </select>
+                    <span className="puzzle-batch-arrow">→ 换成</span>
+                    <select
+                      aria-label="替换为目标画布节点"
+                      value={effectiveSwapTo}
+                      disabled={!swapCandidates.length}
+                      onChange={(e) => setSwapToId(e.target.value)}
+                    >
+                      {swapCandidates.length === 0 ? (
+                        <option value="">画布暂无其他可替换节点</option>
+                      ) : (
+                        swapCandidates.map((n) => (
+                          <option key={n.nodeId} value={n.nodeId}>
+                            {displayName(n.label)}（{n.roleLabel}）
+                          </option>
+                        ))
+                      )}
+                    </select>
+                    <button
+                      type="button"
+                      className="graph-button graph-primary"
+                      disabled={!effectiveSwapFrom || !effectiveSwapTo}
+                      onClick={runBatchSwap}
+                    >
+                      <ArrowLeftRight size={12} /> 立即批量替换
                     </button>
                   </div>
-                ))}
-                {charGroups.map((group) => {
-                  const accent = characterAccent(
-                    group.members[0]?.character.id ?? group.id,
-                  );
-                  return (
+
+                  <div className="puzzle-batch-divider" />
+
+                  <div className="puzzle-batch-group">
                     <button
-                      key={group.id}
                       type="button"
-                      className="puzzle-quick-chip puzzle-quick-group"
-                      title={`整组嵌入：${group.members.map((m) => m.character.name).join(" + ")}\n拖动落位或单击直接飞入当前组`}
-                      onPointerDown={(e) =>
-                        beginLocalDrag(
-                          e,
-                          { kind: "character-group", group },
-                          group.name,
-                          `${group.members.length} 人组合`,
-                          accent,
-                          (rect) => {
-                            flyCardToSelector(
-                              {
-                                left: rect.left,
-                                top: rect.top,
-                                width: rect.width,
-                                height: rect.height,
-                              },
-                              "#puzzle-char-slot",
-                              group.name,
-                              accent,
-                            );
-                            void applyPayload(
-                              { kind: "character-group", group },
-                              { intent: "attach" },
-                            );
-                          },
-                        )
+                      className="graph-button"
+                      disabled={
+                        !activeBoard || !activeGroup || totalBoardGroups < 2
                       }
+                      title="把当前方案组的参考图、提取卡和额外修改一键同步给这张图的其余所有并行组"
+                      onClick={() => {
+                        if (!activeBoard || !activeGroup) return;
+                        const count = batchSyncGroupSetupToBoard(
+                          activeGroup.id,
+                          activeBoard.imageNode.id,
+                          "refs-and-instruction",
+                        );
+                        if (count > 0) {
+                          useStore
+                            .getState()
+                            .notify(
+                              `已将参考与修改同步到本图其余 ${count} 个并行组 · Ctrl+Z 可撤销`,
+                            );
+                        }
+                      }}
                     >
-                      <Users size={11} />
-                      <span>{group.name}</span>
-                      <small>{group.members.length}</small>
+                      参考同步本图全组
                     </button>
-                  );
-                })}
-                {pinned.map((character) => {
-                  const accent = characterAccent(character.id);
-                  return (
                     <button
-                      key={character.id}
                       type="button"
-                      className="puzzle-quick-chip"
-                      title={`${character.name} · ${character.series || character.id}\n拖到主图左/中/右，或单击直接飞入当前组`}
-                      onPointerDown={(e) =>
-                        beginLocalDrag(
-                          e,
-                          { kind: "character", character },
-                          character.name,
-                          character.series,
-                          accent,
-                          (rect) => {
-                            flyCardToSelector(
-                              {
-                                left: rect.left,
-                                top: rect.top,
-                                width: rect.width,
-                                height: rect.height,
-                              },
-                              "#puzzle-char-slot",
-                              character.name,
-                              accent,
+                      className="graph-button"
+                      disabled={!activeGroup || boards.length < 2}
+                      title="把当前整套方案组（人物+站位+参考+修改）一键批量复制到顶部所有其他主图上"
+                      onClick={() => {
+                        if (!activeGroup) return;
+                        const count = batchCloneGroupToAllBoards(
+                          activeGroup.id,
+                        );
+                        if (count > 0) {
+                          useStore
+                            .getState()
+                            .notify(
+                              `已将当前方案批量套用到其余 ${count} 张主图 · Ctrl+Z 可撤销`,
                             );
-                            void applyPayload(
-                              { kind: "character", character },
-                              { intent: "attach" },
-                            );
-                          },
-                        )
-                      }
+                        }
+                      }}
                     >
-                      <i style={{ background: accent }} />
-                      <span>{character.name}</span>
+                      本组套用到全部主图 ({Math.max(0, boards.length - 1)})
                     </button>
-                  );
-                })}
-                {starredCount === 0 && (
-                  <span className="puzzle-quickbar-hint">
-                    暂无星标或人物组合 ·
-                    日常直接用「项目卡片」与「最近使用」即可免保存复用
-                  </span>
-                )}
-              </div>
-            )}
-          </div>
-        )}
+                  </div>
+                </div>
+              )}
+
+              {dockTab === "starred" && (
+                <div
+                  className="puzzle-dock-wrap"
+                  data-testid="puzzle-dock-starred"
+                >
+                  {savedCards.map((c) => (
+                    <div className="puzzle-quick-chip" key={c.id}>
+                      <button
+                        className="star-card"
+                        onPointerDown={(e) =>
+                          beginLocalDrag(
+                            e,
+                            payloadFor(c),
+                            c.name,
+                            c.note,
+                            undefined,
+                            () => setEditor(c),
+                            c.assetId
+                              ? "tkasset://image/" + c.assetId
+                              : undefined,
+                          )
+                        }
+                      >
+                        {c.assetId && (
+                          <img
+                            draggable={false}
+                            className="puzzle-chip-thumb"
+                            src={"tkasset://image/" + c.assetId}
+                            alt=""
+                          />
+                        )}
+                        {displayName(c.name)}
+                      </button>
+                      <button
+                        aria-label={"添加 " + c.name}
+                        onClick={() => applyCards([c])}
+                      >
+                        <Plus size={14} />
+                      </button>
+                    </div>
+                  ))}
+                  {charGroups.map((group) => {
+                    const accent = characterAccent(
+                      group.members[0]?.character.id ?? group.id,
+                    );
+                    return (
+                      <button
+                        key={group.id}
+                        type="button"
+                        className="puzzle-quick-chip puzzle-quick-group"
+                        title={`整组嵌入：${group.members.map((m) => m.character.name).join(" + ")}\n拖动落位或单击直接飞入当前组`}
+                        onPointerDown={(e) =>
+                          beginLocalDrag(
+                            e,
+                            { kind: "character-group", group },
+                            group.name,
+                            `${group.members.length} 人组合`,
+                            accent,
+                            (rect) => {
+                              flyCardToSelector(
+                                {
+                                  left: rect.left,
+                                  top: rect.top,
+                                  width: rect.width,
+                                  height: rect.height,
+                                },
+                                "#puzzle-char-slot",
+                                group.name,
+                                accent,
+                              );
+                              void applyPayload(
+                                { kind: "character-group", group },
+                                { intent: "attach" },
+                              );
+                            },
+                          )
+                        }
+                      >
+                        <Users size={11} />
+                        <span>{group.name}</span>
+                        <small>{group.members.length}</small>
+                      </button>
+                    );
+                  })}
+                  {pinned.map((character) => {
+                    const accent = characterAccent(character.id);
+                    return (
+                      <button
+                        key={character.id}
+                        type="button"
+                        className="puzzle-quick-chip"
+                        title={`${character.name} · ${character.series || character.id}\n拖到主图左/中/右，或单击直接飞入当前组`}
+                        onPointerDown={(e) =>
+                          beginLocalDrag(
+                            e,
+                            { kind: "character", character },
+                            character.name,
+                            character.series,
+                            accent,
+                            (rect) => {
+                              flyCardToSelector(
+                                {
+                                  left: rect.left,
+                                  top: rect.top,
+                                  width: rect.width,
+                                  height: rect.height,
+                                },
+                                "#puzzle-char-slot",
+                                character.name,
+                                accent,
+                              );
+                              void applyPayload(
+                                { kind: "character", character },
+                                { intent: "attach" },
+                              );
+                            },
+                          )
+                        }
+                      >
+                        <i style={{ background: accent }} />
+                        <span>{character.name}</span>
+                      </button>
+                    );
+                  })}
+                  {starredCount === 0 && (
+                    <span className="puzzle-quickbar-hint">
+                      暂无星标或人物组合 ·
+                      日常直接用「项目卡片」与「最近使用」即可免保存复用
+                    </span>
+                  )}
+                </div>
+              )}
+            </motion.div>
+          )}
+        </AnimatePresence>
       </section>
 
       {/* Floating Velocity-Tilted Drag Ghost Portal */}

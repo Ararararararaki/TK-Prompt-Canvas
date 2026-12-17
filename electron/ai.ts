@@ -1,3 +1,4 @@
+import { publishJobFile } from "./job-file";
 import {boundCaption,directionOf,suppliedTag} from "../shared/person-binding";
 import fs from "node:fs/promises";
 import path from "node:path";
@@ -222,7 +223,7 @@ export class AiService {
     await fs.mkdir(path.dirname(file), { recursive: true });
     const temp = file + "." + crypto.randomUUID() + ".tmp";
     await fs.writeFile(temp, JSON.stringify(value));
-    await fs.rename(temp, file);
+    await publishJobFile(temp, file);
   }
   async config(): Promise<AiConfig> {
     const file = path.join(this.folder, "settings.json");

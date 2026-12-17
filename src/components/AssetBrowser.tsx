@@ -1,3 +1,4 @@
+import {FilterMenu,displayName} from "./StudioTools";
 import {
   useCallback,
   useEffect,
@@ -88,8 +89,8 @@ function folderLabel(folder: string) {
   return `${parts[parts.length - 2]} / ${parts[parts.length - 1]}`;
 }
 
-function computeLayout(viewMode: AssetViewMode, containerWidth: number) {
-  const width = Math.max(180, containerWidth);
+function computeLayout(viewMode: AssetViewMode, containerWidth: number, studio=false) {
+  const width = Math.max(studio ? 92 : 180, containerWidth);
   if (viewMode === "list") {
     const gap = 4;
     const cardHeight = 56;
@@ -100,6 +101,12 @@ function computeLayout(viewMode: AssetViewMode, containerWidth: number) {
       cardHeight,
       rowHeight: cardHeight + gap,
     };
+  }
+  if(studio) {
+    const gap=5, cell=viewMode==="compact"?72:92;
+    const cols=Math.max(1,Math.floor((width+gap)/(cell+gap)));
+    const colWidth=(width-gap*(cols-1))/cols;
+    return {cols,gap,colWidth,cardHeight:colWidth,rowHeight:colWidth+gap,cell};
   }
   if (viewMode === "compact") {
     const gap = 6;
@@ -176,7 +183,7 @@ function beginAssetPuzzleDrag(
   window.addEventListener("pointercancel", onUp);
 }
 
-export default function AssetBrowser({ query }: { query: string }) {
+export default function AssetBrowser({ query,clearQuery }: { query: string;clearQuery:()=>void }) {
   const p = useStore((s) => s.project);
   const prefs = useAssetPreferences();
   const [selected, setSelected] = useState<string[]>([]);
@@ -354,8 +361,8 @@ export default function AssetBrowser({ query }: { query: string }) {
   ]);
 
   const layout = useMemo(
-    () => computeLayout(prefs.viewMode, view.width),
-    [prefs.viewMode, view.width],
+    () => computeLayout(prefs.viewMode, view.width,inPuzzle),
+    [prefs.viewMode, view.width,inPuzzle],
   );
 
   // Scroll to top when filter criteria change (except when locating a specific asset).
@@ -694,6 +701,7 @@ export default function AssetBrowser({ query }: { query: string }) {
     }
   };
 
+  const fluid = "cell" in layout && typeof layout.cell==="number" ? layout.cell : 0;
   const totalRows = Math.ceil(filtered.length / layout.cols);
   const startRow = Math.max(0, Math.floor(view.top / layout.rowHeight) - 2);
   const endRow = Math.min(
@@ -727,6 +735,7 @@ export default function AssetBrowser({ query }: { query: string }) {
       }
       onKeyDown={handleBrowserKeys}
     >
+      <FilterMenu enabled={inPuzzle} anchor="asset-filter-anchor" label="素材筛选与显示" count={Number(!!folder)+Number(statusFilter!=="all")}>
       <div className="asset-filter-controls">
         <div className="asset-toolbar">
           <div className="asset-segmented" role="group" aria-label="素材显示模式">
@@ -907,6 +916,7 @@ export default function AssetBrowser({ query }: { query: string }) {
         </div>
       )}
 
+      </FilterMenu>
       {(selected.length > 0 || batchMode || offlineFilteredCount > 0) && (
         <div className="asset-selection-bar">
           <button
@@ -983,7 +993,7 @@ export default function AssetBrowser({ query }: { query: string }) {
                 className="asset-add-inline"
                 title={
                   inPuzzle
-                    ? `将选中的 ${selected.length} 张送入拼图舞台队列`
+                    ? `将选中的 ${selected.length} 张送入拼图工作台队列`
                     : `将 ${selected.length} 张加入画布`
                 }
                 aria-label={`将 ${selected.length} 张加入画布`}
@@ -1090,7 +1100,14 @@ export default function AssetBrowser({ query }: { query: string }) {
       >
         <div
           className="asset-virtual"
-          style={{ height: Math.max(0, totalRows * layout.rowHeight - layout.gap) }}
+          style={{
+            height: Math.max(0, totalRows * layout.rowHeight - layout.gap),
+            ...(fluid ? {
+              display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax("+fluid+"px,1fr))",
+              alignContent:"start",gap:layout.gap,gridAutoRows:layout.cardHeight+"px",
+              paddingTop:Math.min(startRow,totalRows)*layout.rowHeight,
+            }:{})
+          }}
           data-testid="asset-virtual"
         >
           {filtered.slice(startIndex, endIndex).map((a, offset) => {
@@ -1110,7 +1127,7 @@ export default function AssetBrowser({ query }: { query: string }) {
                   (locatedId === a.id ? " locate-pulse" : "") +
                   (broken ? " is-offline" : "")
                 }
-                style={{
+                style={fluid ? {position:"relative",width:"100%",height:"100%",minWidth:0} : {
                   top: rowIndex * layout.rowHeight,
                   left: colIndex * (layout.colWidth + layout.gap),
                   width: layout.colWidth,
@@ -1266,7 +1283,7 @@ export default function AssetBrowser({ query }: { query: string }) {
                         role="button"
                         tabIndex={-1}
                         className="asset-puzzle-pill primary"
-                        title="加入拼图舞台并切为主图"
+                        title="加入拼图工作台并切为主图"
                         onClick={(e) => {
                           e.stopPropagation();
                           hover.close();
@@ -1323,7 +1340,7 @@ export default function AssetBrowser({ query }: { query: string }) {
                 </div>
                 {prefs.viewMode === "list" ? (
                   <div className="asset-list-meta">
-                    <span className="asset-name">{a.name}</span>
+                    <span className="asset-name" title={a.name}>{inPuzzle?displayName(a.name):a.name}</span>
                     <small>
                       {a.width} × {a.height}
                       {a.metadata?.category ? ` · ${a.metadata.category}` : ""}
@@ -1331,7 +1348,7 @@ export default function AssetBrowser({ query }: { query: string }) {
                       {broken ? " · 离线" : ""}
                     </small>
                   </div>
-                ) : prefs.viewMode === "grid" ? (
+                ) : prefs.viewMode === "grid" && !inPuzzle ? (
                   <>
                     <span className="asset-name">{a.name}</span>
                     <small>
@@ -1359,6 +1376,7 @@ export default function AssetBrowser({ query }: { query: string }) {
         </div>
         {!filtered.length && (
           <div className="library-empty">
+            {inPuzzle && (query||folder||statusFilter!=="all") ? <><p>当前筛选无匹配项</p><button className="graph-button" onClick={()=>{setFolder("");setStatusFilter("all");clearQuery()}}>清除筛选</button></>:<>
             <p>
               {libraryAssets.length ? "没有匹配的素材" : "素材会在这里归档"}
             </p>
@@ -1366,7 +1384,7 @@ export default function AssetBrowser({ query }: { query: string }) {
               {libraryAssets.length
                 ? "试试清空搜索词或切换筛选条件"
                 : "选择文件夹即可批量导入子目录图片"}
-            </span>
+            </span></>}
           </div>
         )}
       </div>

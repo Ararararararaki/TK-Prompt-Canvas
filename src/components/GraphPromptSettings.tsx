@@ -31,6 +31,9 @@ function GraphModelPicker({
   onConnectionSettings: () => void;
 }) {
   const [known, setKnown] = useState<{ id: string; name: string }[]>([]);
+  const [otherProviders, setOtherProviders] = useState<Map<string, string>>(
+    () => new Map(),
+  );
   const key = connectionCatalogKey(config);
   const found = useAi((state) => state.modelCatalogs[key]);
   const [filter, setFilter] = useState("");
@@ -38,22 +41,36 @@ function GraphModelPicker({
   const [notice, setNotice] = useState("");
   const bridged = config.source === "dsh" && config.transport === "bridge";
   useEffect(() => {
-    if (config.source !== "dsh" || !config.provider) return;
     let live = true;
-    const load = bridged
-      ? window.desktop
-          .aiBridgeModels(config.provider, config.bridgeUrl)
-          .then((result) => result.models)
-      : window.desktop
-          .aiCatalog()
-          .then(
-            (result) =>
-              result.providers.find(({ id }) => id === config.provider)
-                ?.models ?? [],
-          );
-    void load
-      .then((list) => {
-        if (live) setKnown(list);
+    void window.desktop
+      .aiCatalog()
+      .then((result) => {
+        if (!live) return;
+        const others = new Map<string, string>();
+        let current: { id: string; name: string }[] = [];
+        for (const provider of result.providers) {
+          if (config.source === "dsh" && !bridged && provider.id === config.provider) {
+            current = provider.models;
+          } else {
+            for (const item of provider.models) {
+              if (!others.has(item.id)) others.set(item.id, provider.id);
+            }
+          }
+        }
+        setOtherProviders(others);
+        if (config.source === "dsh" && !bridged) setKnown(current);
+      })
+      .catch(() => {});
+    if (config.source !== "dsh" || !config.provider || !bridged) {
+      if (!bridged && config.source !== "dsh") setKnown([]);
+      return () => {
+        live = false;
+      };
+    }
+    void window.desktop
+      .aiBridgeModels(config.provider, config.bridgeUrl)
+      .then((result) => {
+        if (live) setKnown(result.models);
       })
       .catch(() => {});
     return () => {
@@ -83,14 +100,27 @@ function GraphModelPicker({
   const caps = new Map(
     found?.capabilities?.map(({ id, vision }) => [id, vision]),
   );
+  const supportedIds =
+    !bridged && config.provider === "workbuddy" && known.length
+      ? known.map((m) => m.id)
+      : (found?.models ?? known.map(({ id }) => id));
+  const supportedSet = new Set(supportedIds);
+  const otherProvider = model ? otherProviders.get(model) : undefined;
+  const mismatchReason = !model
+    ? ""
+    : supportedSet.size > 0 && !supportedSet.has(model)
+      ? otherProvider
+        ? `当前连接「${config.provider || "当前连接"}」不支持「${model}」（它属于 ${otherProvider}）`
+        : `当前连接「${config.provider || "当前连接"}」模型列表中不含「${model}」`
+      : config.source === "manual" && supportedSet.size === 0 && otherProvider
+        ? `当前为手动 API，但「${model}」属于 ${otherProvider}，可能无法调用`
+        : "";
   const ids = [
-    ...new Set(
-      [
-        ...(found?.models ?? known.map(({ id }) => id)),
-        config.model,
-        model,
-      ].filter((id): id is string => !!id),
-    ),
+    ...new Set([
+      ...supportedIds,
+      config.model,
+      model,
+    ].filter((id): id is string => !!id)),
   ];
   const shown = ids.filter(
     (id) =>
@@ -118,11 +148,13 @@ function GraphModelPicker({
             {shown.map((id) => (
               <option key={id} value={id}>
                 {names.get(id) ?? id}
-                {caps.get(id) === true
-                  ? " · 支持图片"
-                  : caps.get(id) === false
-                    ? " · 文本"
-                    : ""}
+                {id === model && mismatchReason
+                  ? " · 当前连接不支持"
+                  : caps.get(id) === true
+                    ? " · 支持图片"
+                    : caps.get(id) === false
+                      ? " · 文本"
+                      : ""}
               </option>
             ))}
           </select>
@@ -164,6 +196,18 @@ function GraphModelPicker({
           连接设置
         </button>
       </div>
+      {mismatchReason && (
+        <div className="graph-prompt-row graph-prompt-warning" role="alert">
+          <small>{mismatchReason}</small>
+          <button
+            type="button"
+            className="graph-button"
+            onClick={() => onChange(undefined)}
+          >
+            改为跟随连接默认
+          </button>
+        </div>
+      )}
       {notice && <small role="status">{notice}</small>}
     </>
   );
@@ -393,7 +437,9 @@ export default function GraphPromptSettings({
         WD14 预反推
       </label>
       <small>角色方位用于指导生成。收到正文直接保留，不自动重试。</small>
-      {format==="tags" && <small>纯标签无法可靠表达多人站位，建议选自然语言或 Layout。</small>}
+      {format === "tags" && (
+        <small>纯标签无法可靠表达多人站位，建议选自然语言或 Layout。</small>
+      )}
       {format === "layout" && (
         <GraphResolution
           label="Layout"

@@ -513,7 +513,7 @@ export default function GraphNodePresetLibrary({
             <p className="hint">
               {charGroups.length
                 ? "没有匹配的人物组合"
-                : "在拼图舞台配好一组角色后，点「存为人物组」即可在这里一键复用。"}
+                : "在拼图工作台配好一组角色后，点「存为人物组」即可在这里一键复用。"}
             </p>
           )}
           {visibleGroups.map((group) => (

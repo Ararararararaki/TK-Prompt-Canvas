@@ -60,7 +60,9 @@ export const aiStartOptionsSchema = z.object({
       url: z.string().max(2000),
       bridgeUrl: z.string().max(2000),
       sessionHeader: apiSessionHeader.optional(),
-      reasoningEffort: z.enum(["low", "medium", "high"]).optional(),
+      reasoningEffort: z
+        .enum(["low", "medium", "high", "off", "max", "xhigh", "default"])
+        .optional(),
     })
     .optional(),
 });
@@ -85,7 +87,9 @@ export const aiConfigSchema = z.object({
   sessionHeader: apiSessionHeader.default("auto"),
   provider: z.string().max(200).default(""),
   model: z.string().max(500).default(""),
-  reasoningEffort: z.enum(["low", "medium", "high"]).default("low"),
+  reasoningEffort: z
+    .enum(["low", "medium", "high", "off", "max", "xhigh", "default"])
+    .default("low"),
   url: z.string().max(2000).default(""),
   wdConcurrency: z.number().int().min(1).max(4).default(2),
   llmConcurrency: z.number().int().min(1).max(8).default(2),
@@ -139,7 +143,8 @@ export type AiCatalog = {
   providers: {
     id: string;
     url: string;
-    models: { id: string; name: string }[];
+    live?: boolean;
+    models: { id: string; name: string; reasoning?: string[] }[];
   }[];
 };
 export type AiItem = {

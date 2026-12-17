@@ -1,3 +1,4 @@
+import { displayName } from "./StudioTools";
 import { Plus, X, ChevronLeft, ChevronRight } from "lucide-react";
 import GraphInputSwitch from "./GraphInputSwitch";
 import { type GraphEdge } from "../../shared/prompt-graph";
@@ -27,6 +28,22 @@ export function LaneLabel({
   choose: (s: Slot) => void;
 }) {
   const muted = group.node.mutedSlots?.includes(slot);
+  const populated =
+    slot === "character"
+      ? group.characters.length > 0
+      : group.references.some((ref) => slotOf(ref.role) === slot);
+  if (!populated)
+    return (
+      <div className="lane-label empty-lane">
+        <button
+          title={"从素材库选择" + slots[slot]}
+          onClick={() => choose(slot)}
+        >
+          <Plus size={11} />
+          {slots[slot]}
+        </button>
+      </div>
+    );
   return (
     <div className="lane-label">
       <input
@@ -126,7 +143,9 @@ export function StageLanes({
                       className="puzzle-ref-chip stage-ref"
                       data-paused={ref.disabled}
                       key={ref.edgeFrom}
-                      title={ref.textPreview || ref.label}
+                      title={[ref.label, ref.textPreview]
+                        .filter(Boolean)
+                        .join("\n")}
                     >
                       <GraphInputSwitch
                         edge={edge}
@@ -144,7 +163,7 @@ export function StageLanes({
                             alt={ref.label}
                           />
                         ) : (
-                          <span>{ref.label}</span>
+                          <span>{displayName(ref.label)}</span>
                         )}
                       </button>
                       <div className="stage-ref-tools">
@@ -168,6 +187,7 @@ export function StageLanes({
                             else
                               patchEdge(group.id, ref.edgeFrom, {
                                 slot: s,
+                                autoDress: undefined,
                                 solo: undefined,
                               });
                           }}
@@ -187,6 +207,7 @@ export function StageLanes({
                             onChange={(e) =>
                               patchEdge(group.id, ref.edgeFrom, {
                                 forPerson: e.target.value || undefined,
+                                autoDress: undefined,
                               })
                             }
                           >
@@ -202,7 +223,7 @@ export function StageLanes({
                             {group.characters.map((c, i) => (
                               <option value={c.edgeFrom} key={c.edgeFrom}>
                                 {i + 1} {c.disabled ? "暂停 · " : ""}
-                                {c.label}
+                                {displayName(c.label)}
                               </option>
                             ))}
                           </select>

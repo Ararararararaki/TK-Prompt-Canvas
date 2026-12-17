@@ -103,7 +103,9 @@ def models(url, provider, token=''):
         rows.append({
             'id': str(m['id']),
             'name': str(m.get('name') or m['id']),
-            'reasoning': [str(x.get('id')) for x in (m.get('reasoning') or []) if isinstance(x, dict) and x.get('id')],
+            'reasoning': [x if isinstance(x, str) else str(x['id'])
+                          for x in (m.get('reasoning') or [])
+                          if isinstance(x, str) or (isinstance(x, dict) and x.get('id'))],
         })
     return {'provider': provider, 'models': rows}
 
@@ -143,8 +145,14 @@ def annotate(url, args):
     if args.get('system'):
         payload['system'] = str(args['system'])
     effort = args.get('reasoningEffort')
-    if effort in ('low', 'medium', 'high'):
-        payload['reasoningEffort'] = effort
+    if effort and effort != 'default':
+        # DSH validates effort before generation. Never retry a model call.
+        try:
+            catalog = models(base, provider, args.get('token') or '')['models']
+        except (ValueError, OSError):
+            catalog = []
+        if any(m['id'] == model and effort in m['reasoning'] for m in catalog):
+            payload['reasoningEffort'] = effort
     agent = args.get('mode') == 'agent'
     if agent:
         payload['mode'] = 'agent'

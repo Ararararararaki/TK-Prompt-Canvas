@@ -106,9 +106,12 @@ const folderImports = new FolderImports(
 );
 let apiFetch: HttpFetch = (url, init) => net.fetch(url, init);
 const loras = new LoraService(dataRoot, (url, init) => apiFetch(url, init));
+import { GalleryHost } from "./gallery-host";
+const galleryHost=new GalleryHost(app.isPackaged ? process.resourcesPath : appRoot,path.join(dataRoot,"gallery-mode.txt"));
+app.on("before-quit",()=>galleryHost.stop());
 const gallery = new ToolkitGallery(
   registry,
-  (url, init) => apiFetch(url, init),
+  (url, init) => galleryHost.request(apiFetch,url, init),
   async () => (await loras.config()).comfyUrl,
 );
 const galleryKey = z.string().regex(/^[a-f0-9]{32}$/);
@@ -423,15 +426,16 @@ else {
       handle("personal-list",()=>personal.list());
       handle("personal-save",(card:unknown)=>personal.save(card));
       handle("personal-remove",(id:unknown)=>personal.remove(id));
-      handle("gallery-sources", () => gallery.sources());
+      handle("gallery-mode",(enabled:unknown,restart:unknown)=>galleryHost.mode(z.boolean().optional().parse(enabled),restart===true));
+ handle("gallery-sources", () => gallery.sources());
       handle("gallery-search", (input: unknown) =>
         gallery.search(gallerySearchInput.parse(input)),
       );
       handle("gallery-cancel", (requestId: unknown) =>
         gallery.cancel(z.string().min(1).max(120).parse(requestId)),
       );
-      handle("gallery-import", (key: unknown) =>
-        gallery.import(galleryKey.parse(key)),
+      handle("gallery-import", (key: unknown, sample:unknown) =>
+        gallery.import(galleryKey.parse(key),sample===true),
       );
       handle("gallery-suggest", (input: unknown) =>
         gallery.suggest(gallerySuggestInput.parse(input)),

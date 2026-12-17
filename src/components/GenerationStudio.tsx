@@ -1,3 +1,5 @@
+import {LoraPaste} from "./LoraPaste";
+import {toggleLora} from "../../shared/loras";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import {
@@ -493,7 +495,8 @@ export default function GenerationStudio({
                   独立 CLIP
                 </label>
               </div>
-              <div className="lora-group-controls">
+              <LoraPaste key={groupId} library={library??undefined} stack={stack} change={items=>{change(items);if(items.some(v=>v.weight!==v.clipWeight))setIndependent(true)}}/>
+<div className="lora-group-controls">
                 <select
                   aria-label="已保存 LoRA 组"
                   value={groupId}
@@ -599,7 +602,7 @@ export default function GenerationStudio({
                             type="checkbox"
                             checked={item.enabled}
                             onChange={(e) =>
-                              update(i, { enabled: e.target.checked })
+                              update(i,toggleLora(item,e.target.checked))
                             }
                           />
                           {r ? (

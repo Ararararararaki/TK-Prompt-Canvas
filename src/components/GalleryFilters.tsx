@@ -1,3 +1,5 @@
+import { FilterMenu } from "./StudioTools";
+import { Filter } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { SlidersHorizontal } from "lucide-react";
 import {
@@ -143,11 +145,13 @@ const presets: readonly [string, GalleryFilters][] = [
 ];
 
 export default function GalleryFilterControl({
+  tools,
   source,
   value,
   hasQuery,
   apply,
 }: {
+  tools?: React.ReactNode;
   source: string;
   value: GalleryFilters;
   hasQuery: boolean;
@@ -173,7 +177,12 @@ export default function GalleryFilterControl({
     return () => window.removeEventListener("pointerdown", outside);
   }, [open]);
 
-  if (!ratingOptions) return null;
+  if (!ratingOptions)
+    return tools ? (
+      <FilterMenu label="画廊筛选" count={0}>
+        {tools}
+      </FilterMenu>
+    ) : null;
   const active = enabled.filter((key) => value[key] !== undefined);
   const customRating = applied.length !== 1 || applied[0] !== "g";
   function commit(filters: GalleryFilters) {
@@ -182,51 +191,26 @@ export default function GalleryFilterControl({
     apply(filters);
   }
 
-  return (
-    <div
-      className="gallery-filter-wrap"
-      ref={root}
-      data-open={open}
-      onKeyDown={(event) => {
-        if (event.key === "Escape" && open) {
-          event.stopPropagation();
-          setDraft(null);
-          trigger.current?.focus({ preventScroll: true });
-        }
-      }}
-    >
-      <div className="gallery-filter-toolbar">
+  const chips = (
+    <>
+      {!customRating ? (
+        <small>{ratingOptions[0][1]}</small>
+      ) : (
         <button
+          className="gallery-filter-chip"
           type="button"
-          ref={trigger}
-          className="graph-button"
-          aria-expanded={open}
-          onClick={() => setDraft(open ? null : value)}
+          onClick={() => commit({ ...value, ratings: undefined })}
+          title="恢复默认分级"
         >
-          <SlidersHorizontal size={13} /> 筛选
-          {active.length + Number(customRating) > 0 && (
-            <span>{active.length + Number(customRating)}</span>
-          )}
+          {applied.length
+            ? ratingOptions
+                .filter(([key]) => applied.includes(key))
+                .map(([, label]) => label)
+                .join("、")
+            : "全部分级"}{" "}
+          ×
         </button>
-        {!customRating ? (
-          <small>{ratingOptions[0][1]}</small>
-        ) : (
-          <button
-            className="gallery-filter-chip"
-            type="button"
-            onClick={() => commit({ ...value, ratings: undefined })}
-            title="恢复默认分级"
-          >
-            {applied.length
-              ? ratingOptions
-                  .filter(([key]) => applied.includes(key))
-                  .map(([, label]) => label)
-                  .join("、")
-              : "全部分级"}{" "}
-            ×
-          </button>
-        )}
-      </div>
+      )}
       {!!active.length && (
         <div className="gallery-filter-chips">
           {active.map((key) => (
@@ -245,12 +229,52 @@ export default function GalleryFilterControl({
           ))}
         </div>
       )}
+    </>
+  );
+  return (
+    <div
+      className="gallery-filter-wrap"
+      ref={root}
+      data-open={open}
+      onKeyDown={(event) => {
+        if (event.key === "Escape" && open) {
+          event.stopPropagation();
+          setDraft(null);
+          trigger.current?.focus({ preventScroll: true });
+        }
+      }}
+    >
+      <div className="gallery-filter-toolbar">
+        <button
+          type="button"
+          ref={trigger}
+          className={tools ? "studio-filter" : "graph-button"}
+          aria-label="筛选"
+          title="画廊筛选与来源"
+          aria-expanded={open}
+          onClick={() => setDraft(open ? null : value)}
+        >
+          {tools ? (
+            <Filter size={15} />
+          ) : (
+            <>
+              <SlidersHorizontal size={13} /> 筛选
+            </>
+          )}
+          {active.length + Number(customRating) > 0 && (
+            <span>{active.length + Number(customRating)}</span>
+          )}
+        </button>
+      </div>
+      {!tools && chips}
       {draft && (
         <div
           className="gallery-filter-popover"
           role="region"
           aria-label="画廊筛选"
         >
+          {tools}
+          {tools && chips}
           <fieldset>
             <legend>图片分级</legend>
             <div className="gallery-filter-ratings">

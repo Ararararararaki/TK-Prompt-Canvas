@@ -1,3 +1,4 @@
+import { publishJobFile } from "./job-file";
 import fs from "node:fs/promises";
 import path from "node:path";
 import crypto from "node:crypto";
@@ -77,6 +78,7 @@ const fingerprint = (p: Project) =>
       }),
     )
     .digest("hex");
+import {stageWorkflowId,stageGraph} from "../shared/stage-generation";
 export class GenerationService {
   private plans = new Map<string, Plan>();
   constructor(
@@ -165,7 +167,7 @@ export class GenerationService {
     hostInfo?: Record<string, any>,
   ): Promise<Workflow> {
     if (!/^[a-f0-9]{64}$/.test(id)) throw Error("无效工作流标识");
-    const saved = JSON.parse(
+    const saved = id===stageWorkflowId ? {graph:stageGraph(),name:"拼图工作台 · MOSS 文生图",created:""}:JSON.parse(
         await fs.readFile(
           path.join(this.folder, "workflows", id + ".json"),
           "utf8",
@@ -331,7 +333,7 @@ export class GenerationService {
     const folder = path.join(this.folder, "jobs");
     await fs.mkdir(folder, { recursive: true });
     const file = path.join(folder, job.id + ".json"),
-      temp = file + ".tmp";
+      temp = file + "." + crypto.randomUUID() + ".tmp";
     let record: any = {};
     try {
       record = JSON.parse(await fs.readFile(file, "utf8"));
@@ -342,7 +344,7 @@ export class GenerationService {
       temp,
       JSON.stringify({ ...record, job, ...(graph ? { graph } : {}) }, null, 2),
     );
-    await fs.rename(temp, file);
+    await publishJobFile(temp, file);
   }
   async submit(id: string, project: Project) {
     const plan = this.plans.get(id);

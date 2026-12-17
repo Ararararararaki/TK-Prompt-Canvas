@@ -749,7 +749,7 @@ async function main() {
     console.log(run);
     win.setDefaultTimeout(15000);
     const click = (name) => named(win, name).click();
-    await click("拼图舞台");
+    await click("拼图工作台");
     await click("查看模型原文");
     await click("采用正文");
     const preview=win.locator(".puzzle-output-preview");

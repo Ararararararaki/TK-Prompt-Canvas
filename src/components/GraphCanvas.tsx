@@ -22,6 +22,7 @@ import GraphNodePresetSave from "./GraphNodePresetSave";
 import GraphSourcePicker from "./GraphSourcePicker";
 import ToolkitGallery from "./ToolkitGallery";
 import QuickImagePrompt, { type QuickImageRequest } from "./QuickImagePrompt";
+import {displayName} from "./StudioTools";
 import GraphPuzzleStage from "./GraphPuzzleStage";
 import GraphInputSwitch from "./GraphInputSwitch";
 import { roleLabels, roleHelp } from "./graph-roles";
@@ -306,6 +307,7 @@ function ReplacementPicker({
 }
 
 function GraphDetails({
+  studio,
   node,
   templates,
   setTemplates,
@@ -318,6 +320,7 @@ function GraphDetails({
   onPreview,
   onViewFailure,
 }: {
+  studio: boolean;
   node: PromptGraphNode;
   templates: WorkflowListEntry[];
   setTemplates: (templates: WorkflowListEntry[]) => void;
@@ -406,7 +409,7 @@ function GraphDetails({
     <aside className="graph-details" aria-label="卡片详情">
       <div className="graph-details-title">
         <strong>
-          {direct
+          {studio ? "组合设置" : direct
             ? "换人物"
             : isGenerationNode(node)
               ? "生图"
@@ -588,7 +591,7 @@ function GraphDetails({
                       onClick={() => onLocate(source)}
                     >
                       {(direct || edge?.muted) && `${purpose} · `}
-                      {source.label}
+                      {studio?displayName(source.label):source.label}
                     </button>
                     {canPause && (
                       <GraphInputSwitch
@@ -671,7 +674,7 @@ function GraphDetails({
           </section>
           {(node.kind === "transform" || node.kind === "combine") && (
             <div className="graph-instruction">
-              <label>{direct ? "额外修改" : "本步要求"}</label>
+              <label>{studio?"默认要求 · 本步要求":direct ? "额外修改" : "本步要求"}</label>
               <GraphInstructionPresets
                 inputRef={instructionInput}
                 name={direct ? "额外修改" : "本步要求"}
@@ -690,7 +693,7 @@ function GraphDetails({
                   commitInstruction(text);
                 }}
               />
-              <label>本次要求（仅当前方案）<textarea maxLength={10000} value={node.taskNote??""} onChange={e=>{const taskNote=e.target.value; changeNode(node.id,item=>item.kind==="combine"||item.kind==="transform"?{...item,taskNote}:item)}}/></label>
+              {!studio && <label>本次要求（仅当前方案）<textarea maxLength={10000} value={node.taskNote??""} onChange={e=>{const taskNote=e.target.value; changeNode(node.id,item=>item.kind==="combine"||item.kind==="transform"?{...item,taskNote}:item)}}/></label>}
               <GraphNodePresetSave
                 nodeId={node.id}
                 commitDraft={commitDraft}
@@ -718,6 +721,7 @@ function GraphDetails({
             />
           ) : (
             <>
+              {!studio && <>
               <label>
                 {node.manual
                   ? "结果 · 手动锁定"
@@ -755,6 +759,7 @@ function GraphDetails({
                   恢复自动结果
                 </button>
               )}
+              </>}
               {!node.manual &&
                 status === "ready" &&
                 !!node.result?.wd14?.length && (
@@ -780,6 +785,7 @@ function GraphDetails({
                     ))}
                   </details>
                 )}
+              {!studio && <>
               {(run?.state === "failed" || (failure && !run)) && (
                 <p className="graph-error" role="alert">
                   {run?.error ?? failure?.message}
@@ -821,6 +827,7 @@ function GraphDetails({
                   复制
                 </button>
               </div>
+              </>}
               <button
                 className="graph-button"
                 disabled={!upstream.length && !node.manual}
@@ -856,34 +863,7 @@ async function copy(id: string) {
   }
 }
 
-function removeGraphCards(ids: string[]) {
-  const removed = new Set(ids);
-  return updatePromptGraph((state) => ({
-    nodes: state.nodes
-      .filter((item) => !removed.has(item.id))
-      .map((item) =>
-        item.kind === "transform" &&
-        ((item.anchorId && removed.has(item.anchorId)) ||
-          (item.identityId && removed.has(item.identityId)))
-          ? {
-              ...item,
-              anchorId:
-                item.anchorId && removed.has(item.anchorId)
-                  ? undefined
-                  : item.anchorId,
-              identityId:
-                item.identityId && removed.has(item.identityId)
-                  ? undefined
-                  : item.identityId,
-            }
-          : item,
-      ),
-    edges: state.edges.filter(
-      ({ from, to }) => !removed.has(from) && !removed.has(to),
-    ),
-  }));
-}
-
+import {removeGraphCards} from "../core/prompt-graph";
 type Gesture = {
   start: Point;
   x: number;
@@ -1022,6 +1002,7 @@ export default function GraphCanvas({
     y: number;
   } | null>(null);
   const [wires, setWires] = useState(true);
+  const puzzleGroupId = usePuzzleBus(s=>s.activeGroupId);
   const [details, setDetails] = useState(false);
   const workflowMode = useWorkbenchMode((s) => s.workflowMode);
   useEffect(()=>{if(commitDraft()) setDetails(false)},[workflowMode]);
@@ -2090,10 +2071,12 @@ export default function GraphCanvas({
       {workflowMode === "puzzle" ? (
         <GraphPuzzleStage key={project.id}
           selected={selected}
+          inspectorId={details?active?.id:undefined}
           onSelectNode={setSelected}
-          onOpenDetails={(id) => {
+          onOpenDetails={(id,toggle) => {
+            if (!commitDraft()) return;
             setSelected(id);
-            setDetails(true);
+            setDetails(!(toggle && details && selected === id));
           }}
           onRunCard={runCard}
           onPreviewAsset={setImagePreview}
@@ -3235,8 +3218,10 @@ export default function GraphCanvas({
         )}
       </div>
       )}
+      <div className="inspector-slide">
       {active && !active.disabled && details && (
         <GraphDetails
+          studio={workflowMode==="puzzle" && active.id===puzzleGroupId}
           key={active.id}
           node={active}
           templates={templates}
@@ -3256,6 +3241,7 @@ export default function GraphCanvas({
           }}
         />
       )}
+      </div>
       {quickImage && (
         <QuickImagePrompt
           request={quickImage}

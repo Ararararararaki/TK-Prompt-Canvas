@@ -98,7 +98,11 @@ async function pointerDrag(fromLocator, toLocator, { steps = 12, holdBeforeDropM
   await win.mouse.move(startX + 12, startY + 6, { steps: 3 });
   await win.waitForTimeout(80);
 
-  const toBox = await toLocator.boundingBox();
+  if(await toLocator.count()&&!(await toLocator.isVisible())){
+ const trigger=await win.locator("[data-history-trigger]").boundingBox();
+ await win.mouse.move(trigger.x+8,trigger.y+8,{steps:6});await toLocator.waitFor();
+ }
+ const toBox = await toLocator.boundingBox();
   assert(toBox, "target element must have bounding box");
   const endX = toBox.x + toBox.width / 2;
   const endY = toBox.y + toBox.height / 2;
@@ -221,11 +225,12 @@ async function pointerDrag(fromLocator, toLocator, { steps = 12, holdBeforeDropM
     await win.getByRole("button",{name:"节点连线",exact:true}).click();
     await win.getByRole("button", { name: "文字", exact: true }).click();
     await wait(() => window.__canvasRead().project.promptGraph.nodes.length === 1);
-    await win.getByRole("button", { name: "拼图舞台" }).click();
+    await win.getByRole("button", { name: "拼图工作台" }).click();
     await win.getByTestId("graph-puzzle-stage").waitFor({ state: "visible" });
     const mode = await win.evaluate(() => localStorage.getItem("tk-workflow-mode-v1"));
     assert.equal(mode, "puzzle");
     // Live workflow text node appears immediately in the bottom 画布节点 dock without manual saving!
+    await win.locator(".puzzle-dock-tabs button", {hasText:"项目卡片"}).click();
     await win.getByTestId("puzzle-dock-nodes").locator(".puzzle-node-card").first().waitFor({ state: "visible" });
   });
 
@@ -233,7 +238,7 @@ async function pointerDrag(fromLocator, toLocator, { steps = 12, holdBeforeDropM
     const asset1 = win.getByRole("button", { name: "资源 beach-duo.png" });
     await asset1.hover();
     await asset1.getByRole("button", { name: "上台" }).click();
-    await win.locator(".puzzle-film-item").first().waitFor({ state: "visible" });
+    await win.locator(".puzzle-film-item").first().waitFor({ state: "attached" });
 
     const asset2 = win.getByRole("button", { name: "资源 night-rooftop.png" });
     await asset2.hover();
@@ -242,6 +247,7 @@ async function pointerDrag(fromLocator, toLocator, { steps = 12, holdBeforeDropM
       () => document.querySelectorAll(".puzzle-film-item").length === 2,
     );
     // Switch back to beach-duo.png as active hero board
+    await win.locator("[data-history-trigger]").click();
     await win.locator(".puzzle-film-item", { hasText: "beach-duo.png" }).click();
     await win.waitForTimeout(150);
   });
@@ -322,7 +328,9 @@ async function pointerDrag(fromLocator, toLocator, { steps = 12, holdBeforeDropM
   await check("directly reuse live workflow node from bottom Canvas Nodes dock (zero duplication) + batch apply 全组 + auto History + Batch Swap", async () => {
     // Filter Canvas Nodes to 文字 and click our pre-existing Node View text card to attach without duplicating nodes!
     const nodeCountBefore = (await read()).project.promptGraph.nodes.length;
+    await win.getByLabel("素材库筛选与添加方式").click();
     await win.getByLabel("按来源筛选").selectOption("graph");
+    await win.keyboard.press("Escape");
     const textNodeCard = win.getByTestId("puzzle-dock-nodes").locator(".puzzle-node-card").first();
     await textNodeCard.waitFor({ state: "visible" });
     await textNodeCard.click();
@@ -413,9 +421,11 @@ async function pointerDrag(fromLocator, toLocator, { steps = 12, holdBeforeDropM
     assert.notEqual(role1, role2, "clicking reference role pill should cycle role");
 
     // Type inline extra modification
-    const extraInput = win.getByLabel("拼图组额外修改").first();
+    await win.locator(".puzzle-head-actions [aria-label=设置]").click();
+    const extraInput=win.locator(".graph-instruction textarea").last();
     await extraInput.fill("换成黄昏海边逆光");
     await extraInput.blur();
+    await win.getByLabel("关闭卡片详情").click();
     await win.waitForTimeout(100);
 
     // Capture main Puzzle Stage screenshot with 2 parallel groups, 3 characters, ref image, quick-bar!
@@ -470,7 +480,7 @@ async function pointerDrag(fromLocator, toLocator, { steps = 12, holdBeforeDropM
     await screenshot(app, win, { path: path.join(run, "04-nodes-sync.png") });
 
     // Switch back to Puzzle Stage, close app, reopen, and verify mode & saved character group persist!
-    await win.getByRole("button", { name: "拼图舞台" }).click();
+    await win.getByRole("button", { name: "拼图工作台" }).click();
     await win.getByTestId("graph-puzzle-stage").waitFor({ state: "visible" });
     await win.waitForTimeout(300);
 
@@ -485,7 +495,7 @@ async function pointerDrag(fromLocator, toLocator, { steps = 12, holdBeforeDropM
     await win.getByTestId("puzzle-dock-history").locator(".puzzle-history-chip").first().waitFor({ state: "visible" });
     await win.locator(".puzzle-dock-tabs button", { hasText: "星标与组合" }).click();
     await win.getByTestId("puzzle-dock-starred").locator(".puzzle-quick-group", { hasText: "葱蕉双人组" }).waitFor({ state: "visible" });
-    await win.locator(".puzzle-film-item").first().waitFor({ state: "visible" });
+    await win.locator(".puzzle-film-item").first().waitFor({ state: "attached" });
   });
 
   await check("Ctrl+Z undo works cleanly in Puzzle Stage", async () => {
@@ -541,7 +551,8 @@ async function pointerDrag(fromLocator, toLocator, { steps = 12, holdBeforeDropM
     const items = win.locator(".puzzle-film-item");
     const total = await items.count();
     for (let i = 0; i < total; i++) {
-      await items.nth(i).click();
+      await win.locator("[data-history-trigger]").click();
+    await items.nth(i).click();
       await win.waitForTimeout(150);
       const chips = await win
         .locator(".puzzle-track-expanded .puzzle-char-chip")
@@ -568,11 +579,14 @@ async function pointerDrag(fromLocator, toLocator, { steps = 12, holdBeforeDropM
   };
 
   await check("0.13 pasted image keeps the whole active setup", async () => {
+    await win.locator("[data-history-trigger]").click();
     await win.locator(".puzzle-film-item").first().click();
     await win.waitForTimeout(150);
     const chipCount = await focusBoardWithChars();
     assert(chipCount > 0, "expected the focused 方案组 to already have characters");
-    await win.getByLabel("拼图组额外修改").first().fill("把外套换成校服");
+    await win.locator(".puzzle-head-actions [aria-label=设置]").click();
+    await win.locator(".graph-instruction textarea").last().fill("把外套换成校服");
+    await win.getByLabel("关闭卡片详情").click();
     await win.waitForTimeout(150);
     const source = await groupSnapshot();
     assert.equal(
@@ -645,6 +659,7 @@ async function pointerDrag(fromLocator, toLocator, { steps = 12, holdBeforeDropM
     const boards = await boardCount();
     assert(boards >= 4, "expected at least 4 boards, got " + boards);
     const cell = win.locator(".puzzle-film-cell").last();
+    await win.locator("[data-history-trigger]").click();
     await cell.hover();
     await cell.locator(".puzzle-film-remove").click();
     await wait(
@@ -655,11 +670,12 @@ async function pointerDrag(fromLocator, toLocator, { steps = 12, holdBeforeDropM
     await wait(
       (n) => document.querySelectorAll(".puzzle-film-cell").length === n,
       boards,
-    );
+    );await win.keyboard.press("Escape");
   });
 
   await check("0.13 扩写 Skill is remembered and reused by the next image", async () => {
     // 选中刚才那张空白主图：它跟着项目默认走，改 Skill 就等于「记住我的选择」
+    await win.locator("[data-history-trigger]").click();
     await win.locator(".puzzle-film-item").last().click();
     await win.waitForTimeout(150);
     const before = await groupSnapshot();
@@ -738,10 +754,10 @@ async function pointerDrag(fromLocator, toLocator, { steps = 12, holdBeforeDropM
   });
 
   await check("0.13 filmstrip collapses, compacts, limits range and remembers it", async () => {
-    await win.getByRole("button", { name: "收起主图队列" }).click();
-    await win.locator(".puzzle-film-collapsed").waitFor({ state: "visible" });
-    await win.getByRole("button", { name: "展开主图队列" }).click();
-    await win.locator(".puzzle-film-item").first().waitFor({ state: "visible" });
+
+    await win.locator(".stage-history").waitFor({ state: "hidden" });
+    await win.locator("[data-history-trigger]").click();
+    await win.locator(".puzzle-film-item").first().waitFor({ state: "attached" });
     await win
       .getByRole("button", { name: "只显示缩略图，一屏看更多张" })
       .click();
@@ -757,7 +773,7 @@ async function pointerDrag(fromLocator, toLocator, { steps = 12, holdBeforeDropM
     await screenshot(app, win, {
       path: path.join(run, "06-013-filmstrip-compact-range.png"),
     });
-    await win.getByRole("button", { name: "收起主图队列" }).click();
+    await win.keyboard.press("Escape");
     await win.waitForTimeout(200);
     await screenshot(app, win, {
       path: path.join(run, "07-013-filmstrip-collapsed.png"),
@@ -766,8 +782,8 @@ async function pointerDrag(fromLocator, toLocator, { steps = 12, holdBeforeDropM
     await closeApp();
     await start();
     await win.getByTestId("graph-puzzle-stage").waitFor({ state: "visible" });
-    await win.locator(".puzzle-film-collapsed").waitFor({ state: "visible" });
-    await win.getByRole("button", { name: "展开主图队列" }).click();
+    await win.locator(".stage-history").waitFor({ state: "hidden" });
+    await win.locator("[data-history-trigger]").click();
     await win.waitForTimeout(200);
     assert(
       (await win.locator(".puzzle-filmstrip").getAttribute("class")).includes(
@@ -782,7 +798,7 @@ async function pointerDrag(fromLocator, toLocator, { steps = 12, holdBeforeDropM
     );
     // 还原成常规状态
     await win.getByLabel("队列显示范围").selectOption("0");
-    await win.getByRole("button", { name: "切回标准缩略图" }).click();
+    await win.getByRole("button", { name: "切回标准缩略图" }).click();await win.keyboard.press("Escape");
     await win.waitForTimeout(150);
   });
 

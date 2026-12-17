@@ -43,6 +43,8 @@ import {
 import Canvas from "./components/Canvas";
 import GraphCanvas from "./components/GraphCanvas";
 import "./components/graph-canvas.css";
+import "./studio.css";
+import { DrawerGrip } from "./components/StudioTools";
 import {newProjectWithSkill} from "./core/graph-prompt-prefs";
 import {useWorkbenchMode} from "./core/workbench-drop";
 import { isWorkflowView } from "./core/workbench-view";
@@ -274,6 +276,18 @@ export default function App() {
   const w = p.workspace;
   const {workflowMode,setWorkflowMode}=useWorkbenchMode();
   const workflowView = isWorkflowView(p);
+  const studio=workflowView && workflowMode==="puzzle";
+  const leftKey="tk-studio-left:"+p.id;
+  function resizeLeft(left:number){
+    try {if(left || w.left) localStorage.setItem(leftKey,String(left||w.left))} catch {}
+    useStore.getState().workspace({left});
+  }
+  function toggleLeft(){
+    if(!studio) return useStore.getState().workspace({left:w.left?0:296});
+    let last=296;
+    try {last=Number(localStorage.getItem(leftKey))||296} catch {}
+    resizeLeft(w.left?0:Math.max(150,Math.min(500,last)));
+  }
   useEffect(() => setWorkflowSelection([]), [p.id, workflowView]);
   const liveGraphSelection = workflowSelection.filter((id) =>
     p.promptGraph.nodes.some((node) => node.id === id),
@@ -295,7 +309,7 @@ export default function App() {
           w.motion === "off" ? 0 : w.motion === "expressive" ? 0.26 : 0.16,
       }}
     >
-      <main className="app" data-theme={themePref} data-motion={w.motion}>
+      <main className="app" data-studio={studio?"yes":undefined} data-theme={themePref} data-motion={w.motion}>
         <header>
           <div className="brand-mark">
             <span />
@@ -386,7 +400,7 @@ export default function App() {
           </div>
           <i className="toolbar-divider" />
           <div className="workspace-mode" role="group" aria-label="工作台视图">
-            <button aria-pressed={workflowView&&workflowMode==="puzzle"} onClick={()=>{setWorkflowMode("puzzle");switchView("workflow")}}>拼图舞台</button>
+            <button aria-pressed={workflowView&&workflowMode==="puzzle"} onClick={()=>{setWorkflowMode("puzzle");switchView("workflow")}}>拼图工作台</button>
             <button aria-pressed={workflowView&&workflowMode==="nodes"} onClick={()=>{setWorkflowMode("nodes");switchView("workflow")}}>节点连线</button>
             <button
               aria-pressed={!workflowView}
@@ -471,9 +485,7 @@ export default function App() {
             <IconButton
               label="切换左侧资源区"
               active={!!w.left}
-              onClick={() =>
-                useStore.getState().workspace({ left: w.left ? 0 : 296 })
-              }
+              onClick={toggleLeft}
             >
               {w.left ? (
                 <PanelLeftClose size={16} />
@@ -565,18 +577,18 @@ export default function App() {
         )}
         <div className="editor-body">
           <div className="editor-main">
-            {!!w.left && (
+            {(!!w.left || studio) && (
               <>
-                <div style={{ width: w.left }} className="side-container">
-                  <Library
+                <div style={{width:studio?"var(--drawer-preview, "+w.left+"px)":w.left}} className="side-container">
+                  {!!w.left && <Library
                     selectedGraphId={
                       workflowView && liveGraphSelection.length === 1
                         ? liveGraphSelection[0]
                         : undefined
                     }
-                  />
+                  />}
                 </div>
-                <Resizer
+                {studio ? !!w.left && <DrawerGrip axis="x" size={w.left} min={150} max={500} reset={296} commit={resizeLeft}/> : <Resizer
                   axis="x"
                   label="调整资源区宽度"
                   onDelta={(d) => {
@@ -588,7 +600,7 @@ export default function App() {
                       ),
                     });
                   }}
-                />
+                />}
               </>
             )}
             {workflowView ? (

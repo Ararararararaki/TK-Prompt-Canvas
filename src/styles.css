@@ -6144,3 +6144,8 @@ select {
   font-size: 12px;
   overflow-wrap: anywhere;
 }
+.sl-paste{display:grid;gap:5px;font-size:11px;min-width:0}
+.sl-paste>div,.sl-paste label{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.sl-paste textarea{box-sizing:border-box;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:6px;width:100%;resize:vertical;min-height:48px;padding:6px;font:11px/1.4 monospace}
+.sl-paste small[role=status]{max-height:72px;overflow:auto;color:var(--accent);overflow-wrap:anywhere}
+.sl-paste button{padding:4px 7px;border-radius:5px;background:var(--accent-soft)}

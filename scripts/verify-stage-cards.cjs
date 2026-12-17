@@ -37,7 +37,7 @@ async function start() {
   delete env.ELECTRON_RUN_AS_NODE;
   app = await _electron.launch({
     executablePath: exe,
-    args: exe ? ["--tk-e2e"] : [root, "--tk-e2e"],
+    args: [...(exe?[]:[root]),"--tk-e2e","--disable-background-timer-throttling","--disable-renderer-backgrounding"],
     env,
   });
   win = await app.firstWindow();
@@ -80,13 +80,14 @@ async function main() {
       p.promptGraph.edges.length,
     );
     assert(p.assets.length && p.promptGraph.nodes.length);
+    await win.getByRole("button", { name: /主图历史/ }).click();
     await label("搜索主图").fill("----");
     assert.equal(
       await win.locator(".history-grid .puzzle-film-item").count(),
       0,
     );
     await label("搜索主图").fill("");
-    await label("调整主图历史高度").press("ArrowDown");
+    await win.locator(".stage-history").press("Escape");
     const rows = await win
       .locator(".material-tile")
       .evaluateAll((items) =>
@@ -131,6 +132,7 @@ async function main() {
     });
   }, photo);
   await click("空白创作");
+  await click("素材库");
   await click("新建卡片");
   await label("素材卡名称").fill("舞台角色甲");
   await label("素材卡正文").fill("silver hair, violet eyes");
@@ -142,6 +144,11 @@ async function main() {
   assert.equal((await read()).materials[0].imageInput, false);
   assert.equal((await read()).promptGraph.edges.length, 0);
   const name = "舞台角色甲";
+  await tile(name).hover();
+  await click("收藏 "+name);
+  assert.equal((await read()).materials[0].starred,true);
+  await click("收藏 "+name);
+  assert.ok(!(await read()).materials[0].starred);
   await tile(name).click();
   await label("素材卡名称").waitFor();
   assert.equal((await read()).promptGraph.edges.length, 0);
@@ -198,7 +205,9 @@ async function main() {
     "PASS last role stays on the board, pin hides and returns, undo and lane switches preserve the per-card choice",
   );
   await label("本次要求").first().fill("两人在整理衣领");
-  await label("拼图组额外修改").first().fill("保留原构图");
+  await win.locator(".puzzle-track-head [aria-label=设置]").first().click();
+  await win.locator(".graph-instruction textarea").last().fill("保留原构图");
+  await click("关闭卡片详情");
   console.log(
     "PASS create cover, left click edit, personal save, use as main, pin and toggle",
   );
@@ -213,7 +222,9 @@ async function main() {
   await win.getByText(/同步到已用方案/).click();
   await click("保存并更新所选 1 组");
   assert.equal(await text(), "amber eyes");
+  await click("素材库筛选与添加方式");
   await label("添加到栏目").selectOption("background");
+  await win.keyboard.press("Escape");
   await tile(name).hover();
   await click("添加 " + name);
   assert((await read()).materials[0].categories.includes("背景"));
@@ -222,7 +233,11 @@ async function main() {
     .getByText("背景", { exact: true })
     .click();
   await tile(name).waitFor();
-  const ref = () => win.locator(".stage-ref").first();
+  const ref = () =>
+    win
+      .locator(".stage-ref")
+      .filter({ has: label("用途 " + name) })
+      .first();
   const refToggle = () => ref().locator(".graph-input-switch");
   await ref().locator("select").nth(1).selectOption(edge.from);
   await toggleActor().click();
@@ -236,8 +251,7 @@ async function main() {
   await ref().locator("select").nth(1).selectOption("");
   await refToggle().click();
   assert.equal(await refToggle().getAttribute("aria-pressed"), "false");
-  await label("调整主图历史高度").press("ArrowUp");
-  const h = await label("调整主图历史高度").getAttribute("aria-valuenow");
+  await label("角色自带服装").check();
   await click("设置");
   const inspectorSwitches = win.locator(".graph-input .graph-input-switch");
   await inspectorSwitches.first().waitFor();
@@ -264,31 +278,60 @@ async function main() {
   await label("素材卡正文").fill("black hair, orange jacket");
   await win.locator(".card-tags").getByText("角色", { exact: true }).click();
   await click("保存卡片");
+  await click("素材库筛选与添加方式");
   await label("添加到栏目").selectOption("character");
-  await tile(other).hover();
-  await click("添加 " + other);
+  await win.keyboard.press("Escape");
+  await tile(other).click({ button: "right" });
+  await click("加入角色");
+  const dressed = (await read()).promptGraph.edges.find(
+    (e) => e.slot === "clothes",
+  );
+  assert(dressed?.forPerson);
+  assert(
+    (await read()).promptGraph.edges.some(
+      (e) =>
+        e.slot === "character" &&
+        e.from === dressed.forPerson &&
+        e.to === dressed.to,
+    ),
+  );
   await click("隐藏 角色 " + other);
   assert.equal(await win.locator(".puzzle-char-chip").count(), 2);
   assert.equal(
     await win.locator('.puzzle-char-chip[data-paused="true"]').count(),
     1,
   );
+  assert.equal(
+    await win
+      .locator(".stage-ref")
+      .filter({ has: label("用途 " + other) })
+      .getAttribute("data-paused"),
+    "true",
+  );
   await shot("paused");
-  const altEye = async (label) => button(label).first().click({modifiers:["Alt"]});
+  const altEye = async (label) =>
+    button(label)
+      .first()
+      .click({ modifiers: ["Alt"] });
   await altEye("恢复 角色 " + other);
-  assert.equal(await win.locator(".stage-pins b").count(),0);
-  assert.equal(await refToggle().getAttribute("aria-pressed"),"false");
+  assert.equal(await win.locator(".stage-pins b").count(), 0);
+  assert.equal(await refToggle().getAttribute("aria-pressed"), "false");
   await shot("solo");
   await altEye("切换独显 角色 " + name);
   await altEye("退出独显 角色 " + name);
-  assert.equal(await button("恢复 角色 " + other).count(),1);
+  assert.equal(await button("恢复 角色 " + other).count(), 1);
   await win.locator(".stage-pins b").waitFor();
-  console.log("PASS Alt eye solos a hidden actor, switches, restores the mixed cast and preserves other lanes");
-  await click("存组合");
+  console.log(
+    "PASS Alt eye solos a hidden actor, switches, restores the mixed cast and preserves other lanes",
+  );
+  await click("方案更多操作");await click("存组合");
   await label("素材卡名称").fill("双栏方案");
   await click("保存卡片");
   const saved = (await read()).materials.find((m) => m.name === "双栏方案");
   assert(saved?.recipe && !JSON.stringify(saved).includes("两人在整理衣领"));
+  await label("切换预设组合").first().selectOption(saved.id);
+  assert.equal(await label("本次要求").first().inputValue(), "");
+  await win.keyboard.press("Control+z");
   await win.getByRole("tab", { name: /星标与组合/ }).click();
   assert.equal(saved.recipe.node.edges.filter((e) => e.muted).length, 2);
   await click("添加 双栏方案");
@@ -309,7 +352,7 @@ async function main() {
   await size(1920, 1080);
   await shot("wide");
   await click("节点连线");
-  await click("拼图舞台");
+  await click("拼图工作台");
   assert.equal(await label("本次要求").first().inputValue(), "两人在整理衣领");
   console.log(
     "PASS snapshot and explicit sync, multiple uses, resize, mode switching",
@@ -317,10 +360,7 @@ async function main() {
   await close();
   await start();
   assert.equal(await label("本次要求").first().inputValue(), "两人在整理衣领");
-  assert.equal(
-    await label("调整主图历史高度").getAttribute("aria-valuenow"),
-    h,
-  );
+  assert.ok(await label("角色自带服装").isChecked());
   await click("退出独显 角色 " + other);
   assert.equal(await button("恢复 角色 " + other).count(), 1);
   assert.equal(await refToggle().getAttribute("aria-pressed"), "false");
@@ -354,6 +394,7 @@ async function main() {
   );
   assert.equal((await read()).materials.length, 0);
   await win.getByRole("tab", { name: /个人库/ }).click();
+  await label("角色自带服装").uncheck();
   await tile(name).hover();
   await click("添加 " + name);
   const newProject = await read();
@@ -361,6 +402,21 @@ async function main() {
   assert.equal(newProject.assets.length, 1);
   await win.locator(".stage-actor").evaluate((img) => img.decode());
   await shot("second-project");
+  await tile(name).hover();
+  await click("收藏 "+name);
+  await win.locator(".material-tile button[aria-pressed=true]").first().waitFor();
+  await tile(name).hover();
+  await click("替换主图 "+name);
+  await win.locator(".puzzle-hero-frame img").first().waitFor();
+  assert.equal((await read()).promptGraph.edges.length,2);
+  await win.keyboard.press("Control+z");
+  assert.equal((await read()).promptGraph.edges.length,1);
+  console.log("PASS favorite shared material and replace hero with undo");
+  await tile(name).click({ button: "right" });
+  win.once("dialog", (dialog) => dialog.accept());
+  await win.locator(".stage-menu").getByText("删除卡片").click();
+  await tile(name).waitFor({ state: "detached" });
+  assert.equal((await read()).promptGraph.edges.length, 1);
   assert.deepEqual(errors, []);
   console.log(
     "PASS new project has no project-only cards, shared card available with intact image",
