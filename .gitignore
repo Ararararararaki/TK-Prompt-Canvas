@@ -12,3 +12,24 @@ test-results/
 .env.*
 /TK Prompt Canvas.exe
 /启动 TK Prompt Canvas.cmd
+
+# Local collaboration notes, audit records and user data
+/AGENTS.md
+/docs/HANDOFF*.md
+/docs/TOOLS.md
+/docs/VERIFICATION.md
+.tmp_crops*
+__pycache__/
+*.py[cod]
+*.tkcanvas*
+*.dpapi
+*.sqlite*
+*.pfx
+*.key
+*.bundle
+/TK_Prompt_Canvas_Data/
+/library/
+/materials/**/*.png
+/materials/**/*.jpeg
+/materials/**/*.jpg
+/materials/**/*.webp

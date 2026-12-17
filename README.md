@@ -21,6 +21,12 @@ v0.16.4 起，点击软件右下角的「更新日志」即可离线查看各版
 - 默认数据目录位于程序所在盘符根目录的 `TK_Prompt_Canvas_Data`（例如解压在 `D:` 盘则为 `D:\TK_Prompt_Canvas_Data`），与程序目录分离，后续下载新版覆盖或替换解压目录不会丢失项目与设置。
 - 如需自定义数据目录，可通过启动参数 `--data=<目录路径>` 或环境变量 `TK_CANVAS_DATA` 指定。
 
+## 分类素材
+
+[522 张分类素材的提示词与安装说明](materials/README.md) · 表情、服装、背景、动作、光影和构图。可直接查看标签，便携版中可选运行 resources/materials/install.cmd 从原图源下载个人参考图。
+
+独立画廊需要设置 TK_GALLERY_RUNTIME，或在数据目录放置 gallery-runtime.txt，内容为包含 python 与 ComfyUI 的安装根目录绝对路径。
+
 ## 主要功能
 
 ### 1. 拼图舞台与节点连线

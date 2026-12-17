@@ -1,6 +1,6 @@
 {
   "name": "tk-prompt-canvas",
-  "version": "0.16.4",
+  "version": "0.16.5",
   "private": true,
   "description": "Local-first spatial prompt engineering studio",
   "author": "TK Prompt Canvas contributors",
@@ -136,7 +136,13 @@
       },
       {
         "from": "docs",
-        "to": "docs"
+        "to": "docs",
+        "filter": ["**/*.md", "!HANDOFF*.md", "!VERIFICATION.md", "!TOOLS.md"]
+      },
+      {
+        "from": "materials",
+        "to": "materials",
+        "filter": ["**/catalog.json", "*.py", "*.md", "*.cmd"]
       },
       {
         "from": "skills",

@@ -325,8 +325,139 @@ async function historyCheck() {
 }
 async function main() {
   console.log(run);
+  if (process.env.TK_ILLUSTRATIONS) {
+    const src = process.env.TK_ILLUSTRATIONS;
+    const dst = path.join(data, "library", "safebooru-v1");
+    fs.mkdirSync(dst, { recursive: true });
+    const items = JSON.parse(
+      fs.readFileSync(path.join(src, "catalog.json"), "utf8"),
+    );
+    fs.copyFileSync(
+      path.join(src, "catalog.json"),
+      path.join(dst, "catalog.json"),
+    );
+    for (const r of items) {
+      assert(
+        /^\d+$/.test(String(r.id)) && ["png", "jpeg", "webp"].includes(r.ext),
+      );
+      const name = r.id + "." + r.ext;
+      fs.copyFileSync(path.join(src, name), path.join(dst, name));
+    }
+  }
   await start();
   await click("空白创作");
+  if (process.env.TK_ILLUSTRATIONS) {
+    const shelf = win.locator(".illustration-shelf");
+    const tile = shelf.locator(".material-tile").first();
+    const cat = (name) =>
+      shelf.getByRole("button", { name, exact: true }).click();
+    await win.getByRole("tab", { name: /分类素材/ }).click();
+    await tile.waitFor();
+    console.log("cards", await shelf.locator(".material-tile").count());
+    await win.waitForFunction(
+      () => document.querySelector(".illustration-shelf img")?.naturalWidth > 0,
+    );
+    await win.waitForTimeout(800);
+    await win.waitForFunction(
+      () =>
+        document
+          .querySelector(".illustration-shelf .material-tile")
+          ?.getBoundingClientRect().height > 50,
+    );
+    await win.waitForFunction(
+      () =>
+        Array.from(
+          document.querySelectorAll(".illustration-shelf .material-tile img"),
+        )
+          .slice(0, 9)
+          .every((img) => img.naturalWidth > 0),
+      null,
+      { timeout: 30000 },
+    );
+    await win.waitForTimeout(900);
+    await shot("shelf");
+    await label("搜索分类素材").fill("zero-match");
+    await cat("没有匹配项 · 清除筛选");
+    for (const [category, keyword, slot] of [
+      ["表情", "微笑", "expression"],
+      ["服装", "kimono", "clothes"],
+      ["背景", "forest", "background"],
+    ]) {
+      await cat(category);
+      await label("搜索分类素材").fill(keyword);
+      await tile.click();
+      await label("分类提示词").waitFor();
+      const tags = await label("分类提示词").inputValue();
+      assert(
+        tags && !/hair|eyes? color|1girl|1boy|solo|breasts|skin/.test(tags),
+      );
+      await win.waitForFunction(
+        () =>
+          document.querySelector(".illustration-detail img")?.naturalWidth > 0,
+      );
+      await shot(slot);
+      await click("只留主题词");
+      assert.equal(await label("分类提示词").inputValue(), tags.split(", ")[0]);
+      await click("恢复标签");
+      assert.equal(await label("分类提示词").inputValue(), tags);
+      if (slot === "expression") {
+        await click("存入个人库");
+        await win.getByRole("tab", { name: /个人库 1/ }).waitFor();
+      }
+      await click("加入" + category);
+      const p = await read();
+      const g = p.promptGraph;
+      const n = g.nodes.find(
+        (n) => n.source?.kind === "text" && n.source.text === tags,
+      );
+      assert(n && n.coverAssetId && !n.useCoverAsInput);
+      assert(g.edges.some((e) => e.from === n.id && e.slot === slot));
+      await label("搜索分类素材").fill("");
+    }
+    assert.equal((await read()).assets.length, 3);
+    await win.waitForTimeout(700);
+    await shot("attached");
+    await cat("动作");
+    await tile.hover();
+    await tile.locator(".tile-actions button").click();
+    await cat("光影");
+    const startBox = await tile.boundingBox();
+    const target = await win
+      .locator('.stage-lane[data-zone-label="light"]')
+      .first()
+      .boundingBox();
+    await win.mouse.move(startBox.x + 25, startBox.y + 35);
+    await win.mouse.down();
+    await win.mouse.move(target.x + 12, target.y + 12, { steps: 5 });
+    await win.mouse.up();
+    await win.waitForFunction(() =>
+      window
+        .__canvasRead()
+        .project.promptGraph.edges.some((e) => e.slot === "light"),
+    );
+    await cat("构图");
+    await tile.click();
+    await click("只留主题词");
+    const mainWord = await label("分类提示词").inputValue();
+    await click("加入构图");
+    const graph = (await read()).promptGraph;
+    assert(
+      graph.nodes.some(
+        (n) =>
+          n.source?.text === mainWord && n.coverAssetId && !n.useCoverAsInput,
+      ),
+    );
+    assert(graph.edges.some((e) => e.slot === "action"));
+    assert.equal((await read()).assets.length, 6);
+    await close();
+    await start();
+    await win.locator(".illustration-shelf").waitFor();
+    assert.equal((await read()).assets.length, 6);
+    await close();
+    assert.deepEqual(errors, []);
+    console.log("PASS scoped text-only cards with real images and restart");
+    return;
+  }
   if (process.env.TK_RELEASE_NOTES) {
     const openNotes = () => win.locator(".release-trigger").click();
     const unread = () => win.locator(".release-unread").count();

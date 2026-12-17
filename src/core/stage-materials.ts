@@ -239,7 +239,7 @@ export function attachCards(
             : { ...a, inLibrary: false },
         );
     let used = record ?? live;
-    if (!used && card.assets?.length && card.id === card.assetId) {
+    if (!used && card.assets?.length && (card.id === card.assetId || card.id.startsWith("variant-"))) {
       const { assets: _, ...m } = card;
       materials.unshift(m);
       used = m;

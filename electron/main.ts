@@ -27,6 +27,7 @@ import {
   cropSchema,
   type Project,
 } from "../shared/model";
+import { illustrations } from "./illustrations";
 import {PersonalLibrary} from "./personal-library";
 import { AssetRegistry } from "./assets";
 import {
@@ -423,6 +424,7 @@ else {
           ),
       );
       const personal=new PersonalLibrary(registry);
+      handle("illustrations",()=>illustrations(registry));
       handle("personal-list",()=>personal.list());
       handle("personal-save",(card:unknown)=>personal.save(card));
       handle("personal-remove",(id:unknown)=>personal.remove(id));

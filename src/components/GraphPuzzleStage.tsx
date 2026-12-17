@@ -92,6 +92,7 @@ import {
 } from "../core/workbench-drop";
 import CharacterLookup from "./CharacterLookup";
 import { roleLabels } from "./graph-roles";
+import { IllustrationShelf } from "./IllustrationShelf";
 import { StageLibrary, MaterialEditor, payloadFor } from "./StageLibrary";
 import GraphInputSwitch from "./GraphInputSwitch";
 import { StageLanes, LaneLabel, StagePin } from "./StageLanes";
@@ -209,6 +210,28 @@ export default function GraphPuzzleStage({
     }
   });
   const [editor, setEditor] = useState<Card | null>(null);
+  const [samples, setSamples] = useState<Card[]>([]);
+  const [loadedSamples, setLoadedSamples] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    window.desktop
+      .illustrations()
+      .then((rows) => {
+        if (alive)
+          setSamples(rows.map(({ card, assets }) => ({ ...card, assets })));
+      })
+      .catch((e) =>
+        useStore
+          .getState()
+          .notify("读取分类素材失败 " + String(e).slice(0, 140)),
+      )
+      .finally(() => {
+        if (alive) setLoadedSamples(true);
+      });
+    return () => {
+      alive = false;
+    };
+  }, []);
   const [personalRows, setPersonal] = useState<Card[]>([]);
   const personal = useMemo(
     () =>
@@ -310,8 +333,12 @@ export default function GraphPuzzleStage({
   const [dockHeight, setDockHeight] = useState(readDockHeight);
 
   const [dockTab, setDockTab] = useState<
-    "nodes" | "history" | "batch" | "starred" | "personal"
+    "nodes" | "history" | "batch" | "starred" | "personal" | "samples"
   >(memory.tab ?? "nodes");
+  useEffect(() => {
+    if (dockTab === "samples" && !samples.length && loadedSamples)
+      setDockTab("nodes");
+  }, [dockTab, samples, loadedSamples]);
   const [batchScope, setBatchScope] = useState<"active" | "board" | "all">(
     "active",
   );
@@ -715,6 +742,21 @@ export default function GraphPuzzleStage({
     }
 
     const zone = options.dropZone;
+    if (payload.kind === "material" && payload.id.startsWith("sample:")) {
+      const sample = samples.find((s) => "sample:" + s.id === payload.id);
+      if (sample && zone === "lane" && options.zoneLabel !== cardSlot(sample)) {
+        useStore
+          .getState()
+          .notify("请拖入" + sample.categories[0] + "栏或点卡片加号");
+        return;
+      }
+      if (sample)
+        applyCards([sample], false, {
+          group: targetGroupId,
+          slot: cardSlot(sample),
+        });
+      return;
+    }
     const lane =
       zone === "lane"
         ? (options.zoneLabel as Slot)
@@ -1038,6 +1080,10 @@ export default function GraphPuzzleStage({
     }
 
     function acceptsZone(payload: ResourcePayload, zoneType: string) {
+      if (payload.kind === "material" && payload.id.startsWith("sample:"))
+        return ["lane", "open-group", "collapsed-group", "refs"].includes(
+          zoneType,
+        );
       if (
         ["graph-node", "material", "asset", "gallery"].includes(payload.kind) &&
         ["lane", "chars", "cover"].includes(zoneType)
@@ -3054,6 +3100,19 @@ export default function GraphPuzzleStage({
             >
               个人库 {personal.length}
             </button>
+            {samples.length > 0 && (
+              <button
+                role="tab"
+                aria-selected={dockTab === "samples"}
+                className={dockTab === "samples" ? "active" : ""}
+                onClick={() => {
+                  setDockTab("samples");
+                  if (!quickBarOpen) toggleQuickBar();
+                }}
+              >
+                分类素材 {samples.length}
+              </button>
+            )}
             <button
               type="button"
               role="tab"
@@ -3142,6 +3201,27 @@ export default function GraphPuzzleStage({
               data-single={dockHeight < 180}
               style={{ height: "var(--drawer-preview, " + dockHeight + "px)" }}
             >
+              {dockTab === "samples" && (
+                <IllustrationShelf
+                  cards={samples}
+                  drag={beginLocalDrag}
+                  apply={(c) =>
+                    applyCards([c], false, {
+                      group: activeGroup?.id,
+                      slot: cardSlot(c),
+                    })
+                  }
+                  save={async (c) => {
+                    const { assets, live, usage, ...material } = c;
+                    await window.desktop.savePersonalMaterial({
+                      ...material,
+                      id: crypto.randomUUID(),
+                      updated: Date.now(),
+                    });
+                    reloadPersonal();
+                  }}
+                />
+              )}
               {(dockTab === "nodes" || dockTab === "personal") && (
                 <StageLibrary
                   cards={dockTab === "personal" ? personal : cards}
