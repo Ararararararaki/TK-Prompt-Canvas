@@ -1,4 +1,5 @@
 import { addImported, importImages } from "./actions";
+import { useWorkbenchMode } from "./workbench-drop";
 import { useStore } from "./store";
 import { isWorkflowView } from "./workbench-view";
 import type { Point } from "../../shared/scene/geometry";
@@ -43,9 +44,13 @@ export async function importGalleryImage(
   workflow?: boolean,
 ) {
   const state = useStore.getState();
-  state.notify("正在读取画廊原图");
+  const sample =
+    (workflow ?? isWorkflowView(state.project)) &&
+    useWorkbenchMode.getState().workflowMode === "puzzle" &&
+    localStorage.getItem("stage.original") !== "1";
+  state.notify(sample ? "正在读取画廊预览图" : "正在读取画廊原图");
   try {
-    const asset = await window.desktop.galleryImport(key,localStorage.getItem("stage.original")!=="1");
+    const asset = await window.desktop.galleryImport(key, sample);
     if (useStore.getState().project.id === state.project.id)
       addImported(
         { assets: [asset], errors: [] },

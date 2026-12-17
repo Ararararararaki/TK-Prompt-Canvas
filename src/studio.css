@@ -190,29 +190,73 @@
     border: 0;
   }
   & .library .gallery-controls {
-    display: flex;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
-    flex-direction: row-reverse;
     gap: 6px;
-    padding: 6px 8px;
+    padding: 4px;
     position: relative;
     z-index: 3;
   }
-  & .gallery-controls:has(> .gallery-source-row) {
-    flex-direction: column;
-    align-items: stretch;
+  & .library :is(.gallery-service, .gallery-source-row) {
+    grid-column: 1 / -1;
+    min-width: 0;
+    color: var(--muted);
+    font-size: 12px;
+  }
+  & .library .gallery-source-row select {
+    min-width: 0;
+    background: var(--bg);
+    border: none;
+    color: var(--text);
+    font-weight: 600;
+    text-overflow: ellipsis;
+  }
+  & .library .gallery-source-row .icon-button {
+    display: flex;
+    width: auto;
+    gap: 3px;
+    padding: 4px;
+  }
+  & .library .gallery-service {
+    flex-wrap: wrap;
+    gap: 3px;
+  }
+  & .library .gallery-service > * { white-space: nowrap; }
+  & .library .gallery-preview-toggle {
+    background: var(--bg);
+    color: var(--muted);
+  }
+  & .library .gallery-preview-toggle[aria-pressed="true"] {
+    background: var(--accent-soft);
+    color: var(--accent);
   }
   & .gallery-query-row {
-    flex: 1;
+    grid-column: 1;
+    grid-row: 3;
     min-width: 0;
   }
   & .gallery-filter-wrap {
+    grid-column: 2;
+    grid-row: 3;
     position: static;
-    flex: none;
+  }
+  & .library .gallery-history-popup {
+    width: min(252px, calc(100cqw - 54px));
   }
   & .gallery-filter-popover {
     inset-inline: 5px;
     max-height: calc(100vh - 162px);
+  }
+  /* Explicit tracks reserve space before lazy thumbnails load. */
+  & .gallery-grid > .gallery-item {
+    grid-template-columns: minmax(0, 1fr);
+    width: 100%;
+    aspect-ratio: 1 / 1.12;
+  }
+  & .gallery-grid > .gallery-item[aria-pressed="true"] {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
   }
   & .gallery-item > span:not(.gallery-picture) {
     display: none;
@@ -546,20 +590,6 @@
   & .puzzle-head-actions button[aria-expanded="true"] {
     color: var(--accent);
     background: var(--accent-soft);
-  }
-  & .gallery-filter-popover .gallery-history-popup {
-    left: 0;
-    right: auto;
-    width: 100%;
-    min-width: 200px;
-    z-index: 6;
-  }
-  & .gallery-source-row {
-    align-items: center;
-  }
-  & .gallery-source-row select {
-    min-width: 0;
-    flex: 1;
   }
   & .stage-menu {
     background: var(--panel);

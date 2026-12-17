@@ -35,15 +35,38 @@ async function main() {
     );
     await win.getByRole("button", { name: "画廊", exact: true }).click();
     const gallery = win.getByRole("region", { name: "TK 多重画廊" });
-    await gallery.locator(".studio-filter").click();
+    const source = gallery.getByLabel("画廊图源");
+    await source.selectOption("danbooru");
+    async function visibleTile(mode) {
+      await gallery.locator('.gallery-results[aria-busy="false"]').waitFor({timeout:45000});
+      const tile = gallery.locator(".gallery-item img[src]").first();
+      await tile.waitFor({ state: "visible", timeout: 12000 });
+      await tile.evaluate(img=>img.decode());
+      const box = await tile.boundingBox();
+      assert(box.width > 80 && box.height > 80);
+      console.log("PASS", mode, box.width, box.height);
+    }
+    await visibleTile("independent");
+    const preview = gallery.getByRole("button",{name:"悬浮预览"});
+    await preview.click();
+    assert.match(await preview.innerText(), /关/);
+    await gallery.locator(".gallery-item").first().hover();
+    await win.waitForTimeout(450);
+    assert.equal(await win.locator(".gallery-hover").count(), 0);
+    await preview.click();
+    await gallery.locator(".gallery-item").first().hover();
+    await win.locator(".gallery-hover").waitFor({timeout:3000});
+    await win.keyboard.press("Escape");
     const toggle = gallery.getByLabel("独立画廊");
     await toggle.waitFor();
     assert(await toggle.isChecked());
     await toggle.uncheck();
     await gallery.getByText("随 ComfyUI").waitFor();
+    await visibleTile("ComfyUI");
     await toggle.check();
     await gallery.getByRole("button", { name: "重启画廊" }).click();
     await gallery.getByRole("button", { name: "重启画廊" }).waitFor();
+    await visibleTile("restarted");
     console.log("PASS gallery mode switch");
     const labels = () =>
       gallery

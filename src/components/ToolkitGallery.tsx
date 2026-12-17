@@ -131,7 +131,7 @@ export default function ToolkitGallery({
     try {
       const next = await window.desktop.galleryMode(enabled, restart);
       setHost(next);
-      if (enabled !== undefined || restart) await load();
+      if (enabled !== undefined || restart) await load(true);
     } catch (err) {
       setHost(host);
       setSourceError(message(err));
@@ -488,7 +488,7 @@ export default function ToolkitGallery({
     else patchVisit(sourceId, { pageIndex: index });
   }
 
-  async function load() {
+  async function load(refresh = false) {
     cancelSearch();
     ++request.current;
     const preferred = remembered.current.source;
@@ -497,7 +497,7 @@ export default function ToolkitGallery({
     const resume =
       (binding && preferred === localSource) ||
       sources.some((item) => item.id === preferred);
-    if (resume) void search(preferred, visitFor(preferred));
+    if (resume) void search(preferred, visitFor(preferred), refresh);
     else setLoading(true);
     const activeTurn = request.current;
     try {
@@ -626,13 +626,12 @@ export default function ToolkitGallery({
   async function withOriginal(
     item: GalleryItem,
     action: (asset: Asset) => void,
-    sample = false,
   ) {
     const turn = ++importTurn.current;
     setSaving(true);
     setSaveError("");
     try {
-      const asset = await window.desktop.galleryImport(item.key, sample);
+      const asset = await window.desktop.galleryImport(item.key);
       if (
         importTurn.current === turn &&
         useStore.getState().project.id === projectId
@@ -657,7 +656,6 @@ export default function ToolkitGallery({
         if (bindingRef.current?.select(asset))
           setBoundKey({ key: item.key, assetId: asset.id });
       },
-      localStorage.getItem("stage.original") !== "1",
     );
   }
 
@@ -695,11 +693,27 @@ export default function ToolkitGallery({
     else setQuick({ asset: item, role });
   }
 
+  const previewToggle = (
+          <button
+            type="button"
+            className={inPuzzle ? "gallery-preview-toggle" : "icon-button"}
+            aria-label="悬浮预览"
+            title={hoverEnabled ? "已开启，鼠标停在缩略图上即可查看大图，点击关闭" : "点击开启鼠标悬停大图预览"}
+            aria-pressed={hoverEnabled}
+            onClick={() => {
+              hover.close();
+              remember({ ...remembered.current, hoverPreview: !hoverEnabled });
+            }}
+          >
+            {inPuzzle ? (hoverEnabled ? "悬浮预览 · 开" : "悬浮预览 · 关") : <Images size={15} />}
+          </button>
+  );
   const sourceTools=<>
         <div className="gallery-source-row">
-          {inPuzzle && source?.searchable && <GalleryHistory source={source.id} search={submit} />}
+          {inPuzzle && <span>图源</span>}
           <select
             aria-label="画廊图源"
+            title={`切换画廊图源 · ${source?.label ?? "选择图源"}`}
             value={sourceId}
             disabled={!binding && !sources.length}
             onChange={(event) => chooseSource(event.currentTarget.value)}
@@ -712,19 +726,7 @@ export default function ToolkitGallery({
               </option>
             ))}
           </select>
-          <button
-            type="button"
-            className="icon-button"
-            aria-label="悬浮预览"
-            title="鼠标悬停时查看大图"
-            aria-pressed={hoverEnabled}
-            onClick={() => {
-              hover.close();
-              remember({ ...remembered.current, hoverPreview: !hoverEnabled });
-            }}
-          >
-            <Images size={15} />
-          </button>
+          {!inPuzzle && previewToggle}
           <button
             type="button"
             className="icon-button"
@@ -734,10 +736,11 @@ export default function ToolkitGallery({
               captureScroll();
               void (source && !sourceError
                 ? search(sourceId, visitFor(sourceId), true)
-                : load());
+                : load(true));
             }}
           >
             <RefreshCw size={15} />
+            {inPuzzle && "刷新"}
           </button>
         </div>
         {host && !local && (
@@ -762,6 +765,7 @@ export default function ToolkitGallery({
             ) : (
               <span>随 ComfyUI</span>
             )}
+            {inPuzzle && previewToggle}
           </div>
         )}
   </>;
@@ -777,9 +781,9 @@ export default function ToolkitGallery({
           if (!local) submit();
         }}
       >
-        {(!inPuzzle||!source) && sourceTools}
+        {sourceTools}
         {source && (
-          <GalleryFilterControl tools={inPuzzle?sourceTools:undefined}
+          <GalleryFilterControl compact={inPuzzle}
             key={`filters-${source.id}`}
             source={source.id}
             hasQuery={!!query.trim()}
@@ -824,7 +828,7 @@ export default function ToolkitGallery({
                 <Search size={14} />
               </button>
             </TagSearchInput>
-            {!inPuzzle && <GalleryHistory source={source.id} search={submit} />}
+            <GalleryHistory source={source.id} search={submit} />
           </div>
         )}
       </form>

@@ -1015,6 +1015,7 @@ async function main() {
         );
         await quick.getByRole("button", { name: "关闭面板" }).click();
       } else {
+        await quick.getByRole("button", { name: "关闭面板" }).click();
         console.log("SKIP local WD14 fixture absent: " + wdModel);
       }
     }

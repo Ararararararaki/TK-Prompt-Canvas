@@ -1,4 +1,3 @@
-import { FilterMenu } from "./StudioTools";
 import { Filter } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { SlidersHorizontal } from "lucide-react";
@@ -145,13 +144,13 @@ const presets: readonly [string, GalleryFilters][] = [
 ];
 
 export default function GalleryFilterControl({
-  tools,
+  compact,
   source,
   value,
   hasQuery,
   apply,
 }: {
-  tools?: React.ReactNode;
+  compact?: boolean;
   source: string;
   value: GalleryFilters;
   hasQuery: boolean;
@@ -177,12 +176,7 @@ export default function GalleryFilterControl({
     return () => window.removeEventListener("pointerdown", outside);
   }, [open]);
 
-  if (!ratingOptions)
-    return tools ? (
-      <FilterMenu label="画廊筛选" count={0}>
-        {tools}
-      </FilterMenu>
-    ) : null;
+  if (!ratingOptions) return null;
   const active = enabled.filter((key) => value[key] !== undefined);
   const customRating = applied.length !== 1 || applied[0] !== "g";
   function commit(filters: GalleryFilters) {
@@ -248,13 +242,13 @@ export default function GalleryFilterControl({
         <button
           type="button"
           ref={trigger}
-          className={tools ? "studio-filter" : "graph-button"}
+          className={compact ? "studio-filter" : "graph-button"}
           aria-label="筛选"
-          title="画廊筛选与来源"
+          title="筛选图片"
           aria-expanded={open}
           onClick={() => setDraft(open ? null : value)}
         >
-          {tools ? (
+          {compact ? (
             <Filter size={15} />
           ) : (
             <>
@@ -266,15 +260,14 @@ export default function GalleryFilterControl({
           )}
         </button>
       </div>
-      {!tools && chips}
+      {!compact && chips}
       {draft && (
         <div
           className="gallery-filter-popover"
           role="region"
           aria-label="画廊筛选"
         >
-          {tools}
-          {tools && chips}
+          {compact && chips}
           <fieldset>
             <legend>图片分级</legend>
             <div className="gallery-filter-ratings">
