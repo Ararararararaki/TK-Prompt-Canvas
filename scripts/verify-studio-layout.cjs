@@ -294,7 +294,9 @@ async function historyCheck() {
     (await blank.boundingBox()).height,
     (await image.boundingBox()).height,
   );
-  await win.locator(".stage-history").evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
+  await win
+    .locator(".stage-history")
+    .evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
   await win.waitForTimeout(350);
   await shot("history");
   const alias = await image.locator("strong").innerText();
@@ -325,6 +327,38 @@ async function main() {
   console.log(run);
   await start();
   await click("空白创作");
+  if (process.env.TK_RELEASE_NOTES) {
+    const openNotes = () => win.locator(".release-trigger").click();
+    const unread = () => win.locator(".release-unread").count();
+    assert.equal(await unread(), 1);
+    await openNotes();
+    assert.equal(await unread(), 0);
+    const rows = win.locator(".release-list details");
+    assert((await rows.count()) >= 2);
+    assert((await rows.first().innerText()).includes("当前版本"));
+    await rows.nth(1).locator("summary").click();
+    assert(await rows.nth(1).locator("li").first().isVisible());
+    await shot("release-notes");
+    await win.keyboard.press("Escape");
+    await win.locator(".release-notes").waitFor({ state: "hidden" });
+    for (const mode of ["节点连线", "场景排版", "拼图工作台"]) {
+      await click(mode);
+      await openNotes();
+      assert.equal(await win.locator(".release-list details[open]").count(), 1);
+      await click("关闭更新日志");
+    }
+    await close();
+    await start();
+    assert.equal(await unread(), 0);
+    await openNotes();
+    await click("关闭更新日志");
+    await close();
+    assert.deepEqual(errors, []);
+    console.log(
+      "PASS release notes, mode switching, Escape and read status across restart",
+    );
+    return;
+  }
   if (process.env.TK_HISTORY) return historyCheck();
   if (process.env.TK_DRAWERS) return drawers();
   await win.waitForTimeout(450);

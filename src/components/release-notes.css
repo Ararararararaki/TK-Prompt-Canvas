@@ -1,0 +1,118 @@
+.release-trigger {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  white-space: nowrap;
+  color: var(--muted);
+  font-size: 11px;
+  padding: 3px 0;
+}
+.release-unread {
+  width: 6px;
+  height: 6px;
+  background: var(--accent);
+  border-radius: 50%;
+}
+.release-trigger:hover,
+.release-notes summary:hover {
+  color: var(--accent);
+}
+.release-notes {
+  margin: auto;
+  padding: 0;
+  width: min(560px, 92vw);
+  max-height: 86vh;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  color: var(--text);
+  background: var(--panel);
+  box-shadow: 0 18px 70px #0003;
+  font-size: 13px;
+  text-align: left;
+  white-space: normal;
+  user-select: text;
+}
+.release-notes::backdrop {
+  background: #10162260;
+}
+.release-head,
+.release-head button,
+.release-notes summary {
+  display: flex;
+  align-items: center;
+}
+.release-head {
+  justify-content: space-between;
+  padding: 13px 18px;
+  border-bottom: 1px solid var(--line);
+}
+.release-head h2 {
+  font-size: 16px;
+  margin: 0;
+}
+.release-head button {
+  padding: 6px;
+  border-radius: 6px;
+}
+.release-head button:hover {
+  background: var(--panel-soft);
+}
+.release-list {
+  padding: 0 20px;
+  max-height: calc(86vh - 62px);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.release-list details + details {
+  border-top: 1px solid var(--line);
+}
+.release-list summary {
+  gap: 9px;
+  cursor: pointer;
+  padding: 15px 0;
+  font-size: 14px;
+  font-weight: 600;
+  user-select: none;
+}
+.release-list summary::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border: solid var(--muted);
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(-45deg);
+  margin-right: 3px;
+}
+.release-list details[open] summary::before {
+  transform: rotate(45deg);
+}
+.release-list summary span {
+  color: var(--accent);
+  background: var(--accent-soft);
+  font-size: 11px;
+  border-radius: 5px;
+  padding: 3px 6px;
+}
+.release-list time {
+  margin-left: auto;
+  font-weight: 400;
+  font-size: 12px;
+  color: var(--muted);
+}
+.release-list ul {
+  padding: 0 0 18px;
+  margin: 0;
+  display: grid;
+  gap: 10px;
+}
+.release-list li {
+  display: flex;
+  gap: 12px;
+  line-height: 1.65;
+}
+.release-list b {
+  color: var(--muted);
+  font-size: 12px;
+  flex: none;
+  padding-top: 1px;
+}

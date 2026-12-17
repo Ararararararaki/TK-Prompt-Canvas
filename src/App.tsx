@@ -1,3 +1,4 @@
+import { ReleaseNotes } from "./components/ReleaseNotes";
 import { useEffect, useRef, useState } from "react";
 import { MotionConfig, AnimatePresence, motion } from "motion/react";
 import {
@@ -733,7 +734,7 @@ export default function App() {
                 {p.canvas.width} × {p.canvas.height} px
               </span>
             )}
-            <span className="version">v{__APP_VERSION__}</span>
+            <ReleaseNotes version={__APP_VERSION__} />
           </div>
         </footer>
         {(!ready || busy) && (

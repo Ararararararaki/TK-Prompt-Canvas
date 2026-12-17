@@ -2,6 +2,10 @@
 
 Windows 本地优先的空间提示词工作台（Electron + React + Konva + MOSS + ComfyUI）。在一个项目内管理参考图、工作流节点、场景排版、局部裁切、人物身份、WD14 / 视觉 LLM 反推、MOSS Layout 编译与 ComfyUI 生图参数。
 
+[查看更新日志](CHANGELOG.md) · [下载最新版本](https://github.com/Ararararararaki/TK-Prompt-Canvas/releases/latest)
+
+v0.16.4 起，点击软件右下角的「更新日志」即可离线查看各版本的新增功能、改进和修复。
+
 ## 下载与使用（Windows 便携版）
 
 前往本仓库右侧 **[Releases](https://github.com/Ararararararaki/TK-Prompt-Canvas/releases)** 页面：
