@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { Asset } from "../../shared/model";
+import {GalleryTagChips} from "./GalleryBlocks";
 import type { GalleryItem } from "../../shared/gallery";
 
 type Image = Asset | GalleryItem;
@@ -16,7 +17,7 @@ export function useGalleryHover() {
   };
   function enter(item: Image, target: HTMLElement) {
     stop();
-    setValue(null);
+    if (!("key" in item)) setValue(null);
     timer.current = window.setTimeout(() => {
       if (!target.isConnected || !target.matches(":hover")) return;
       const card = target.getBoundingClientRect();
@@ -50,7 +51,7 @@ export function useGalleryHover() {
   }
   function leave() {
     stop();
-    timer.current = window.setTimeout(close, 180);
+    timer.current = window.setTimeout(close, 350);
   }
   useEffect(() => {
     const dismiss = () => close();
@@ -120,7 +121,9 @@ export default function GalleryHover({
   close,
   select,
   expand,
+  search,
 }: {
+  search?:(tag:string,append:boolean)=>void;
   value: Hover;
   stop: () => void;
   leave: () => void;
@@ -188,9 +191,7 @@ export default function GalleryHover({
             </span>
           )}
           {online && item.tags.length > 0 && (
-            <span title={item.tags.join(", ")}>
-              {item.tags.slice(0, 6).join(" · ")}
-            </span>
+            <GalleryTagChips tags={item.tags} groups={item.tagGroups} search={search}/>
           )}
           {failed && <span role="status">大图暂不可用，当前显示缩略图</span>}
         </footer>

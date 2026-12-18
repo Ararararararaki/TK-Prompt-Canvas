@@ -115,7 +115,43 @@ def catalog():
     return result
 
 
-def llm(options,messages=None,max_tokens=4096,allow_empty=False,preserve_body=False):
+class EmptyLength(ValueError):
+    pass
+
+
+def token_info(usage, finish):
+    parts = ['达到上限，已保留正文'] if finish == 'length' else []
+    if isinstance(usage, dict):
+        details = usage.get('completion_tokens_details') or {}
+        thought = details.get('reasoning_tokens', usage.get('reasoning_tokens')) if isinstance(details, dict) else None
+        total = usage.get('completion_tokens')
+        if isinstance(usage.get('prompt_tokens'), int):
+            parts.append(f"输入 {usage['prompt_tokens']}")
+        if isinstance(thought, int):
+            parts.append(f"思考 {thought}")
+        if isinstance(total, int):
+            parts.append(f"正文 {total-thought}" if isinstance(thought, int) and total >= thought else f"输出 {total}")
+    return ' · '.join(parts)
+
+
+def llm(options,messages=None,max_tokens=16384,allow_empty=False,preserve_body=False):
+    budget = max(1024,min(65536,int(max_tokens)))
+    try:
+        return request_llm(options,messages,budget,allow_empty,preserve_body)
+    except EmptyLength:
+        if not options.get('retryEmptyLength') or budget >= 65536:
+            raise
+    larger = min(65536, budget * 2)
+    try:
+        result = request_llm(options,messages,larger,allow_empty,preserve_body)
+    except ValueError as exc:
+        raise ValueError(f'已重试一次（{larger} Token） · {exc}') from None
+    info = result.get('tokenInfo')
+    result['tokenInfo'] = f'已重试至 {larger}' + (f' · 本次 {info}' if info else '')
+    return result
+
+
+def request_llm(options,messages,max_tokens,allow_empty,preserve_body):
     import httpx
     c=connections.resolve(options)
     proxy=None if urlsplit(c['base_url']).hostname in ('localhost','127.0.0.1','::1') else 'http://127.0.0.1:7890'
@@ -128,13 +164,15 @@ def llm(options,messages=None,max_tokens=4096,allow_empty=False,preserve_body=Fa
             if messages is None:
                 return list_api_models(client, c, headers)
             if not c['model']: raise ValueError('模型 ID 不能为空')
-            payload={'model':c['model'],'messages':messages,'stream':False,'max_tokens':max(1024,min(16384,int(max_tokens)))}
+            payload={'model':c['model'],'messages':messages,'stream':False,'max_tokens':max_tokens}
             if c['provider']=='workbuddy':
                 effort=options.get('reasoningEffort')
                 if effort=='off':
                     payload['thinking']={'type':'disabled'}
                 elif effort in buddy_efforts(c['model']):
                     payload.update(thinking={'type':'enabled'},reasoning_effort=effort)
+            elif supports_reasoning(c) and options.get('reasoningEffort')=='off':
+                payload['thinking']={'type':'disabled'}
             elif supports_reasoning(c) and options.get('reasoningEffort','low') in ('low','medium','high'):
                 payload['reasoning_effort']=options.get('reasoningEffort','low')
             with client.stream('POST',c['base_url']+'/chat/completions',headers=headers,json=payload) as r:
@@ -146,12 +184,13 @@ def llm(options,messages=None,max_tokens=4096,allow_empty=False,preserve_body=Fa
                         raise ValueError('该 API 要求会话标识。请检查「API 会话标识」设置。')
                     raise ValueError(provider_error(error, r.status_code, c.get('model')))
                 if 'text/event-stream' in r.headers.get('content-type',''):
-                    parts=[];finish=None;size=0;refused=False
+                    parts=[];finish=None;size=0;refused=False;usage=None
                     for line in r.iter_lines():
                         if not line.startswith('data:'):continue
                         line=line[5:].strip()
                         if not line or line=='[DONE]':continue
                         d=json.loads(line)
+                        usage=d.get("usage") or usage
                         if d.get('error'):raise ValueError(provider_error(d['error'], model=c.get('model')))
                         for choice in d.get('choices',[]):
                             if choice.get('index',0)!=0:continue
@@ -167,6 +206,7 @@ def llm(options,messages=None,max_tokens=4096,allow_empty=False,preserve_body=Fa
                         raw+=chunk
                         if len(raw)>8*1024*1024:raise ValueError('模型响应过大')
                     document=json.loads(raw)
+                    usage=document.get("usage")
                     if document.get('error'):raise ValueError(provider_error(document['error'], model=c.get('model')))
                     choice=(document.get('choices') or [{}])[0];message=choice.get('message',{})
                     refused = refusal(message)
@@ -177,11 +217,13 @@ def llm(options,messages=None,max_tokens=4096,allow_empty=False,preserve_body=Fa
                 if not text.strip():
                     if finish in ('tool_calls','function_call'):raise ValueError('模型请求调用工具，未返回可用的提示词')
                     if not allow_empty:
-                        if finish=='length':raise ValueError('模型达到输出长度上限，未返回正文')
+                        if finish=='length':
+                            info = token_info(usage, None)
+                            raise EmptyLength(f'达到输出上限（请求 {max_tokens} Token 上限），未返回正文。' + (info + '。' if info else '') + '请调整上限或思考强度。')
                         raise ValueError('模型未返回正文，请重试或在反推设置里选择可看图的模型')
                 # finish 不是 stop 多半是 max_tokens 截断：正文照旧返回，由上层的 salvage 截断补齐，
                 # 只把 finish 一起回传让上层记一条提示——丢掉整份输出才是真正的浪费。
-                return {'text':text,'finish':finish,'provider':c['provider'],'model':c['model'],'elapsed':round(time.monotonic()-started,3)}
+                return {'text':text,'finish':finish,'tokenInfo':token_info(usage,finish),'provider':c['provider'],'model':c['model'],'elapsed':round(time.monotonic()-started,3)}
     except httpx.TimeoutException:raise ValueError('模型 API 请求超时，可重试。') from None
     except httpx.HTTPError:raise ValueError('模型 API 网络连接失败，请检查连接后重试。') from None
 
@@ -203,7 +245,7 @@ def main():
             elif op=='connection-test':
                 if a.get('transport')=='bridge':result={'provider':a.get('provider',''),'models':[m['id'] for m in bridge.models(a.get('bridgeUrl'),a.get('provider'),a.get('token',''))['models']]}
                 else:result=llm(a)
-            elif op=='chat':result=llm(a['connection'],a['messages'],a.get('maxTokens',4096),a.get('allowEmpty') is True, a.get('preserveBody') is True)
+            elif op=='chat':result=llm(a['connection'],a['messages'],a.get('maxTokens',16384),a.get('allowEmpty') is True, a.get('preserveBody') is True)
             elif op=='bridge-status':result=bridge.status(a.get('url'),a.get('token',''))
             elif op=='bridge-models':result=bridge.models(a.get('url'),a.get('provider'),a.get('token',''))
             elif op=='bridge-annotate':result=bridge.annotate(a.get('url'),a)

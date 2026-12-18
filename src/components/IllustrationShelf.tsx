@@ -5,7 +5,7 @@ import {
   useState,
   type ComponentProps,
 } from "react";
-import { Plus, Search, X } from "lucide-react";
+import { ImagePlus, Plus, Search, X } from "lucide-react";
 import { type Card } from "../core/stage-materials";
 import { useStore } from "../core/store";
 import type { StageLibrary } from "./StageLibrary";
@@ -15,11 +15,15 @@ const groups = ["全部", "表情", "服装", "背景", "动作", "光影", "构
 const key = "tk-illustration-filter";
 export function IllustrationShelf({
   cards,
+  stage,
+  swap,
   apply,
   save,
   drag,
 }: {
   cards: Card[];
+  stage: (card: Card) => void;
+  swap?: (card: Card) => void;
   apply: (card: Card) => void;
   save: (card: Card) => Promise<void>;
   drag: ComponentProps<typeof StageLibrary>["drag"];
@@ -74,8 +78,8 @@ export function IllustrationShelf({
             onChange={(e) => setQ(e.target.value)}
           />
         </label>
-        <span title="图片仅供预览，加入方案只使用当前分类的标签，不会替换主图">
-          仅用标签 · {shown.length}
+        <span title="拖到主图替换，拖到新增主图新建，点加号只加入标签">
+          素材 · {shown.length}
         </span>
       </div>
       <div className="puzzle-dock-filters">
@@ -115,12 +119,12 @@ export function IllustrationShelf({
               c.categories[0] +
               "\n" +
               c.text +
-              "\n点击预览，拖到方案按分类加入"
+              "\n点击预览，拖到主图替换，拖到方案按分类加入"
             }
             onPointerDown={(e) =>
               drag(
                 e,
-                { kind: "material", id: "sample:" + c.id, label: c.name },
+                { kind: "material", id: "sample:" + c.id, label: c.name, assetId: c.assetId },
                 c.name,
                 c.categories[0],
                 undefined,
@@ -152,6 +156,13 @@ export function IllustrationShelf({
             />
             <strong>{c.name}</strong>
             <div data-dock-action="1" className="tile-actions">
+              <button
+                title="用作主图，保留当前主图历史"
+                aria-label={"用作主图 " + c.name}
+                onClick={() => stage(c)}
+              >
+                <ImagePlus size={15} />
+              </button>
               <button
                 title={"加入当前方案 · " + c.categories[0]}
                 aria-label={"添加 " + c.name}
@@ -188,7 +199,17 @@ export function IllustrationShelf({
                   <X size={18} />
                 </button>
               </div>
-              <p>只使用下方标签。图片用作封面，不参与反推。</p>
+              <div className="illustration-buttons">
+                <button className="graph-button graph-primary" onClick={() => {
+                  dialog.current?.close();
+                  stage(selected);
+                }}>用作主图</button>
+                {swap && <button className="graph-button" onClick={() => {
+                  dialog.current?.close();
+                  swap(selected);
+                }}>替换当前主图</button>}
+              </div>
+              <p>用作主图时使用这张图片。加入栏目时只添加下方标签。</p>
               <div className="illustration-tags">
                 {selected.text.split(", ").map((tag) => {
                   const words = text

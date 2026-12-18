@@ -65,6 +65,7 @@ export interface DesktopBridge {
   assetSaveCopy(assetId: string, crop?: Crop, name?: string): Promise<Asset>;
   illustrations(): Promise<{card:Material;assets:Asset[]}[]>;
   personalMaterials(): Promise<{card:Material;assets:Asset[]}[]>;
+  importPersonalMaterial(card:Material): Promise<boolean>;
   savePersonalMaterial(card:Material): Promise<void>;
   removePersonalMaterial(id:string): Promise<void>;
   galleryMode(enabled?:boolean,restart?:boolean):Promise<{enabled:boolean;running:boolean}>;

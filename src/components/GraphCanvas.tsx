@@ -1,3 +1,4 @@
+import { openHistory, type HistoryView } from "./PromptHistory";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type {
@@ -407,14 +408,15 @@ function GraphDetails({
   };
   return (
     <aside className="graph-details" aria-label="卡片详情">
-      <div className="graph-details-title">
-        <strong>
-          {studio ? "组合设置" : direct
+      <div className={studio?"graph-details-title ph-head":"graph-details-title"}>
+        {studio && <><button aria-pressed="true">组合设置</button><button onClick={()=>openHistory({tab:"当前主图",onlyGroup:true})}>提示词历史</button></>}
+        {!studio && <strong>
+          {direct
             ? "换人物"
             : isGenerationNode(node)
               ? "生图"
               : labels[node.kind]}
-        </strong>
+        </strong>}
         <button aria-label="关闭卡片详情" onClick={close}>
           <X size={16} />
         </button>
@@ -1003,9 +1005,28 @@ export default function GraphCanvas({
   } | null>(null);
   const [wires, setWires] = useState(true);
   const puzzleGroupId = usePuzzleBus(s=>s.activeGroupId);
+  const [historyView, showHistory] = useState<HistoryView>();
+  const inspector = useRef<HTMLDivElement>(null);
   const [details, setDetails] = useState(false);
   const workflowMode = useWorkbenchMode((s) => s.workflowMode);
-  useEffect(()=>{if(commitDraft()) setDetails(false)},[workflowMode]);
+  useEffect(()=>{showHistory(undefined);if(commitDraft()) setDetails(false)},[workflowMode,project.id]);
+  useEffect(()=>{
+    if(workflowMode!=="puzzle")return;
+    function open(e:Event){
+      if(!commitDraft())return;
+      setDetails(false);
+      if(document.activeElement instanceof HTMLTextAreaElement && document.activeElement.matches(".studio-output"))document.activeElement.blur();
+      showHistory({... (e as CustomEvent<HistoryView>).detail, request:performance.now()});
+    }
+    function key(e:KeyboardEvent){
+      if(e.altKey&&e.code==="KeyH"&&!e.repeat&&!document.querySelector("dialog[open]")){
+        e.preventDefault();openHistory();
+      }
+    }
+    window.addEventListener("tk-prompt-history",open);
+    window.addEventListener("keydown",key,true);
+    return ()=>{window.removeEventListener("tk-prompt-history",open);window.removeEventListener("keydown",key,true)};
+  });
   useEffect(() => {
     let active = true;
     void window.desktop
@@ -2071,11 +2092,15 @@ export default function GraphCanvas({
       {workflowMode === "puzzle" ? (
         <GraphPuzzleStage key={project.id}
           selected={selected}
+          historyView={historyView}
+          inspector={inspector}
+          closeHistory={()=>showHistory(undefined)}
           inspectorId={details?active?.id:undefined}
           onSelectNode={setSelected}
           onOpenDetails={(id,toggle) => {
             if (!commitDraft()) return;
             setSelected(id);
+            showHistory(undefined);
             setDetails(!(toggle && details && selected === id));
           }}
           onRunCard={runCard}
@@ -3218,8 +3243,8 @@ export default function GraphCanvas({
         )}
       </div>
       )}
-      <div className="inspector-slide">
-      {active && !active.disabled && details && (
+      <div ref={inspector} className="inspector-slide">
+      {!historyView && active && !active.disabled && details && (
         <GraphDetails
           studio={workflowMode==="puzzle" && active.id===puzzleGroupId}
           key={active.id}

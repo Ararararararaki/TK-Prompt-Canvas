@@ -76,6 +76,11 @@ const postSchema = z.object({
   image_height: z.number().nullish(),
   tags: z.array(z.string()).nullish(),
   tag_string: z.string().nullish(),
+  tag_string_character:z.string().nullish(),
+  tag_string_artist:z.string().nullish(),
+  tag_string_copyright:z.string().nullish(),
+  tag_string_meta:z.string().nullish(),
+  tag_string_general:z.string().nullish(),
   prompt: z.string().nullish(),
 });
 const pageLimit = 24;
@@ -515,7 +520,7 @@ export class ToolkitGallery {
         Object.entries(input.filters ?? {}).sort(),
       );
       const key = this.cache.key([
-        ...(input.source==="pixiv"?["full-works-v2"]:[]),host,
+        "tags-v2",...(input.source==="pixiv"?["full-works-v2"]:[]),host,
         input.source,
         input.query.trim(),
         input.cursor ?? null,
@@ -543,7 +548,7 @@ export class ToolkitGallery {
         await this.cache.save(key, result, pictures);
         if (result.queryUsed && result.queryUsed !== input.query.trim()) {
           const alias = this.cache.key([
-            ...(input.source==="pixiv"?["full-works-v2"]:[]),host,
+            "tags-v2",...(input.source==="pixiv"?["full-works-v2"]:[]),host,
             input.source,
             result.queryUsed,
             input.cursor ?? null,
@@ -669,10 +674,17 @@ export class ToolkitGallery {
       if (!preview || !full || /\.(?:webm|mp4|zip)(?:\?|$)/iu.test(full))
         continue;
       const id = String(post.id).slice(0, 120);
-      const tags = (post.tags ?? post.tag_string?.split(/\s+/) ?? [])
+      const groups = [
+        ["角色",post.tag_string_character],["作品",post.tag_string_copyright],
+        ["画师",post.tag_string_artist],["通用",post.tag_string_general],["标记",post.tag_string_meta],
+      ] as const;
+      const tagGroups = Object.fromEntries(groups.filter(([,raw])=>raw).map(([label,raw])=>[
+        label,raw!.trim().split(/\s+/).filter(Boolean).map(t=>t.slice(0,100)).slice(0,1000)
+      ]));
+      const tags = [...new Set([...(post.tags??[]),...(post.tag_string?.split(/\s+/)??[]),...Object.values(tagGroups).flat()])]
         .map((tag) => tag.trim().slice(0, 100))
         .filter(Boolean)
-        .slice(0, 100);
+        .slice(0, 1000);
       const key = crypto
         .createHash("sha256")
         .update(JSON.stringify([host, source, id, full]))
@@ -682,6 +694,7 @@ export class ToolkitGallery {
         key,
         name: chosen.label + " #" + id,
         tags,
+        ...(Object.keys(tagGroups).length ? {tagGroups} : {}),
         width: post.width ?? post.image_width ?? 0,
         height: post.height ?? post.image_height ?? 0,
       };
@@ -843,7 +856,7 @@ export class ToolkitGallery {
       picture.item.name,
       {
         description: picture.prompt?.slice(0, 10000) || "",
-        tags: picture.item.tags,
+        tags: picture.item.tags.slice(0,100),
         layoutLabel: "reference",
         category: picture.sourceLabel.slice(0, 100),
         provenance: {

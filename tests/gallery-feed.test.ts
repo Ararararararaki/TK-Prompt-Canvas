@@ -252,7 +252,9 @@ test("gallery hover preview and original import handle >48MP high-resolution ima
             image_height: 6000,
             preview_file_url: "https://example.com/second-preview.png",
             file_url: "https://example.com/second-full.png",
-            tag_string: "1girl portrait",
+            tag_string: "1girl portrait " + Array.from({length:120},(_,i)=>"detail_"+i).join(" ") + " furry",
+            tag_string_general: "portrait furry",
+            tag_string_character: "example_character",
           },
         ],
       });
@@ -263,6 +265,9 @@ test("gallery hover preview and original import handle >48MP high-resolution ima
   const page = await gallery.search({ source: "danbooru", query: "1girl" });
   expect(page.items).toHaveLength(2);
 
+  expect(page.items[1].tags.indexOf("furry")).toBeGreaterThan(100);
+  expect(page.items[1].tagGroups?.["角色"]).toEqual(["example_character"]);
+  expect(page.items[1].tagGroups?.["通用"]).toContain("furry");
   const hover = await gallery.preview(page.items[0].key, "hover");
   expect(hover.headers.get("Content-Type")).toBe("image/webp");
   const hoverMeta = await sharp(Buffer.from(await hover.arrayBuffer())).metadata();

@@ -426,6 +426,7 @@ else {
       const personal=new PersonalLibrary(registry);
       handle("illustrations",()=>illustrations(registry));
       handle("personal-list",()=>personal.list());
+      handle("personal-import",(card:unknown)=>personal.importCard(card));
       handle("personal-save",(card:unknown)=>personal.save(card));
       handle("personal-remove",(id:unknown)=>personal.remove(id));
       handle("gallery-mode",(enabled:unknown,restart:unknown)=>galleryHost.mode(z.boolean().optional().parse(enabled),restart===true));

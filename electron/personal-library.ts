@@ -6,8 +6,24 @@ import { assetSchema, materialSchema, type Asset } from "../shared/model";
 import { AssetRegistry } from "./assets";
 
 const catalog = z.array(
-  z.object({ card: materialSchema, assets: z.array(assetSchema) }),
+  z.object({
+    card: materialSchema,
+    assets: z.array(assetSchema),
+    imported: z.string().optional(),
+  }),
 );
+// Compare the original image IDs before saveCopy assigns private IDs.
+function signature({
+  id,
+  updated,
+  starred,
+  ...content
+}: z.infer<typeof materialSchema>) {
+  return crypto
+    .createHash("sha256")
+    .update(JSON.stringify(content))
+    .digest("hex");
+}
 export class PersonalLibrary {
   private queue: Promise<void> = Promise.resolve();
   private file: string;
@@ -32,10 +48,12 @@ export class PersonalLibrary {
       }
     return rows;
   }
-  private change(fn: (items: z.infer<typeof catalog>) => Promise<void>) {
+  private change(
+    fn: (items: z.infer<typeof catalog>) => Promise<void | false>,
+  ) {
     const next = this.queue.then(async () => {
       const items = await this.read();
-      await fn(items);
+      if ((await fn(items)) === false) return;
       await fs.mkdir(path.dirname(this.file), { recursive: true });
       const temp = this.file + "." + crypto.randomUUID() + ".tmp";
       await fs.writeFile(temp, JSON.stringify(catalog.parse(items)), {
@@ -46,10 +64,34 @@ export class PersonalLibrary {
     this.queue = next.catch(() => {});
     return next;
   }
-  save(raw: unknown) {
+  async importCard(raw: unknown) {
+    const card = materialSchema.parse(raw);
+    if (!card.text.trim() && !card.assetId && !card.recipe)
+      throw Error("请先添加图片、填写正文或生成节点结果");
+    let added = false;
+    await this.save(
+      { ...card, id: crypto.randomUUID(), updated: Date.now() },
+      () => {
+        added = true;
+      },
+    );
+    return added;
+  }
+  save(raw: unknown, onImport?: () => void) {
     const card = materialSchema.parse(raw);
     return this.change(async (items) => {
       const previous = items.find((i) => i.card.id === card.id);
+      const key = signature(card);
+      if (
+        onImport &&
+        items.some((i) => i.imported === key || signature(i.card) === key)
+      )
+        return false as const;
+      const imported = onImport
+        ? key
+        : previous && signature(previous.card) === key
+          ? previous.imported
+          : undefined;
       const assets: Asset[] = [],
         map = new Map<string, string>();
       async function copy(registry: AssetRegistry, id: string) {
@@ -71,7 +113,8 @@ export class PersonalLibrary {
       }
       const found = items.findIndex((i) => i.card.id === card.id);
       if (found >= 0) items.splice(found, 1);
-      items.unshift({ card, assets });
+      items.unshift({ card, assets, imported });
+      onImport?.();
     });
   }
   remove(raw: unknown) {

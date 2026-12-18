@@ -157,7 +157,7 @@ export default function AiStudio({ onClose }: { onClose: () => void }) {
             ...(provider.models.find((m) => m.id === connection?.model)
               ?.reasoning ?? []),
           ]
-        : ["low", "medium", "high"],
+        : ["off", "low", "medium", "high"],
     effortLabels = {
       off: "关闭",
       low: "低",
@@ -601,6 +601,19 @@ export default function AiStudio({ onClose }: { onClose: () => void }) {
                       没有另外的看图模型。
                     </p>
                   )}
+                  <label>
+                    反推出词上限（Token）
+                    <input type="number" min={1024} max={bridged ? 16384 : 65536}
+                      aria-label="反推出词上限" value={(bridged ? Math.min(16384, connection.outputLimit) : connection.outputLimit) || ""}
+                      onChange={e => editConnection({ outputLimit: Number(e.target.value) })}
+                      onBlur={() => editConnection({ outputLimit: Math.max(1024, Math.min(bridged ? 16384 : 65536, Math.trunc(connection.outputLimit || 16384))) })} />
+                  </label>
+                  <small>思考可能占用输出额度。{bridged ? "桥接最多发送 16384，具体由宿主决定。" : "1024–65536，实际上限取决于模型。"}</small>
+                  {!bridged && <label>
+                    <input type="checkbox" checked={connection.retryEmptyLength}
+                      onChange={e => editConnection({ retryEmptyLength: e.target.checked })} />
+                    达到上限且正文为空时，翻倍重试一次（最高 65536，可能额外计费）
+                  </label>}
                   {hasVisionReasoningControl(connection) && (
                     <label>
                       思考强度

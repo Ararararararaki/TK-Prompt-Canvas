@@ -1,3 +1,5 @@
+import {History as PromptClock} from "lucide-react";
+import {openHistory} from "./components/PromptHistory";
 import { ReleaseNotes } from "./components/ReleaseNotes";
 import { useEffect, useRef, useState } from "react";
 import { MotionConfig, AnimatePresence, motion } from "motion/react";
@@ -535,6 +537,7 @@ export default function App() {
                 </IconButton>
               </>
             )}
+            {studio && <IconButton label="提示词历史 (Alt+H)" onClick={() => openHistory()}><PromptClock size={17}/></IconButton>}
             <IconButton label="工作区设置" onClick={() => setSettings(true)}>
               <Settings2 size={17} />
             </IconButton>

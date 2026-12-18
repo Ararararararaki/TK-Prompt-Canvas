@@ -1,6 +1,6 @@
 {
   "name": "tk-prompt-canvas",
-  "version": "0.16.6",
+  "version": "0.16.12",
   "private": true,
   "description": "Local-first spatial prompt engineering studio",
   "author": "TK Prompt Canvas contributors",
@@ -142,7 +142,7 @@
       {
         "from": "materials",
         "to": "materials",
-        "filter": ["**/catalog.json", "*.py", "*.md", "*.cmd"]
+        "filter": ["safebooru-v1/catalog.json", "install.py", "README.md", "install.cmd"]
       },
       {
         "from": "skills",

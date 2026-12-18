@@ -864,6 +864,11 @@
   z-index: 20000;
   background: transparent;
 }
+[data-puzzle-drop="personal"][data-collecting="true"] {
+  box-shadow: inset 0 0 0 2px #2563eb;
+  background-color: var(--accent-soft);
+}
+.stage-ref-open { cursor: grab; touch-action: none; }
 .stage-menu {
   position: absolute;
   padding: 5px;

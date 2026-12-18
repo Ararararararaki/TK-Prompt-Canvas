@@ -33,6 +33,7 @@ type Props = {
   charactersOnly?: boolean;
   onClear?: () => void;
   children?: ReactNode;
+  onChoose?: (query:string)=>void;
   onSubmit?: () => void;
 };
 
@@ -45,6 +46,7 @@ export default function TagSearchInput({
   charactersOnly,
   onClear,
   children,
+  onChoose,
   onSubmit,
 }: Props) {
   const id = useId();
@@ -102,7 +104,7 @@ export default function TagSearchInput({
         ?.scrollIntoView({ block: "nearest" });
   }, [active, id]);
 
-  function choose(row: GallerySuggestion) {
+  function choose(row: GallerySuggestion, submit = true) {
     const suggestion = fillGalleryToken(value, token, row.tag, whole);
     if (suggestion.value.length > (charactersOnly ? 160 : 250)) return;
     setOpen(false);
@@ -112,8 +114,9 @@ export default function TagSearchInput({
       input.current?.setSelectionRange(suggestion.caret, suggestion.caret);
     else {
       nextCaret.current = suggestion.caret;
-      setValue(suggestion.value);
+      if (!submit || !onChoose) setValue(suggestion.value);
     }
+    if (submit) onChoose?.(suggestion.value);
   }
 
   return (
@@ -188,7 +191,7 @@ export default function TagSearchInput({
                 (event.key === "Enter" && active >= 0))
             ) {
               event.preventDefault();
-              choose(rows[active < 0 ? 0 : active]);
+              choose(rows[active < 0 ? 0 : active],event.key !== "Tab");
             } else if (event.key === "Enter") {
               setOpen(false);
               if (onSubmit) {

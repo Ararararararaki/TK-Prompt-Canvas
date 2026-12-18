@@ -28,6 +28,8 @@ import { useStore } from "../core/store";
 import { isWorkflowView } from "../core/workbench-view";
 import { usePuzzleBus, useWorkbenchMode } from "../core/workbench-drop";
 import ImagePreview from "./ImagePreview";
+import {GalleryBlocks,GalleryTagChips} from "./GalleryBlocks";
+import {useGalleryBlocks,tagKey} from "../core/gallery-blocks";
 import TagSearchInput from "./TagSearchInput";
 import GalleryFilterControl from "./GalleryFilters";
 import GalleryHistory from "./GalleryHistory";
@@ -101,7 +103,11 @@ export default function ToolkitGallery({
   const chunksRef = useRef(chunks);
   const feedSignature = useRef("");
   chunksRef.current = chunks;
-  const feedItems = useMemo(() => galleryFeedItems(chunks), [chunks]);
+  const blocks = useGalleryBlocks();
+  const blocked = useMemo(()=>new Set(blocks.enabled ? blocks.tags : []),[blocks]);
+  const rawFeed = useMemo(() => galleryFeedItems(chunks), [chunks]);
+  const feedItems = useMemo(() => blocked.size ? rawFeed.filter(({item})=>!item.tags.some(t=>blocked.has(tagKey(t)))) : rawFeed,[rawFeed,blocked]);
+  const hiddenCount = rawFeed.length - feedItems.length;
   const items = useMemo(() => feedItems.map(({ item }) => item), [feedItems]);
   const [loadingMore, setLoadingMore] = useState(false);
   const [moreError, setMoreError] = useState("");
@@ -161,6 +167,11 @@ export default function ToolkitGallery({
   const [jumpText, setJumpText] = useState("");
   const [nextFailed, setNextFailed] = useState<number | null>(null);
   const [paused, setPaused] = useState(false);
+  useEffect(()=>{
+    hover.close();
+    setMenu(null);
+    if(preview?.tags.some(t=>blocked.has(tagKey(t)))) setPreview(null);
+  },[blocked]);
   const selected = items.find((item) => item.key === current.selected);
   const localItems = useMemo(() => {
     if (!local) return [];
@@ -600,6 +611,14 @@ export default function ToolkitGallery({
     void search(source.id, visit, true);
   }
 
+  function searchTag(tag:string,append:boolean) {
+    const value = append && sourceId !== "pixiv" ? [...new Set([...query.trim().split(/\s+/),tag])].join(" ").trim() : tag;
+    if(value.length>250) return useStore.getState().notify("搜索词超过 250 字，请先精简");
+    hover.close();
+    setPreview(null);
+    submit(value);
+  }
+
   function openMenu(item: GalleryItem | Asset) {
     return {
       onContextMenu: (event: MouseEvent<HTMLButtonElement>) => {
@@ -726,6 +745,7 @@ export default function ToolkitGallery({
               </option>
             ))}
           </select>
+          {!local && <GalleryBlocks hidden={hiddenCount}/>}
           {!inPuzzle && previewToggle}
           <button
             type="button"
@@ -817,6 +837,7 @@ export default function ToolkitGallery({
               value={query}
               setValue={(draft) => patchVisit(sourceId, { draft })}
               onClear={() => submit("")}
+              onChoose={submit}
               source={source.id}
               whole={source.id === "pixiv"}
             >
@@ -832,6 +853,7 @@ export default function ToolkitGallery({
           </div>
         )}
       </form>
+      {!local && hiddenCount>0 && <small className="gallery-correction">已按屏蔽词隐藏 {hiddenCount} 张</small>}
       {sourceError && (
         <p className="hint" role="alert">
           {sourceError}
@@ -982,7 +1004,7 @@ export default function ToolkitGallery({
             )}
           </div>
         ) : !items.length ? (
-          !sourceError && (
+          hiddenCount ? <div className="gallery-empty"><strong>当前结果全部命中屏蔽词</strong><span>可调整屏蔽词或继续翻页</span></div> : !sourceError && (
             inPuzzle ? <div className="gallery-empty"><strong>当前筛选无匹配项</strong><button type="button" className="graph-button" onClick={()=>submit("",{})}>清除筛选</button></div> : <p className="hint">这一页没有图片，可以换关键词或继续翻页。</p>
           )
         ) : (
@@ -1159,7 +1181,7 @@ export default function ToolkitGallery({
             ))}
           </div>
         )}
-        {!loading && !error && !local && (loadingMore || moreError || (next && (!inPuzzle || items.length > 0))) && (
+        {!loading && !error && !local && (loadingMore || moreError || (next && (!inPuzzle || items.length > 0 || hiddenCount > 0))) && (
           <div className="gallery-load-more" aria-live="polite">
             {moreError && (
               <p className="hint" role="alert">
@@ -1400,6 +1422,7 @@ export default function ToolkitGallery({
               ? hover.value.item.key
               : hover.value.item.id
           }
+          search={source?.searchable ? searchTag : undefined}
           value={hover.value}
           stop={hover.stop}
           leave={hover.leave}
@@ -1462,6 +1485,7 @@ export default function ToolkitGallery({
       )}
       {preview && (
         <ImagePreview
+          extra={<GalleryTagChips tags={preview.tags} groups={preview.tagGroups} search={source?.searchable?searchTag:undefined}/>}
           name={preview.name}
           src={`tkasset://gallery/${preview.key}?full=1`}
           onClose={() => setPreview(null)}

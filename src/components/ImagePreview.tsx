@@ -6,7 +6,9 @@ export default function ImagePreview({
   name,
   src,
   onClose,
+  extra,
 }: {
+  extra?: React.ReactNode;
   name: string;
   src: string;
   onClose: () => void;
@@ -25,6 +27,7 @@ export default function ImagePreview({
           {actual ? "适应窗口" : "查看原始像素"}
         </button>
       </div>
+      {extra}
       <div className="image-preview-body" data-actual={actual}>
         {failed ? (
           <p role="alert">图片暂时无法打开</p>

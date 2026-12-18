@@ -7,7 +7,8 @@ import type { GalleryPage } from "../shared/gallery";
 const itemSchema = z.object({
   key: z.string().regex(/^[a-f0-9]{32}$/),
   name: z.string().max(400),
-  tags: z.array(z.string().max(100)).max(100),
+  tags: z.array(z.string().max(100)).max(1000),
+  tagGroups:z.record(z.string(),z.array(z.string().max(100)).max(1000)).optional(),
   width: z.number().nonnegative(),
   height: z.number().nonnegative(),
 });

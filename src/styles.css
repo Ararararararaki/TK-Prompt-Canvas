@@ -6149,3 +6149,30 @@ select {
 .sl-paste textarea{box-sizing:border-box;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:6px;width:100%;resize:vertical;min-height:48px;padding:6px;font:11px/1.4 monospace}
 .sl-paste small[role=status]{max-height:72px;overflow:auto;color:var(--accent);overflow-wrap:anywhere}
 .sl-paste button{padding:4px 7px;border-radius:5px;background:var(--accent-soft)}
+
+.gallery-block-trigger { flex: none; white-space: nowrap; font-size: 12px; }
+.gallery-block-panel {
+  position:fixed; inset:auto; margin:0; width:min(312px,94vw);
+  max-height:min(355px,90vh); overflow:auto; padding:12px;
+  background:var(--panel); color:var(--text); border:1px solid var(--line);
+  box-shadow:0 12px 34px #0f172a26; border-radius:12px; font-size:13px;
+}
+.gallery-block-panel header { display:flex; justify-content:space-between; align-items:center; gap:6px; }
+.gallery-block-panel textarea { width:100%; padding:7px; resize:vertical; }
+.gallery-block-panel p { color:var(--muted); font-size:12px; margin:8px 0; line-height:1.55; }
+.gallery-block-panel button { padding:4px 8px; }
+.gallery-tag-chips {
+  display:flex; flex-wrap:wrap; gap:5px; width:100%; max-height:15vh;
+  overflow:auto; overscroll-behavior:contain; align-content:flex-start; margin-top:6px; flex:none;
+}
+.gallery-tag-chips:empty { display:none; }
+.gallery-tag-section { display:flex; gap:4px; flex-wrap:wrap; align-items:center; width:100%; }
+.gallery-tag-section strong { font-size:12px; color:var(--muted); }
+.gallery-tag-chips > button, .gallery-tag-section > span {
+  display:inline-flex; align-items:center; max-width:100%; background:var(--panel-soft);
+  color:var(--text); font-size:12px; border-radius:6px; overflow-wrap:anywhere;
+}
+.gallery-tag-chips button { padding:4px 6px; white-space:normal; text-align:left; overflow-wrap:anywhere; }
+.gallery-tag-chips button:hover { color:var(--accent); background:var(--accent-soft); }
+.gallery-tag-chips button[aria-label^="屏蔽 "]:hover { color:var(--danger); }
+.gallery-hover:has(.gallery-tag-chips) .gallery-hover-image img {max-height:min(43vh,330px);}

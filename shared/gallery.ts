@@ -6,6 +6,7 @@ export type GalleryItem = {
   key: string;
   name: string;
   tags: string[];
+  tagGroups?: Record<string,string[]>;
   width: number;
   height: number;
 };

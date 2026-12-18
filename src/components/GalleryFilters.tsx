@@ -1,4 +1,4 @@
-import { Filter } from "lucide-react";
+import { Check, Filter } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { SlidersHorizontal } from "lucide-react";
 import {
@@ -159,8 +159,8 @@ export default function GalleryFilterControl({
   const [draft, setDraft] = useState<GalleryFilters | null>(null);
   const root = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
-  const selected = draft?.ratings ?? ["g"];
-  const applied = value.ratings ?? ["g"];
+  const displayed = draft ?? value;
+  const selected = displayed.ratings ?? ["g"];
   const enabled = controlsFor(source, hasQuery);
   const ratingOptions = ratings[source];
   const multi = source === "danbooru";
@@ -177,12 +177,18 @@ export default function GalleryFilterControl({
   }, [open]);
 
   if (!ratingOptions) return null;
-  const active = enabled.filter((key) => value[key] !== undefined);
-  const customRating = applied.length !== 1 || applied[0] !== "g";
+  const active = enabled.filter((key) => displayed[key] !== undefined);
+  const customRating = selected.length !== 1 || selected[0] !== "g";
   function commit(filters: GalleryFilters) {
     setDraft(null);
     trigger.current?.focus({ preventScroll: true });
     apply(filters);
+  }
+
+  function removeFilter(key: keyof GalleryFilters) {
+    const next = { ...displayed, [key]: undefined };
+    if (draft) setDraft(next);
+    else commit(next);
   }
 
   const chips = (
@@ -193,12 +199,12 @@ export default function GalleryFilterControl({
         <button
           className="gallery-filter-chip"
           type="button"
-          onClick={() => commit({ ...value, ratings: undefined })}
+          onClick={() => removeFilter("ratings")}
           title="恢复默认分级"
         >
-          {applied.length
+          {selected.length
             ? ratingOptions
-                .filter(([key]) => applied.includes(key))
+                .filter(([key]) => selected.includes(key))
                 .map(([, label]) => label)
                 .join("、")
             : "全部分级"}{" "}
@@ -213,11 +219,11 @@ export default function GalleryFilterControl({
               className="gallery-filter-chip"
               key={key}
               title={`移除${fields[key].label}筛选`}
-              onClick={() => commit({ ...value, [key]: undefined })}
+              onClick={() => removeFilter(key)}
             >
               {optionsFor(source, key).find(
-                ([id]) => id === String(value[key]),
-              )?.[1] ?? value[key]}{" "}
+                ([id]) => id === String(displayed[key]),
+              )?.[1] ?? displayed[key]}{" "}
               ×
             </button>
           ))}
@@ -278,6 +284,7 @@ export default function GalleryFilterControl({
                   className="graph-button"
                   onClick={() => setDraft({ ...draft, ratings: [] })}
                 >
+                  {!selected.length && <Check size={13} aria-hidden="true" />}
                   全部分级
                 </button>
               )}
@@ -299,6 +306,7 @@ export default function GalleryFilterControl({
                     setDraft({ ...draft, ratings: next });
                   }}
                 >
+                  {selected.includes(id) && <Check size={13} aria-hidden="true" />}
                   {label}
                 </button>
               ))}

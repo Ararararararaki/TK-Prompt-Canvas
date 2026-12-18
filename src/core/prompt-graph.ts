@@ -1,3 +1,4 @@
+import { generatedVersion } from "./prompt-history";
 import { create } from "zustand";
 import type { Asset, CharacterReference } from "../../shared/model";
 import type { GraphPromptOptions } from "../../shared/graph-prompt-options";
@@ -265,6 +266,10 @@ function visit(projectId: string, id: string, force: boolean): Promise<string> {
     )
       throw Error("未能写入工作流结果");
     if ("failure" in result) throw Error(result.failure.message);
+    if (latest.kind !== "output" && typeof indexedDB !== "undefined") {
+      try { generatedVersion(project, id, result.text, result.model); }
+      catch { useStore.getState().notify("出词成功，历史记录未保存"); }
+    }
     return result.text;
   };
   const promise = Promise.resolve()

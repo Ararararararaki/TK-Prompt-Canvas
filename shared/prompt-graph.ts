@@ -73,6 +73,7 @@ const graphModelFailureSchema = z.object({
   })).min(1).max(2),
 });
 const graphInference = {
+  tokenInfo: z.string().max(250).optional(),
   text: z.string(),
   model: z.string().max(500).optional(),
   identityTags: graphTags.max(32).optional(),

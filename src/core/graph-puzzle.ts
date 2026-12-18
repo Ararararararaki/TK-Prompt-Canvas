@@ -664,7 +664,7 @@ export function swapPuzzleBoardImage(imageNodeId: string, asset: Asset) {
         ref,
         ...graph.nodes.map((n) =>
           ids.has(n.id)
-            ? { ...n, blankBoardId: undefined, taskNote: undefined }
+            ? { ...n, blankBoardId: undefined, taskNote: undefined, manual: undefined, result: undefined, lastFailure: undefined }
             : n,
         ),
       ],
@@ -681,7 +681,7 @@ export function swapPuzzleBoardImage(imageNodeId: string, asset: Asset) {
     ),
     nodes: graph.nodes.map((node) =>
       ids.has(node.id)
-        ? { ...node, taskNote: undefined }
+        ? { ...node, taskNote: undefined, manual: undefined, result: undefined, lastFailure: undefined }
         : node.id === imageNodeId && node.kind === "reference"
           ? {
               ...node,
@@ -1360,6 +1360,7 @@ const NODE_ROLE_BADGES: Record<GraphRole, string> = {
 export function collectReusableGraphNodes(
   project: Project,
   includeSnapshots = false,
+  includeDisabled = false,
 ): PuzzleReusableNode[] {
   const graph = project.promptGraph;
   const nodesById = new Map(graph.nodes.map((node) => [node.id, node]));
@@ -1388,9 +1389,8 @@ export function collectReusableGraphNodes(
   const items: PuzzleReusableNode[] = [];
   for (const node of graph.nodes) {
     if (
-      node.disabled ||
-      isGenerationNode(node) ||
-      (!includeSnapshots && node.materialId)
+      (!includeDisabled && node.disabled) || (!includeSnapshots && node.materialId) ||
+      isGenerationNode(node)
     )
       continue;
     const liveText = graphNodeText(project, node.id).trim();

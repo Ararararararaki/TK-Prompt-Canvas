@@ -1,6 +1,7 @@
 import { type Asset, type Material, type Project } from "../../shared/model";
 import {
   createGraphNode,
+  characterEvidenceText,
   edgeSlot,
   graphProblem,
   type GraphRole,
@@ -50,9 +51,13 @@ export function newMaterial(): Material {
     updated: Date.now(),
   };
 }
-export function nodeCards(project: Project): Card[] {
+export function nodeCards(project: Project, includeSnapshots = false): Card[] {
   const g = project.promptGraph;
-  return collectReusableGraphNodes(project).map((r) => {
+  return collectReusableGraphNodes(
+    project,
+    includeSnapshots,
+    includeSnapshots,
+  ).map((r) => {
     const n = r.node;
     const types = new Set(n.categories);
     if (n.kind === "reference" && n.source.kind === "character")
@@ -89,6 +94,53 @@ export function nodeCards(project: Project): Card[] {
       usage: r.usageCount,
     };
   });
+}
+/** Character presets have no canvas node until attached. Keep member targets in a portable recipe. */
+export function presetCard(
+  payload: Extract<
+    import("./workbench-drop").ResourcePayload,
+    { kind: "character" | "character-group" }
+  >,
+): Card {
+  if (payload.kind === "character") {
+    const { character } = payload;
+    return {
+      ...newMaterial(),
+      name: character.name || character.id,
+      categories: [slots.character],
+      text: characterEvidenceText(character),
+    };
+  }
+  const { group } = payload;
+  const root = {
+    ...createGraphNode("combine", 400, 0),
+    id: "group",
+    label: group.name,
+  };
+  const members = group.members.map(({ character }, index) => ({
+    ...createGraphNode("reference", 0, index * 160),
+    id: "member-" + index,
+    label: character.name || character.id,
+    source: { kind: "character" as const, character },
+  }));
+  return {
+    ...newMaterial(),
+    name: group.name,
+    categories: ["组合"],
+    recipe: {
+      groupId: root.id,
+      node: {
+        nodes: [root, ...members],
+        edges: members.map((n, index) => ({
+          from: n.id,
+          to: root.id,
+          purpose: "identity",
+          slot: "character",
+          replaceTarget: group.members[index].replaceTarget,
+        })),
+      },
+    },
+  };
 }
 export function cardSlot(card: Card): Slot {
   return slotKeys.find((k) => card.categories.includes(slots[k])) ?? "free";
@@ -239,7 +291,11 @@ export function attachCards(
             : { ...a, inLibrary: false },
         );
     let used = record ?? live;
-    if (!used && card.assets?.length && (card.id === card.assetId || card.id.startsWith("variant-"))) {
+    if (
+      !used &&
+      card.assets?.length &&
+      (card.id === card.assetId || card.id.startsWith("variant-"))
+    ) {
       const { assets: _, ...m } = card;
       materials.unshift(m);
       used = m;

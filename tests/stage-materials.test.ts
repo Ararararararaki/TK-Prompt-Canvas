@@ -1,3 +1,4 @@
+import { characterReferenceSchema, materialSchema } from "../shared/model";
 import { expect, test } from "vitest";
 import fs from "node:fs/promises";
 import path from "node:path";
@@ -27,6 +28,7 @@ import {
 import {
   newMaterial,
   nodeCards,
+  presetCard,
   attachCards,
   storeCard,
   swapForCard,
@@ -487,4 +489,37 @@ test("concurrent personal saves survive restart and missing originals and do not
   } finally {
     await fs.rm(root, { recursive: true, force: true });
   }
+});
+
+test("个人库并发转存去重、编辑后独立、用途变更及失败恢复", async () => {
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), "tk-import-"));
+  try {
+    const library = new PersonalLibrary(new AssetRegistry(root));
+    const card = { ...newMaterial(), name: "搭配", text: "river", categories: ["背景"] };
+    expect(await Promise.all([library.importCard(card), library.importCard({...card,id:crypto.randomUUID()})])).toEqual([true,false]);
+    const saved = (await library.list())[0].card;
+    expect(saved.id).not.toBe(card.id);
+    await library.save({...saved,starred:true});
+    expect(await library.importCard(card)).toBe(false);
+    await library.save({...saved,text:"sea"});
+    expect(await library.importCard(card)).toBe(true);
+    await expect(library.importCard({...card,assetId:"missing"})).rejects.toThrow();
+    expect(await library.importCard({...card,categories:["光影"]})).toBe(true);
+    const reopened = new PersonalLibrary(new AssetRegistry(root));
+    expect((await reopened.list()).map(row=>row.card.text)).toEqual(["river","river","sea"]);
+    expect(await reopened.importCard(card)).toBe(false);
+  } finally {
+    await fs.rm(root,{recursive:true,force:true});
+  }
+});
+
+test("人物预设保存为跨项目可复用的组合并保留位置", () => {
+  fresh();
+  const character = characterReferenceSchema.parse({id:"sample_a",name:"A",source:"manual"});
+  const card = presetCard({kind:"character-group", group:{id:"demo",name:"test",members:[{character,replaceTarget:"右侧"}]}});
+  const saved = materialSchema.parse(card);
+  expect(applyRecipe(saved)).toBeTruthy();
+  const group = projectPuzzleWorkspace(project()).boards[0].groups[0];
+  expect(group.characters[0].replaceTarget).toBe("右侧");
+  expect(group.characters[0].character?.id).toBe(character.id);
 });

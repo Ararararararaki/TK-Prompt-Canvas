@@ -55,7 +55,7 @@ export const ACCORDION_SPRING: Transition = {
 
 export type ResourcePayload =
   | {kind:"material";id:string;assetId?:string;label:string}
-  | { kind: "asset"; asset: Asset }
+  | { kind: "asset"; asset: Asset; fromHero?: boolean }
   | { kind: "gallery"; item: GalleryItem }
   | { kind: "character"; character: CharacterReference; key?: string }
   | { kind: "character-group"; group: GraphCharacterGroup }
@@ -66,6 +66,7 @@ export type ResourcePayload =
   | {
       kind: "graph-node";
       nodeId: string;
+      lane?: string;
       category: "character" | "reference" | "text" | "image";
       label: string;
       assetId?: string;

@@ -145,10 +145,19 @@ export function MaterialEditor({
       throw Error("请先填写内容、添加图片或生成节点结果");
     if (personal) {
       const { live, assets, usage, ...m } = value;
+      if (!isPersonal) {
+        const added = await window.desktop.importPersonalMaterial(m);
+        reload();
+        useStore
+          .getState()
+          .notify(added ? "已存入个人库" : "个人库已有相同卡片");
+        close();
+        return;
+      }
       await window.desktop.savePersonalMaterial({
         ...m,
         updated: Date.now(),
-        id: isPersonal ? m.id : crypto.randomUUID(),
+        id: m.id,
       });
       reload();
     } else if (!storeCard(value, asset, copy)) return;
@@ -459,8 +468,12 @@ export function StageLibrary({
   cycle,
   extract,
   setExtract,
+  personalView,
+  collect,
   favoritePersonal,
 }: {
+  personalView?: boolean;
+  collect?: (cards: Card[]) => Promise<boolean>;
   favoritePersonal: (card: Card) => Promise<void>;
   cards: Card[];
   edit: (c: Card) => void;
@@ -488,7 +501,7 @@ export function StageLibrary({
   setExtract: (v: boolean) => void;
 }) {
   const p = useStore((s) => s.project);
-  const prefKey = "tk-cards:" + p.id;
+  const prefKey = personalView ? "tk-personal-cards" : "tk-cards:" + p.id;
   const [prev] = useState(() => {
     try {
       return JSON.parse(localStorage.getItem(prefKey) || "{}") ?? {};
@@ -597,6 +610,16 @@ export function StageLibrary({
             新图单独提取
           </label>
         </FilterMenu>
+        {picked.length > 0 && collect && (
+          <button
+            className="graph-button"
+            onClick={async () => {
+              if (await collect(picked)) setSelected([]);
+            }}
+          >
+            存入个人库 {picked.length}
+          </button>
+        )}
         {picked.length > 0 && (
           <button
             className="graph-button graph-primary"
@@ -650,7 +673,7 @@ export function StageLibrary({
                 (c.categories.join(" / ") || "其他") +
                 "\n" +
                 c.text.slice(0, 160) +
-                "\n单击设置，拖入栏目，Ctrl 多选"
+                "\n单击设置，拖入栏目或个人库，Ctrl 多选"
               }
               onPointerDown={(e) =>
                 drag(

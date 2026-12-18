@@ -79,7 +79,16 @@ export function StageLanes({
   choose,
   hot,
   edit,
+  dragCard,
+  cardMenu,
 }: {
+  dragCard: (
+    e: React.PointerEvent<HTMLElement>,
+    id: string,
+    slot: Slot,
+    label: string,
+  ) => void;
+  cardMenu: (e: React.MouseEvent, id: string, slot: Slot) => void;
   group: PuzzleGroup;
   choose: (s: Slot) => void;
   hot: string;
@@ -143,6 +152,7 @@ export function StageLanes({
                       className="puzzle-ref-chip stage-ref"
                       data-paused={ref.disabled}
                       key={ref.edgeFrom}
+                      onContextMenu={(e) => cardMenu(e, ref.edgeFrom, slot)}
                       title={[ref.label, ref.textPreview]
                         .filter(Boolean)
                         .join("\n")}
@@ -154,7 +164,13 @@ export function StageLanes({
                       />
                       <button
                         className="stage-ref-open"
-                        onClick={() => edit(ref.edgeFrom)}
+                        title="单击编辑 · 拖到个人库保存副本"
+                        onPointerDown={(e) =>
+                          dragCard(e, ref.edgeFrom, slot, ref.label)
+                        }
+                        onClick={(e) => {
+                          if (e.detail === 0) edit(ref.edgeFrom);
+                        }}
                       >
                         {ref.asset ? (
                           <img

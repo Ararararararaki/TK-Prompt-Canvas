@@ -11,6 +11,7 @@ const bridge: DesktopBridge = {
     call("asset-save-copy", assetId, crop, name),
   illustrations:()=>call("illustrations"),
   personalMaterials:()=>call("personal-list"),
+  importPersonalMaterial:card=>call("personal-import",card),
   savePersonalMaterial:card=>call("personal-save",card),
   removePersonalMaterial:id=>call("personal-remove",id),
   galleryMode:(enabled,restart)=>call("gallery-mode",enabled,restart),

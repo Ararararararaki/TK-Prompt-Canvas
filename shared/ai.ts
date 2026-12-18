@@ -60,6 +60,8 @@ export const aiStartOptionsSchema = z.object({
       url: z.string().max(2000),
       bridgeUrl: z.string().max(2000),
       sessionHeader: apiSessionHeader.optional(),
+      outputLimit: z.number().int().min(1024).max(65536).optional(),
+      retryEmptyLength: z.boolean().optional(),
       reasoningEffort: z
         .enum(["low", "medium", "high", "off", "max", "xhigh", "default"])
         .optional(),
@@ -92,6 +94,8 @@ export const aiConfigSchema = z.object({
     .default("low"),
   url: z.string().max(2000).default(""),
   wdConcurrency: z.number().int().min(1).max(4).default(2),
+  outputLimit: z.number().int().min(1024).max(65536).default(16384),
+  retryEmptyLength: z.boolean().default(false),
   llmConcurrency: z.number().int().min(1).max(8).default(2),
   instruction: z.string().max(10000).default(DEFAULT_AI_INSTRUCTION),
   agentInstruction: z.string().max(10000).default(""),

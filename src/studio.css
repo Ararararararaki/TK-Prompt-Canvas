@@ -244,6 +244,12 @@
   & .library .gallery-history-popup {
     width: min(252px, calc(100cqw - 54px));
   }
+  & .gallery-filter-ratings .graph-button[aria-pressed="true"] {
+    color: var(--accent);
+    background: var(--accent-soft);
+    font-weight: 600;
+    box-shadow: inset 0 0 0 1px currentColor;
+  }
   & .gallery-filter-popover {
     inset-inline: 5px;
     max-height: calc(100vh - 162px);

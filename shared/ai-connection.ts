@@ -33,6 +33,8 @@ export function connectionSnapshot(config: AiConfig) {
     url: config.url,
     bridgeUrl: config.bridgeUrl,
     sessionHeader: config.sessionHeader,
+    outputLimit: config.outputLimit,
+    retryEmptyLength: config.retryEmptyLength,
     reasoningEffort: config.reasoningEffort,
   };
 }
