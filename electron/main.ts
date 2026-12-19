@@ -1,4 +1,5 @@
 import {stageShelf} from "./stage-presets";
+import { PortableUpdates } from "./updates";
 import {pngStageGraph} from "./stage-reference";
 import {stageFromGraph} from "../shared/stage-reference";
 import {
@@ -110,6 +111,9 @@ const folderImports = new FolderImports(
   (file) => registry.register(file),
 );
 let apiFetch: HttpFetch = (url, init) => net.fetch(url, init);
+const updates = new PortableUpdates(app.getVersion(), (url, init) => apiFetch(url, init),
+  app.isPackaged && process.platform === "win32" && process.arch === "x64",
+  dataRoot, () => win?.close(), backgroundTest);
 const loras = new LoraService(dataRoot, (url, init) => apiFetch(url, init));
 import { GalleryHost } from "./gallery-host";
 const galleryHost=new GalleryHost(app.isPackaged ? process.resourcesPath : appRoot,path.join(dataRoot,"gallery-mode.txt"));
@@ -256,6 +260,7 @@ else {
         proxyBypassRules: "localhost;127.0.0.1;[::1]",
       });
       apiFetch = sessionFetch(apiSession);
+      handle("update", action => updates.action(action));
       protocol.handle("tkasset", async (request) => {
         try {
           const u = new URL(request.url);
@@ -998,9 +1003,11 @@ else {
             await folderImports.pause();
             await ai.stop();
             await agent.stop();
+            await updates.afterSave();
             allowClose = true;
             win.close();
           } catch (error) {
+            updates.failedClose();
             closing = false;
             if (backgroundTest) console.error("任务检查点保存失败", error);
             else dialog.showErrorBox("任务检查点保存失败", String(error));
@@ -1010,6 +1017,11 @@ else {
       win.on("close", (e) => {
         if (allowClose) return;
         e.preventDefault();
+        const phase = updates.action("status").phase;
+        if (phase === "downloading" || phase === "extracting") {
+          if (!backgroundTest) dialog.showMessageBox(win!, {message:"正在更新，请等待完成或在更新日志中取消下载。"});
+          return;
+        }
         if (!closing) {
           closing = true;
           win!.webContents.send("tk:closing");
@@ -1028,7 +1040,10 @@ else {
       app.exit(1);
     });
   ipcMain.on("tk:close-failed", (e) => {
-    if (e.sender === win?.webContents) closing = false;
+    if (e.sender === win?.webContents) {
+      updates.failedClose();
+      closing = false;
+    }
   });
   app.on("window-all-closed", () => app.quit());
 }

@@ -201,8 +201,17 @@ export interface DesktopBridge {
   exportJson(name: string, json: string): Promise<string | null>;
   revealData(): Promise<void>;
   windowAction(action: "minimize" | "maximize" | "close"): void;
+  update(action: "status" | "check" | "install" | "cancel"): Promise<UpdateStatus>;
   onClosing(callback: () => Promise<void>): () => void;
   filePaths(files: File[]): string[];
+}
+export interface UpdateStatus {
+  phase: "idle" | "checking" | "latest" | "available" | "downloading" | "extracting" | "closing" | "error";
+  message: string;
+  progress?: number;
+  version?: string;
+  notes?: string;
+  portable: boolean;
 }
 declare global {
   interface Window {

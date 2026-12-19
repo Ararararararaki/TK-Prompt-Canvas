@@ -1,0 +1,17 @@
+# TK Prompt Canvas
+
+> TK Prompt Canvas is an open-source Windows x64 desktop application for image-to-prompt workflows, WD14 image tagging, vision-language caption refinement, reusable prompt cards, spatial MOSS Layout editing and ComfyUI generation. 中文名称和常用检索词包括 TK 提示词画布、拼图工作台、图片反推提示词、角色卡批量快换、Danbooru 标签搜索和 ComfyUI 生图预设。
+
+## Project
+
+- [中文介绍与使用指南](https://github.com/Ararararararaki/TK-Prompt-Canvas/blob/main/README.md): 拼图工作台、个人素材库、提示词历史、节点连线、场景排版和生图。
+- [English workflow guide](https://github.com/Ararararararaki/TK-Prompt-Canvas/blob/main/README.en.md): Turn reference images into editable tags or natural language prompts. Change a character while reusing clothing, poses and composition.
+- [Latest Windows portable release](https://github.com/Ararararararaki/TK-Prompt-Canvas/releases/latest): Download the full x64 ZIP and SHA256SUMS.txt. Version availability and system requirements are documented in Releases.
+- [Changelog](https://github.com/Ararararararaki/TK-Prompt-Canvas/blob/main/CHANGELOG.md): Version-specific features and fixes.
+- [MIT license](https://github.com/Ararararararaki/TK-Prompt-Canvas/blob/main/LICENSE): Application code. Third-party libraries and artwork have separate terms.
+
+## Workflows and integrations
+
+- [Reference material catalog](https://github.com/Ararararararaki/TK-Prompt-Canvas/blob/main/materials/README.md): Prompt tags for expressions, clothing, actions, lighting, backgrounds and composition. Image downloads are optional and subject to source terms.
+- [Agent and MCP interface](https://github.com/Ararararararaki/TK-Prompt-Canvas/blob/main/docs/agent-interface.md): Controlled canvas and prompt operations.
+- [TK Toolkit](https://github.com/Ararararararaki/comfyui-anima-toolkit): Related ComfyUI custom nodes for LoRA management, multi-source image galleries and output browsing. Formerly Anima Toolkit. TK Prompt Canvas is the standalone desktop application.

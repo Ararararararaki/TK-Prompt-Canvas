@@ -1,6 +1,6 @@
 {
   "name": "tk-prompt-canvas",
-  "version": "0.16.13",
+  "version": "0.16.14",
   "private": true,
   "description": "Local-first spatial prompt engineering studio",
   "author": "TK Prompt Canvas contributors",
@@ -91,6 +91,10 @@
       "THIRD-PARTY-NOTICES.md"
     ],
     "extraResources": [
+      {
+        "from": ".cache/CanvasUpdate.exe",
+        "to": "CanvasUpdate.exe"
+      },
       {
         "from": "objects",
         "to": "objects"

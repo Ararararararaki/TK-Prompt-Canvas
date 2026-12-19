@@ -63,3 +63,10 @@ if (fs.existsSync(target)) {
 fs.copyFileSync(output, target);
 if (digest(target) !== digest(output)) throw Error("Launcher copy mismatch.");
 console.log("Native launcher built: " + target);
+execFileSync(compiler, [
+  "/nologo", "/target:winexe", "/platform:x64", "/optimize+",
+  "/reference:System.Windows.Forms.dll", "/reference:System.IO.Compression.dll",
+  "/reference:System.IO.Compression.FileSystem.dll",
+  "/out:" + path.join(root, ".cache", "CanvasUpdate.exe"),
+  path.join(root, "launcher", "Update.cs"),
+], { cwd: root, windowsHide: true, stdio: "inherit" });

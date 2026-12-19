@@ -1,10 +1,19 @@
 # TK Prompt Canvas
 
-Windows 本地优先的空间提示词工作台（Electron + React + Konva + MOSS + ComfyUI）。在一个项目内管理参考图、工作流节点、场景排版、局部裁切、人物身份、WD14 / 视觉 LLM 反推、MOSS Layout 编译与 ComfyUI 生图参数。
+**TK Prompt Canvas** 是 Windows 上的开源 AI 绘图提示词工作台。用 WD14 给参考图打标，让视觉大模型精修成自然语言或 Danbooru 标签，再把提示词发给 ComfyUI 生图。可以换角色、复用服装与动作卡，也能在画布上排好人物位置，导出 MOSS Layout。
 
-[查看更新日志](CHANGELOG.md) · [下载最新版本](https://github.com/Ararararararaki/TK-Prompt-Canvas/releases/latest)
+**Image to prompt for Windows** · Tag reference images with WD14, refine captions with a vision LLM, reuse character cards and send prompts to ComfyUI with LoRA presets.
 
-v0.16.4 起，点击软件右下角的「更新日志」即可离线查看各版本的新增功能、改进和修复。
+[English guide](README.en.md) · [AI 项目索引](llms.txt) · [查看更新日志](CHANGELOG.md) · [下载最新版本](https://github.com/Ararararararaki/TK-Prompt-Canvas/releases/latest)
+
+| 想做什么 | 从哪里开始 |
+| --- | --- |
+| 从图片反推提示词、对比之前的版本 | 拼图工作台 → WD14 预反推 → 视觉 LLM 精修 → 提示词历史 |
+| 保留构图和服装，批量替换角色 | 拖入角色卡 → 复用服装、动作与构图卡 → 批量快换 |
+| 找插画参考或中文搜标签 | 多源画廊 → Danbooru 标签联想、屏蔽词与悬浮预览 |
+| 复用 ComfyUI 出图参数 | 生图参数 → 读取兼容的 MOSS PNG 或历史任务 → 调整 LoRA、采样器与分辨率 |
+
+如果想直接在 ComfyUI 里管理 LoRA、浏览输出目录或使用多重画廊，请看配套的 [TK Toolkit（原 Anima Toolkit）](https://github.com/Ararararararaki/comfyui-anima-toolkit)。Canvas 是独立桌面应用，解压即可启动。
 
 ## 下载与使用（Windows 便携版）
 
@@ -15,6 +24,12 @@ v0.16.4 起，点击软件右下角的「更新日志」即可离线查看各版
 3. 双击目录内的 **`TK Prompt Canvas.exe`** 即可启动。
 
 便携包已内置独立 Python 运行时与 CPU 推理依赖，**无需另行安装 Node.js 或 Python**。应用本身不随包分发大模型权重或 API 密钥；WD14 模型、视觉 LLM 连接及本地 ComfyUI 按需在软件内配置。
+
+### 一键更新
+
+v0.16.14 起，点击右下角 **更新日志 / 检查更新**，确认新版说明后点 **一键更新并重启**。仅打开此窗口时自动检查，可取消勾选，下载需手动发起。旧版用户请先手动升级一次。检查与下载使用本机 HTTP 代理 `127.0.0.1:7890`。
+
+请先等任务完成，在可写的独立目录使用便携版。程序校验 GitHub 提供的 SHA-256 后解压、保存项目并重启。更新到公开版不会合并定制程序。若需回退，退出 Canvas 后从程序目录下对应的 `TK-Update-*/previous` 打开旧版。确认新版可用后可自行删除对应备份。项目与个人库请放在程序资源目录之外。
 
 ### 数据目录
 
@@ -29,8 +44,8 @@ v0.16.4 起，点击软件右下角的「更新日志」即可离线查看各版
 
 ## 主要功能
 
-### 1. 拼图舞台与节点连线
-- 首次启动直接进入拼图舞台，顶栏可切换到节点连线和场景排版。舞台与节点共用工作流。拖动历史区下沿可显示多行，支持滚轮、搜索和按最近使用查找。
+### 1. 拼图工作台与节点连线
+- 首次启动直接进入拼图工作台，顶栏可切换到节点连线和场景排版。工作台与节点共用工作流。点击「主图历史」即可按缩略图、名称或最近使用查找。
 - 下方素材库直接显示现有节点，能新建图文卡、给文字卡配封面，也能存入个人库跨项目使用。单击卡片打开设置，用加号或拖入栏目来添加，带图卡可选“作为主图”。可按实际用途筛选、批量换源、保存组合。
 - 同一方案可组合角色、服装、动作、表情、背景、光影和构图。可以暂停栏目，指定只作用于某个角色。默认要求可反复使用，本次要求仅跟随当前方案。
 - 点卡片左侧的眼睛即可在当前方案中隐藏它。卡片留在原位，变灰后不参与生成。只绑定给隐藏角色的素材会一起暂停。再点一次恢复，定位、排序和单张开关都会保留。栏名前的勾控制整栏，不会重置单张卡片。切换后重新生成提示词即可。
@@ -49,8 +64,8 @@ v0.16.4 起，点击软件右下角的「更新日志」即可离线查看各版
 - **多源画廊与内置物件库**：连接本地 ComfyUI Anima Toolkit 接口即可在侧栏或画廊节点内连续浏览、筛选、悬浮预览与导入高分辨率原图（支持最高约 2.68 亿像素 / 64MB 单图）；内置 1,281 张开源透明贴图（Kenney CC0 / Microsoft Fluent MIT）用于快速摆位构图。
 
 ### 4. AI 反推、生图与 Agent 接口
-- 图片处理先经本机 CPU WD14 打标，再交由视觉 LLM（支持 OpenAI 兼容 API 直连或本地桥接）生成独立文生图描述；支持自定义本机 `SKILL.md` 扩写规则。
-- 接入本地 ComfyUI API 格式工作流 JSON 或历史工作流，支持参数与 LoRA 堆预览核对后再确认提交，完成后手动回收出图到画布。
+- 可选用本机 CPU WD14 预打标，再交由视觉 LLM（支持 OpenAI 兼容 API 直连或本地桥接）生成独立文生图描述；支持自定义本机 `SKILL.md` 扩写规则。
+- 在工作台点「生图」直接提交给本地 ComfyUI。可预览采样进度、切换原图与生成图，也可导入 API 格式工作流 JSON。
 - 内置受控 Agent / MCP 接口（默认待审模式，开启后可在本会话执行可撤销的画布与提示词操作），详见 [docs/agent-interface.md](docs/agent-interface.md)。
 
 ## 源码开发与自行打包

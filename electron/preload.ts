@@ -3,6 +3,7 @@ import type { DesktopBridge } from "../shared/bridge";
 const call = (name: string, ...args: unknown[]) =>
   ipcRenderer.invoke("tk:" + name, ...args);
 const bridge: DesktopBridge = {
+  update: (action) => call("update", action),
   isTest: process.argv.includes("--tk-e2e"),
   bootstrap: () => call("bootstrap"),
   importImages: (paths) => call("import", paths),
