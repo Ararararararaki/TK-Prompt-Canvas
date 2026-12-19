@@ -35,6 +35,7 @@ export const slotKeys = Object.keys(slots) as Slot[];
 export const slotOf = (role: GraphRole | undefined): Slot =>
   role === "replacement" || !role ? "free" : role;
 export type Card = Material & {
+  characterThumb?: string;
   live?: PromptGraphNode;
   assets?: Asset[];
   usage?: number;
@@ -90,6 +91,7 @@ export function nodeCards(project: Project, includeSnapshots = false): Card[] {
       categories: [...types],
       starred: !!n.starred,
       updated: 0,
+      characterThumb: n.kind === "reference" && n.source.kind === "character" ? n.source.character.thumb : undefined,
       live: n,
       usage: r.usageCount,
     };
@@ -109,6 +111,7 @@ export function presetCard(
       name: character.name || character.id,
       categories: [slots.character],
       text: characterEvidenceText(character),
+      characterThumb: character.thumb,
     };
   }
   const { group } = payload;

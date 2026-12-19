@@ -79,7 +79,19 @@ const fingerprint = (p: Project) =>
     )
     .digest("hex");
 import {stageWorkflowId,stageGraph} from "../shared/stage-generation";
+import { SamplingStream } from "./sampling";
 export class GenerationService {
+  private streams = new Map<string, SamplingStream>();
+  async frame(id:string){
+    let stream=this.streams.get(id);
+    if(!stream){
+      const {job}=await this.record(id);
+      if(!job.promptId || !["running","queued"].includes(job.status) || job.comfyUrl!==(await this.loras.config()).comfyUrl)return {};
+      stream=this.streams.get(id)??new SamplingStream(job.comfyUrl,id,job.promptId,()=>this.streams.delete(id));
+      this.streams.set(id,stream);
+    }
+    return stream.read();
+  }
   private plans = new Map<string, Plan>();
   constructor(
     private root: string,
@@ -114,6 +126,13 @@ export class GenerationService {
           ].join(" · "),
         };
       });
+  }
+  async stageHistory(id:string){
+    const {comfyUrl}=await this.loras.config();
+    const data=await requestJson(this.fetcher,comfyUrl+"/history/"+encodeURIComponent(id));
+    const entry:HistoryEntry|undefined=data[id];
+    if(entry?.status?.status_str!=="success"||!historyImage(entry))throw Error("未找到成功出图的历史记录");
+    return graphSchema.parse(entry.prompt?.[2]);
   }
   async fromHistory(id: string) {
     const { comfyUrl } = await this.loras.config(),
@@ -346,7 +365,7 @@ export class GenerationService {
     );
     await publishJobFile(temp, file);
   }
-  async submit(id: string, project: Project) {
+  async submit(id: string, project: Project, preview?:boolean) {
     const plan = this.plans.get(id);
     if (!plan || plan.used) throw Error("预览已使用或不存在，请重新生成预览");
     const cfg = await this.loras.config();
@@ -444,6 +463,7 @@ export class GenerationService {
               ? { partial_execution_targets: plan.outputTargets }
               : {}),
             extra_data: {
+              ...(plan.workflowId===stageWorkflowId && preview!==undefined ? {preview_method:preview?"latent2rgb":"none"}:{}),
               tk_canvas: { projectId: project.id, previewId: plan.id },
               ...(plan.frontend
                 ? { extra_pnginfo: { workflow: plan.frontend } }

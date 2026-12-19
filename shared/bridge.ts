@@ -65,7 +65,7 @@ export interface DesktopBridge {
   assetSaveCopy(assetId: string, crop?: Crop, name?: string): Promise<Asset>;
   illustrations(): Promise<{card:Material;assets:Asset[]}[]>;
   personalMaterials(): Promise<{card:Material;assets:Asset[]}[]>;
-  importPersonalMaterial(card:Material): Promise<boolean>;
+  importPersonalMaterial(card:Material & { characterThumb?: string }): Promise<boolean>;
   savePersonalMaterial(card:Material): Promise<void>;
   removePersonalMaterial(id:string): Promise<void>;
   galleryMode(enabled?:boolean,restart?:boolean):Promise<{enabled:boolean;running:boolean}>;
@@ -168,13 +168,16 @@ export interface DesktopBridge {
     id: string,
     result: { ok: boolean; value?: unknown; error?: string },
   ): Promise<{ accepted: boolean }>;
+  stageShelf(action:import('./stage-reference').StageAction):Promise<import('./stage-reference').StageShelf>;
+  stageParameters(source:import("./stage-reference").StageSource):Promise<import("./stage-generation").StageSettings|null>;
   generationRecent(): Promise<RecentWorkflow[]>;
   generationWorkflows(): Promise<WorkflowListEntry[]>;
   generationLoad(id: string): Promise<Workflow>;
   generationImport(): Promise<Workflow | null>;
   generationFromHistory(id: string): Promise<Workflow>;
   generationPreview(project: Project): Promise<GenerationPreview>;
-  generationSubmit(id: string, project: Project): Promise<GenerationJob>;
+  generationFrame(id:string):Promise<import("./workflows").SamplingFrame>;
+  generationSubmit(id: string, project: Project, preview?:boolean): Promise<GenerationJob>;
   generationJobs(): Promise<GenerationJob[]>;
   generationStatus(id: string): Promise<GenerationJob>;
   generationCancel(id: string): Promise<GenerationJob>;
@@ -185,6 +188,7 @@ export interface DesktopBridge {
   newProject(): Promise<void>;
   writeClipboard(scene: ClipboardScene, png?: string): Promise<void>;
   readClipboard(): Promise<ClipboardResult>;
+  imageAction(id:string,action:"copy"|"save"|"reveal"):Promise<boolean>;
   copyText(text: string): Promise<void>;
   agentMcp(): Promise<{
     command: string;

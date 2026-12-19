@@ -5,7 +5,14 @@ import { emptyGeneration, type Project } from "./model";
 // 113/114/122 were bypassed. The editor replaces the string router and prompt cards.
 export const stageWorkflowId =
   "d672540f9163a336987f6a169a5ee8afc1d8a3a7d090a05d9eb36e444310de19";
-export function stageGraph(second = true, upscale = true): WorkflowGraph {
+// ComfyUI's web client expands date tokens. Direct API jobs must do this locally.
+function stageOutputPrefix(prefix: string, now = new Date()) {
+  const day = [now.getFullYear(), now.getMonth() + 1, now.getDate()]
+    .map(n => String(n).padStart(2, "0")).join("-");
+  return prefix.replaceAll("%date:yyyy-MM-dd%", day);
+}
+
+export function stageGraph(second = true, upscale = true, skip = false): WorkflowGraph {
   const g: WorkflowGraph = {};
   const add = (
     id: string,
@@ -23,8 +30,9 @@ export function stageGraph(second = true, upscale = true): WorkflowGraph {
     device: "default",
   });
   add("123", "VAELoader", { vae_name: "flux2-vae.safetensors" });
+  if(skip) add("157","SkipLayerGuidanceDiTSimple",{model:["1",0],double_layers:"0",single_layers:"22",start_percent:0,end_percent:1});
   add("105", "TK Batch LoRA Loader", {
-    model: ["1", 0],
+    model: [skip?"157":"1", 0],
     clip: ["120", 0],
     lora_syntax: "",
     output_trigger_words: false,
@@ -90,12 +98,14 @@ export function stageGraph(second = true, upscale = true): WorkflowGraph {
     });
   }
   add("49", "SaveImage", {
-    filename_prefix: "%date:yyyy-MM-dd%/moss",
+    filename_prefix: stageOutputPrefix("%date:yyyy-MM-dd%/moss"),
     images: [upscale ? "91" : "85", 0],
   });
   return g;
 }
 export type StageSettings = {
+  skip?: boolean;
+  nativeTriggers?: boolean;
   second: boolean;
   upscale: boolean;
   values: Record<string, string | number | boolean>;
@@ -137,14 +147,18 @@ export function stageRequest(
       stageSecond: c.second,
       stageUpscale: c.upscale,
       stageText: text,
+      stageSkip: !!c.skip,
+      stageNativeTriggers: !!c.nativeTriggers && !!c.triggers && c.lorasEnabled !== false,
     },
   };
-  const graph = stageGraph(c.second, c.upscale);
+  const graph = stageGraph(c.second, c.upscale,c.skip);
   for (const [id, n] of Object.entries(graph))
     for (const [input, def] of Object.entries(n.inputs)) {
       if (Array.isArray(def) || input === "lora_syntax" || id === "8") continue;
       const key = id + ":" + input;
       let v = c.values[key] ?? def;
+      if (key === "49:filename_prefix" && typeof v === "string")
+        v = stageOutputPrefix(v);
       if (input === "seed" && c.random)
         v = crypto.getRandomValues(new Uint32Array(1))[0];
       if (id === "68") {

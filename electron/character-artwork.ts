@@ -37,7 +37,7 @@ export class CharacterArtwork {
     private registry: AssetRegistry,
     private fetcher: HttpFetch,
   ) {}
-  async preview(ref: CharacterReference) {
+  async preview(ref: Pick<CharacterReference, "thumb">) {
     const url = characterImageUrl(ref.thumb),
       key = digest(url);
     const existing = this.pending.get(key);

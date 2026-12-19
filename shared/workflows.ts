@@ -86,6 +86,7 @@ export type GenerationPreview = {
   historyMode?: "original" | "canvas-positive";
   reference?: { name: string; nodeId: string };
 };
+export type SamplingFrame = {node?:string; step?:number;total?:number;image?:string;offline?:boolean};
 export type GenerationJob = {
   id: string;
   name: string;
@@ -194,7 +195,7 @@ export function prepareWorkflow(
   if (workflow.history) return prepareHistoryWorkflow(project, workflow, info);
   const params=project.generation.parameters;
  const stage=workflow.id===stageWorkflowId;
- const graph = stage?stageGraph(params.stageSecond===true,params.stageUpscale===true):structuredClone(workflow.graph),
+ const graph = stage?stageGraph(params.stageSecond===true,params.stageUpscale===true,params.stageSkip===true):structuredClone(workflow.graph),
     errors: string[] = [],
     warnings: string[] = [],
     changes: GenerationPreview["changes"] = [];
@@ -254,7 +255,7 @@ export function prepareWorkflow(
       ].join("\n") || project.prompt;
   }
   const triggerWords =
-    project.generation.includeTriggers && usesProjectLoras
+    project.generation.includeTriggers && usesProjectLoras && !(stage && params.stageNativeTriggers)
       ? [
           ...new Set(
             stack.flatMap(
@@ -317,10 +318,15 @@ export function prepareWorkflow(
   for (const [name, value] of Object.entries(
     project.generation.parameters || {},
   )) {
-    if(stage&&["stageText","stageSecond","stageUpscale"].includes(name))continue;
+    if(stage&&["stageText","stageSecond","stageUpscale","stageSkip","stageNativeTriggers"].includes(name))continue;
     if (graphOutputId && ["positive", "width", "height"].includes(name))
       continue;
     set(name, value);
+  }
+  if(stage && params.stageNativeTriggers === true && project.generation.includeTriggers && stack.length){
+    graph["105"].inputs.output_trigger_words=true;
+    graph["158"]={class_type:"StringConcatenate",inputs:{string_a:["105",2],string_b:positive,delimiter:", "}};
+    graph["8"].inputs.text=["158",0];
   }
   const modelText = Object.values(graph)
     .filter((n) => /load/i.test(n.class_type) && !/lora/i.test(n.class_type))
@@ -336,6 +342,7 @@ export function prepareWorkflow(
     : modelText.includes("anima")
       ? "anima"
       : null;
+  const unmarked:string[]=[];
   for (const lora of loras) {
     const lower = lora.baseModel.toLowerCase(),
       loraFamily = lower.includes("moss")
@@ -348,10 +355,10 @@ export function prepareWorkflow(
         `底模不匹配：${lora.path} (${lora.baseModel}) 与 ${family} 工作流。`,
       );
     else if (!loraFamily || !family)
-      warnings.push(
-        `需要人工核对 LoRA 底模：${lora.path} (${lora.baseModel})。`,
-      );
+      unmarked.push(lora.path);
   }
+  if (unmarked.length)
+    warnings.push(`${unmarked.length} 个 LoRA 未识别底模，可直接生图。`);
   validateGraph(graph, info, errors);
   return {
     graph,

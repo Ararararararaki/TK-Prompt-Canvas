@@ -1,7 +1,7 @@
 import {Stepper,HistoryDrawer,openHistory,type HistoryView} from "./PromptHistory";
 import {useHistory,loadHistory,boardKey,imageKey,sameGroup,saveVersion,type PromptHistoryRecord} from "../core/prompt-history";
 import { DrawerGrip, FilterMenu, displayName } from "./StudioTools";
-import { StageGenerator, useStageResults } from "./StageGenerator";
+import { StageGenerator, useStageResults, useSampling, quickStage } from "./StageGenerator";
 import { removeGraphCards } from "../core/prompt-graph";
 import {
   useEffect,
@@ -617,6 +617,12 @@ export default function GraphPuzzleStage({
       imageInput: true,
     };
   }
+  async function imageAction(id:string, op:"copy"|"save"|"reveal"){
+    try {
+      if(await window.desktop.imageAction(id,op) && op!=="reveal")
+        useStore.getState().notify(op==="copy"?"图片已复制":"原图已另存");
+    }catch(e){useStore.getState().notify(String(e))}
+  }
   function heroMenu(e: React.MouseEvent, asset: Asset) {
     e.preventDefault();
     e.stopPropagation();
@@ -729,7 +735,7 @@ export default function GraphPuzzleStage({
     if (c) context(e, c, slot);
   }
   async function collectPersonal(list: Card[]) {
-    let added = 0, skipped = 0;
+    let added = 0, skipped = 0, missingCover = 0;
     const errors: string[] = [];
     for (const c of list) {
       try {
@@ -738,7 +744,15 @@ export default function GraphPuzzleStage({
           ? boards.flatMap(b => b.groups).find(g => g.id === c.id) : undefined;
         const {live, usage, assets, ...card}: Card = group ? recipeOf(project,group) : c;
         if (personalRows.some(v => v.id === card.id)) { skipped++; continue; }
-        if (await window.desktop.importPersonalMaterial(card)) added++;
+        let saved;
+        try {
+          saved = await window.desktop.importPersonalMaterial(card);
+        } catch (e) {
+          if (!card.characterThumb || card.assetId) throw e;
+          saved = await window.desktop.importPersonalMaterial({ ...card, characterThumb: undefined });
+          missingCover++;
+        }
+        if (saved) added++;
         else skipped++;
       } catch (err) {
         errors.push(c.name + " · " + String(err));
@@ -748,6 +762,7 @@ export default function GraphPuzzleStage({
     useStore.getState().notify([
       added && ("已存入个人库 " + added + " 张"),
       skipped && ("个人库已有 " + skipped + " 张"),
+      missingCover && (missingCover + " 张人物封面暂不可用，重新拖入可补图"),
       errors.length && (errors.length + " 张未保存 · " + errors[0]),
       !list.length && "找不到要保存的卡片",
     ].filter(Boolean).join(" · "));
@@ -1474,7 +1489,12 @@ export default function GraphPuzzleStage({
     !pin && run?.selected
       ? project.assets.find((a) => a.id === run.selected)
       : undefined;
-  const shown = output ?? activeBoard?.asset;
+  const tracking = run?.preview && !run.failed ? run.job : undefined;
+  const frame = useSampling(tracking);
+  const [pausedJob,pausePreview] = useState("");
+  const live = tracking && !pin && pausedJob !== tracking;
+  const samplingImage = live && frame?.image;
+  const shown = samplingImage ? undefined : output ?? activeBoard?.asset;
   const [folded, setFolded] = useState("");
   const [expandedResult, setExpandedResult] = useState("");
   function editResult(id: string, manual: string) {
@@ -1519,6 +1539,105 @@ export default function GraphPuzzleStage({
 
   }
   const [generator, setGenerator] = useState("");
+  const [submitting,setSubmitting]=useState("");
+  const groupsPane = useRef<HTMLElement>(null);
+  function actionBar(group: PuzzleGroup) {
+    if (!activeBoard) return null;
+    const isRunning = statuses[group.id]?.state === "running";
+    return (
+      <div className="puzzle-foot-btns stage-action-bar" role="group" aria-label="当前组合操作">
+        <button type="button" className="graph-button stage-jump" title="定位本组最终提示词"
+          onClick={() => {
+            setFolded("");
+            requestAnimationFrame(() => groupsPane.current?.querySelector(".puzzle-track-expanded .puzzle-track-foot")
+              ?.scrollIntoView({block:"start"}));
+          }}>
+          <ChevronDown size={13}/><span>{displayName(group.node.label)}</span>
+        </button>
+        <button
+          type="button"
+          className="graph-button"
+          disabled={!group.text.trim()}
+          onClick={() => void copyPrompt(group)}
+        >
+          {copiedId === group.id ? (
+            <Check size={12} />
+          ) : (
+            <Copy size={12} />
+          )}
+          {copiedId === group.id ? "已复制" : "复制"}
+        </button>
+        <button
+          type="button"
+          className="graph-button"
+          title="直接使用本组最终提示词和已保存的生图参数提交到 ComfyUI"
+          disabled={!!submitting || !!runs.items[group.id]?.job || !(group.node.manual ?? group.text).trim()}
+          onClick={()=>void generateNow(group)}
+        >
+          <Wand2 size={12} /> {submitting===group.id ? "提交中…" : runs.items[group.id]?.job ? "生图中…" : "生图"}
+        </button>
+        <button type="button" className="graph-button"
+          aria-expanded={generator===group.id}
+          disabled={!!submitting}
+          title="调整生图参数和独立正向词"
+          onClick={() =>
+            setGenerator(
+              generator === group.id ? "" : group.id,
+            )
+          }
+        >
+          <Settings2 size={12} /> 生图参数
+        </button>
+        <button
+          type="button"
+          className="graph-button graph-primary"
+          disabled={isRunning || !!group.problem}
+          title={group.problem ?? "运行本组提示词"}
+          onClick={() => {
+            if (group.node.manual) {
+              if (
+                !window.confirm(
+                  "重新生成会解除手动锁定并替换当前内容，继续吗？",
+                )
+              )
+                return;
+              protect(activeBoard,group);
+              editResult(group.id, "");
+            }
+            setPoints(prev=>({...prev,[JSON.stringify([boardKey(activeBoard),group.id])]:""}));
+            onRunCard(
+              group.id,
+              !!group.node.manual ||
+                group.status === "ready",
+            );
+          }}
+        >
+          {isRunning ? (
+            <LoaderCircle size={12} className="spin" />
+          ) : (
+            <Play size={12} />
+          )}
+          {isRunning
+            ? "生成中…"
+            : group.text
+              ? "重新生成"
+              : "生成提示词"}
+        </button>
+      </div>
+    );
+  }
+  async function generateNow(group:PuzzleGroup){
+    if(submitting || runs.items[group.id]?.job || !activeBoard)return;
+    focusGroup(activeBoard.imageNode.id,group.id);
+    setSubmitting(group.id);
+    try{
+      const result=await quickStage(project,group.node.manual ?? group.text);
+      runs.update(group.id,{...result,selected:undefined,message:"已提交",failed:false});
+    }catch(e){
+      useStore.getState().notify(String(e));
+      setGenerator(group.id);
+    }finally{setSubmitting("")}
+  }
   function openGenerateForGroup(group: PuzzleGroup) {
     const genId = ensureGroupGenerationNode(group.id);
     if (genId) onOpenDetails(genId);
@@ -1976,6 +2095,11 @@ export default function GraphPuzzleStage({
                 onPointerDown={(e) => e.stopPropagation()}
                 onClick={() => setMenu(null)}
               >
+                {menu.card.assetId && <>
+                  <button onClick={()=>void imageAction(menu.card.assetId!,"copy")}>复制图片</button>
+                  <button onClick={()=>void imageAction(menu.card.assetId!,"save")}>另存原图</button>
+                  <button onClick={()=>void imageAction(menu.card.assetId!,"reveal")}>打开文件位置</button>
+                </>}
                 {menu.hero && <label title="关闭时随最终提示词一次反推。开启后新加入的参考会先按用途单独提取，可能额外调用模型。" onClick={e => e.stopPropagation()}>
                   <input type="checkbox" checked={extract} onChange={e => setExtract(e.target.checked)} />
                   新图单独提取
@@ -2068,13 +2192,18 @@ export default function GraphPuzzleStage({
               {activeGroup && run && (
                 <div className="history-tools stage-switch">
                   <button
-                    aria-pressed={!output}
-                    onClick={() =>
-                      runs.update(activeGroup.id, { selected: undefined })
-                    }
+                    aria-pressed={!output && !live}
+                    onClick={() => {
+                      pausePreview(tracking || "");
+                      runs.update(activeGroup.id, { selected: undefined });
+                    }}
                   >
                     主图
                   </button>
+                  {tracking && <button aria-pressed={!!live} onClick={()=>{pausePreview("");setPin("")}}>
+                    {frame?.node==="106"?"二采":frame?.node==="3"?"首采":"采样预览"}
+                    {frame?.total ? " "+frame.step+" / "+frame.total : ""}
+                  </button>}
                   {run.images?.map(
                     (a, i) =>
                       project.assets.some((x) => x.id === a) && (
@@ -2083,6 +2212,7 @@ export default function GraphPuzzleStage({
                           aria-pressed={output?.id === a}
                           onClick={() => {
                             setPin("");
+                            pausePreview(tracking || "");
                             runs.update(activeGroup.id, { selected: a });
                           }}
                         >
@@ -2090,7 +2220,7 @@ export default function GraphPuzzleStage({
                         </button>
                       ),
                   )}
-                  <span title={run.message}>{run.message}</span>
+                  <span title={run.message}>{live && frame?.offline ? "预览重连中，出图不受影响" : live && frame?.total ? frame.image ? "采样预览 · 非最终画质" : "等待预览图" : run.message}</span>
                   {run.failed && (
                     <>
                       <button
@@ -2121,7 +2251,7 @@ export default function GraphPuzzleStage({
                 className="puzzle-hero-frame"
                 onDoubleClick={() => shown && onPreviewAsset(shown)}
               >
-                {shown ? (
+                {samplingImage ? <img src={samplingImage} alt="实时采样预览" draggable={false}/> : shown ? (
                   <img
                     src={`tkasset://image/${shown.id}`}
                     alt={shown.name}
@@ -2146,7 +2276,7 @@ export default function GraphPuzzleStage({
                   </div>
                 )}
 
-                {!output && activeGroup && activeBoard.asset && (
+                {!samplingImage && !output && activeGroup && activeBoard.asset && (
                   <StagePin
                     group={activeGroup}
                     assetId={activeBoard.asset.id}
@@ -2160,7 +2290,7 @@ export default function GraphPuzzleStage({
                   </button>
                 )}
                 {/* Bottom live character zone badges */}
-                {!output &&
+                {!samplingImage && !output &&
                   activeGroup &&
                   activeGroup.characters.length > 0 && (
                     <div className="puzzle-hero-badges" aria-hidden="true">
@@ -2251,16 +2381,17 @@ export default function GraphPuzzleStage({
                 <div className="puzzle-hero-info">
                   <strong title={shown?.name ?? activeBoard.imageNode.label}>
                     {displayName(
-                      shown?.name ?? activeBoard.imageNode.label,
+                      samplingImage ? "采样预览" : shown?.name ?? activeBoard.imageNode.label,
                       "主图",
                     )}
                   </strong>
                   <small>
-                    {shown ? `${shown.width} × ${shown.height}` : "未关联图片"}{" "}
+                    {samplingImage ? "中间帧不保存" : shown ? `${shown.width} × ${shown.height}` : "未关联图片"}{" "}
                     · 拖左侧图可一键换底
                   </small>
                 </div>
                 <div className="puzzle-hero-btns">
+                  {shown && <button className="graph-button" title="复制当前图片到剪贴板" onClick={()=>void imageAction(shown.id,"copy")}><Copy size={13}/>复制图片</button>}
                   {shown && <button className="graph-button" title={extract ? "拖到栏目，生成时单独提取，可能额外调用模型" : "拖到任意栏目，生成时合并反推。点击选择用途"}
                     onClick={e => heroMenu(e,shown)}><GripVertical size={13}/>作参考</button>}
                   {shown && (
@@ -2313,7 +2444,8 @@ export default function GraphPuzzleStage({
             </section>
 
             {/* Right Column: Accordion Parallel Groups */}
-            <section
+            <div className="stage-action-column">
+            <section ref={groupsPane}
               className="puzzle-groups-col"
               aria-label="作用在此图的并行人物组"
             >
@@ -3076,7 +3208,7 @@ export default function GraphPuzzleStage({
                               </span>
                             )}
                           </div>
-                          <div className="puzzle-foot-btns">
+                          <div className="stage-output-tools">
                             {group.node.manual && (
                               <button
                                 className="graph-button"
@@ -3098,68 +3230,19 @@ export default function GraphPuzzleStage({
                                 ? "收起全文"
                                 : "展开全文"}
                             </button>
-                            <button
-                              type="button"
-                              className="graph-button"
-                              disabled={!group.text.trim()}
-                              onClick={() => void copyPrompt(group)}
-                            >
-                              {copiedId === group.id ? (
-                                <Check size={12} />
-                              ) : (
-                                <Copy size={12} />
-                              )}
-                              {copiedId === group.id ? "已复制" : "复制"}
-                            </button>
-                            <button
-                              type="button"
-                              className="graph-button"
-                              title="连接或打开该方案组的 ComfyUI 生图面板"
-                              onClick={() =>
-                                setGenerator(
-                                  generator === group.id ? "" : group.id,
-                                )
-                              }
-                            >
-                              <Wand2 size={12} /> 去生图
-                            </button>
-                            <button
-                              type="button"
-                              className="graph-button graph-primary"
-                              disabled={isRunning || !!group.problem}
-                              title={group.problem ?? "运行本组提示词"}
-                              onClick={() => {
-                                if (group.node.manual) {
-                                  if (
-                                    !window.confirm(
-                                      "重新生成会解除手动锁定并替换当前内容，继续吗？",
-                                    )
-                                  )
-                                    return;
-                                  protect(activeBoard,group);
-                                  editResult(group.id, "");
-                                }
-                                setPoints(prev=>({...prev,[JSON.stringify([boardKey(activeBoard),group.id])]:""}));
-                                onRunCard(
-                                  group.id,
-                                  !!group.node.manual ||
-                                    group.status === "ready",
-                                );
-                              }}
-                            >
-                              {isRunning ? (
-                                <LoaderCircle size={12} className="spin" />
-                              ) : (
-                                <Play size={12} />
-                              )}
-                              {isRunning
-                                ? "生成中…"
-                                : group.text
-                                  ? "重新生成"
-                                  : "生成提示词"}
-                            </button>
                           </div>
                         </div>
+                        {!group.node.manual && group.status === "ready" &&
+                          !!group.node.result?.wd14?.length && folded !== group.id && (
+                            <details key={group.id} style={{maxHeight: 112, overflow: "auto", flexShrink: 0}}>
+                              <summary style={{cursor: "pointer"}}>WD14 初始标签</summary>
+                              {group.node.result.wd14.map((source, i) => (
+                                <div key={i} style={{lineHeight: 1.6, overflowWrap: "anywhere"}}>
+                                  {source.characters.concat(source.tags).join(", ")}
+                                </div>
+                              ))}
+                            </details>
+                          )}
                         <textarea
                           hidden={folded === group.id}
                           aria-label="编辑结果"
@@ -3185,15 +3268,16 @@ export default function GraphPuzzleStage({
                       </footer>
                       {generator === group.id && (
                         <StageGenerator
-                          key={group.id}
+                          key={JSON.stringify([project.id,group.id])}
+                          assetId={activeBoard.asset?.id}
                           id={group.id}
-                          prompt={group.text}
+                          prompt={group.node.manual ?? group.text}
                           close={() => setGenerator("")}
                           advanced={() => openGenerateForGroup(group)}
-                          busy={!!runs.items[group.id]?.job}
-                          submitted={(job) =>
+                          busy={!!submitting || !!runs.items[group.id]?.job}
+                          submitted={(job,snapshot,preview) =>
                             runs.update(group.id, {
-                              job,
+                              job, snapshot,preview,selected:undefined,
                               message: "已提交",
                               failed: false,
                             })
@@ -3205,6 +3289,8 @@ export default function GraphPuzzleStage({
                 })}
               </AnimatePresence>
             </section>
+            {activeGroup && actionBar(activeGroup)}
+            </div>
           </div>
         </LayoutGroup>
       )}

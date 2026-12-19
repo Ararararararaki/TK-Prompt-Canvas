@@ -3,6 +3,7 @@ import path from "node:path";
 import crypto from "node:crypto";
 import { z } from "zod";
 import { assetSchema, materialSchema, type Asset } from "../shared/model";
+import type { CharacterArtwork } from "./character-artwork";
 import { AssetRegistry } from "./assets";
 
 const catalog = z.array(
@@ -27,7 +28,7 @@ function signature({
 export class PersonalLibrary {
   private queue: Promise<void> = Promise.resolve();
   private file: string;
-  constructor(private registry: AssetRegistry) {
+  constructor(private registry: AssetRegistry, private artwork?: Pick<CharacterArtwork, "preview">) {
     this.file = path.join(registry.root, "library", "personal.json");
   }
   private async read() {
@@ -65,7 +66,10 @@ export class PersonalLibrary {
     return next;
   }
   async importCard(raw: unknown) {
-    const card = materialSchema.parse(raw);
+    // The preview URL is transient. Persist a managed cover, never a cache path.
+    const { characterThumb, ...card } = materialSchema.extend({
+      characterThumb: z.string().max(2000).optional(),
+    }).parse(raw);
     if (!card.text.trim() && !card.assetId && !card.recipe)
       throw Error("请先添加图片、填写正文或生成节点结果");
     let added = false;
@@ -74,19 +78,23 @@ export class PersonalLibrary {
       () => {
         added = true;
       },
+      characterThumb,
     );
     return added;
   }
-  save(raw: unknown, onImport?: () => void) {
+  save(raw: unknown, onImport?: () => void, characterThumb?: string) {
     const card = materialSchema.parse(raw);
     return this.change(async (items) => {
-      const previous = items.find((i) => i.card.id === card.id);
       const key = signature(card);
-      if (
-        onImport &&
-        items.some((i) => i.imported === key || signature(i.card) === key)
-      )
-        return false as const;
+      const duplicate = onImport && items.find((i) => i.imported === key || signature(i.card) === key);
+      const cover = !card.assetId && characterThumb;
+      if (duplicate && (!cover || duplicate.card.assetId)) return false as const;
+      const previous = duplicate || items.find((i) => i.card.id === card.id);
+      if (duplicate) Object.assign(card, duplicate.card);
+      if (cover && this.artwork) {
+        const file = await this.artwork.preview({ thumb: cover });
+        card.assetId = (await this.registry.register(file)).id;
+      }
       const imported = onImport
         ? key
         : previous && signature(previous.card) === key

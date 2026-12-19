@@ -20,6 +20,7 @@ for (const second of [false, true])
           upscale,
           random: false,
           values: {
+            ...(second ? { "49:filename_prefix": "%date:yyyy-MM-dd%/moss" } : {}),
             "130:width": 896,
             "1:unet_name": "heal",
             "106:steps": 5,
@@ -47,6 +48,7 @@ for (const second of [false, true])
           info,
         );
         expect(errors).toEqual([]);
+        expect(graph["49"].inputs.filename_prefix).toMatch(/^\d{4}-\d{2}-\d{2}\/moss$/);
         expect(graph["8"].inputs.text).toBe("cup");
         expect(graph["68"].inputs.text).toBe("blur");
         expect(graph["3"].inputs.seed).toBe(123);

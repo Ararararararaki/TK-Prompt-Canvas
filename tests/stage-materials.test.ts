@@ -523,3 +523,28 @@ test("人物预设保存为跨项目可复用的组合并保留位置", () => {
   expect(group.characters[0].replaceTarget).toBe("右侧");
   expect(group.characters[0].character?.id).toBe(character.id);
 });
+
+test("人物拖入个人库保留独立封面，旧文字卡补图后不重复且不改变输入", async () => {
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), "tk-cover-"));
+  try {
+    const file = path.join(root, "preview.png");
+    await sharp({create:{width:40,height:60,channels:3,background:"blue"}}).png().toFile(file);
+    const character = characterReferenceSchema.parse({id:"sample", name:"Sample", source:"local", thumb:"https://animadex.net/Outputs/test.png"});
+    const card = presetCard({kind:"character",character});
+    const lib = new PersonalLibrary(new AssetRegistry(root), {preview: async ({thumb}) => {
+      expect(thumb).toBe(character.thumb);
+      return file;
+    }});
+    await lib.importCard({...card,characterThumb:undefined,starred:true});
+    const before = (await lib.list())[0].card;
+    expect(await Promise.all([lib.importCard(card),lib.importCard(card)])).toEqual([true,false]);
+    await fs.unlink(file);
+    const rows = await new PersonalLibrary(new AssetRegistry(root)).list();
+    expect(rows).toHaveLength(1);
+    expect(rows[0].card).toMatchObject({...before,assetId:rows[0].assets[0].id,imageInput:false,starred:true});
+    expect(rows[0].card).not.toHaveProperty("characterThumb");
+    expect((await sharp(rows[0].assets[0].path).metadata()).height).toBe(60);
+  } finally {
+    await fs.rm(root,{recursive:true,force:true});
+  }
+});

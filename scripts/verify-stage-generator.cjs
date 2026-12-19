@@ -156,12 +156,14 @@ async function main() {
   await click("空白创作");
   await win.getByRole("button", { name: /主图历史/ }).click();
   await win.locator(".stage-history .puzzle-film-item").first().click();
-  await click("去生图");
+  await click("生图参数");
   const panel = win.locator(".stage-gen");
   const model = panel.getByLabel("扩散模型");
+  await panel.locator(".sg-model summary").click();
   await model.waitFor({ timeout: 35000 });
   const heal = "moss_image_heal_int8_convrot.safetensors";
   await model.selectOption(heal);
+  await panel.locator(".sg-model summary").click();
   await label("生图正向提示词").fill("a tea cup on a table");
   if (process.env.TK_LORA_SAMPLE) {
     const raw = process.env.TK_LORA_SAMPLE;
@@ -189,7 +191,7 @@ async function main() {
     );
     await shot("imported");
     await click("预览生图参数");
-    await panel.locator("summary").waitFor({ timeout: 35000 });
+    await panel.locator(".sg-plan summary").waitFor({ timeout: 35000 });
     const graph = JSON.parse(await panel.locator("pre").textContent());
     assert.equal(graph[105].inputs.lora_syntax.split("\n").length, active);
     console.log(
@@ -197,14 +199,15 @@ async function main() {
       n,
       "submitted in preview",
       active,
-      await panel.locator(":scope > [role=status]").innerText(),
+      await panel.locator(".sg-bottom [role=status]").innerText(),
     );
     await close();
     await start();
-    await click("去生图");
+    await click("生图参数");
+    await click("编辑权重与存组");
     await win
       .locator(".stage-gen")
-      .getByLabel("扩散模型")
+      .getByLabel("LoRA 快捷读取")
       .waitFor({ timeout: 35000 });
     assert.equal(await win.locator(".stage-gen .sl-row").count(), n);
     console.log("PASS restored pasted stack");
@@ -292,7 +295,7 @@ async function main() {
     await label("放大").setChecked(up);
     if (expected) await label("启用 LoRA").setChecked(second);
     await click("预览生图参数");
-    await panel.locator("summary").waitFor({ timeout: 35000 });
+    await panel.locator(".sg-plan summary").waitFor({ timeout: 35000 });
     const graph = JSON.parse(await panel.locator("pre").textContent());
     if (expected)
       assert.equal(graph[105].inputs.lora_syntax, second ? expected : "");
@@ -304,7 +307,7 @@ async function main() {
     assert.equal(
       await button("确认提交 ComfyUI").isEnabled(),
       true,
-      await panel.locator(":scope > [role=status]").innerText(),
+      await panel.locator(".sg-bottom [role=status]").innerText(),
     );
     console.log("PASS preview", second, up);
     if (fixture && second && up) {
@@ -319,8 +322,10 @@ async function main() {
   }
   await shot("generation");
   await click("收起生图");
-  await click("去生图");
+  await click("生图参数");
+  await panel.locator(".sg-model summary").click();
   await model.waitFor({ timeout: 35000 });
+  if(expected)await click("编辑权重与存组");
   assert.equal(await model.inputValue(), heal);
   if (expected) assert.equal(await panel.locator(".sl-row").count(), 1);
   assert.equal(

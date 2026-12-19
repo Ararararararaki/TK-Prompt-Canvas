@@ -1,3 +1,6 @@
+import {stageShelf} from "./stage-presets";
+import {pngStageGraph} from "./stage-reference";
+import {stageFromGraph} from "../shared/stage-reference";
 import {
   app,
   BrowserWindow,
@@ -12,6 +15,7 @@ import {
   session,
   safeStorage,
 } from "electron";
+import sharp from "sharp";
 import fs from "node:fs";
 import fsp from "node:fs/promises";
 import path from "node:path";
@@ -116,11 +120,12 @@ const gallery = new ToolkitGallery(
   async () => (await loras.config()).comfyUrl,
 );
 const galleryKey = z.string().regex(/^[a-f0-9]{32}$/);
+const characterArtwork = new CharacterArtwork(dataRoot, registry, (url, init) => apiFetch(url, init));
 const characters = new CharacterCatalog(
   dataRoot,
   (url, init) => apiFetch(url, init),
   async () => (await loras.config()).comfyUrl,
-  new CharacterArtwork(dataRoot, registry, (url, init) => apiFetch(url, init)),
+  characterArtwork,
 );
 const generation = new GenerationService(
   dataRoot,
@@ -423,7 +428,7 @@ else {
             name === undefined ? undefined : z.string().max(500).parse(name),
           ),
       );
-      const personal=new PersonalLibrary(registry);
+      const personal=new PersonalLibrary(registry, characterArtwork);
       handle("illustrations",()=>illustrations(registry));
       handle("personal-list",()=>personal.list());
       handle("personal-import",(card:unknown)=>personal.importCard(card));
@@ -751,6 +756,14 @@ else {
         });
         return chosen.canceled ? null : characters.connect(chosen.filePaths[0]);
       });
+      handle("stage-shelf",(op:unknown)=>serialize(()=>stageShelf(dataRoot,op)));
+      handle("stage-parameters",async(raw:unknown)=>{
+        const src=z.union([z.object({history:z.string().uuid()}),z.object({asset:z.string().min(1)}),z.object({file:z.literal(true)})]).parse(raw);
+        const file="file" in src ? (await dialog.showOpenDialog(win!,{title:"读取 ComfyUI 出图参数",properties:["openFile"],filters:[{name:"ComfyUI PNG",extensions:["png"]}]})).filePaths[0] : "asset" in src ? await registry.original(src.asset):undefined;
+        if(!file && !("history" in src))return null;
+        const graph="history" in src?await generation.stageHistory(src.history):await pngStageGraph(file!);
+        return stageFromGraph(graph,(await loras.library()).resources);
+      });
       handle("gen-recent", () => generation.recent());
       handle("gen-workflows", () => generation.listWorkflows());
       handle("gen-load", (id: unknown) =>
@@ -784,8 +797,9 @@ else {
       handle("gen-preview", (p: unknown) =>
         generation.prepare(projectSchema.parse(p)),
       );
-      handle("gen-submit", (id: unknown, p: unknown) =>
-        generation.submit(z.string().uuid().parse(id), projectSchema.parse(p)),
+      handle("gen-frame",(id:unknown)=>generation.frame(z.string().uuid().parse(id)));
+      handle("gen-submit", (id: unknown, p: unknown, preview:unknown) =>
+        generation.submit(z.string().uuid().parse(id), projectSchema.parse(p),z.boolean().optional().parse(preview)),
       );
       handle("gen-jobs", () => generation.jobs());
       handle("gen-status", (id: unknown) =>
@@ -881,6 +895,26 @@ else {
             type: "image/png",
           });
         await clipboard.write([new ClipboardItem(data)]);
+      });
+      handle("image-action", async (raw:unknown, op:unknown)=>{
+        const id=z.string().max(100).parse(raw), action=z.enum(["copy","save","reveal"]).parse(op);
+        const file=await registry.original(id);
+        if(action==="reveal") shell.showItemInFolder(file);
+        else if(action==="copy"){
+          const png=await sharp(file,{limitInputPixels:64000000}).rotate().png().toBuffer();
+          await clipboard.write([new ClipboardItem({"image/png":new Blob([new Uint8Array(png)],{type:"image/png"})})]);
+        }else{
+          const ext=path.extname(file).slice(1);
+          const label=path.parse(registry.entries.get(id)!.asset.name).name.replace(/[<>:"/\\|?*]/g,"_");
+          const dest=await dialog.showSaveDialog(win!,{title:"另存原图",defaultPath:label+"."+ext,filters:[{name:"原图",extensions:[ext]}]});
+          if(dest.canceled||!dest.filePath)return false;
+          if(path.extname(dest.filePath).toLowerCase()!=="."+ext.toLowerCase())throw Error("请保留原图格式 ."+ext);
+          await fsp.copyFile(file,dest.filePath,fs.constants.COPYFILE_EXCL).catch(e=>{
+            if(e.code==="EEXIST")throw Error("目标文件已存在，请换一个文件名");
+            throw e;
+          });
+        }
+        return true;
       });
       handle("clip-read", async () => {
         const items = await clipboard.read();
