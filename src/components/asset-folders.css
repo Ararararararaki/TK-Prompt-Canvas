@@ -1,0 +1,226 @@
+.af-folder-box {
+  position: relative;
+  min-width: 0;
+}
+.af-folder-box > .af-folder {
+  width: 100%;
+  height: 100%;
+}
+.af-tile-delete,
+.asset-image > .af-asset-delete {
+  position: absolute;
+  z-index: 3;
+  right: 3px;
+  top: 3px;
+  cursor: pointer;
+  padding: 3px;
+  display: grid;
+  place-items: center;
+  width: 21px;
+  height: 21px;
+  box-sizing: border-box;
+  background: var(--panel, #fff);
+  color: var(--danger, #b54141);
+  border: 1px solid var(--line, #bbb);
+  border-radius: 4px;
+  opacity: 0;
+  pointer-events: none;
+}
+.asset-image > .af-asset-delete{left:4px;bottom:4px;right:auto;top:auto;}
+.af-folder-box>.af-folder{padding-right:20px}
+.af-folder-box>.af-tile-delete{opacity:.55;pointer-events:auto;background:transparent;border:0}
+.af-folder-box:hover > .af-tile-delete,
+.af-folder-box:focus-within > .af-tile-delete,
+.asset:hover .af-asset-delete,
+.asset:focus-within .af-asset-delete {
+  opacity: 1;
+  pointer-events: auto;
+}
+.af-nav,
+.af-meta,
+.af-form,
+.af-grid,
+.af-move {
+  flex: none;
+  min-width: 0;
+}
+.af-nav,
+.af-meta,
+.af-form > div,
+.af-move {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.af-nav {
+  padding: 3px 2px;
+  border-bottom: 1px solid var(--line, #8883);
+}
+.af-nav button,
+.af-meta button,
+.af-form button {
+  background: transparent;
+  color: inherit;
+  border: 0;
+  cursor: pointer;
+  min-width: 0;
+}
+.af-nav > button,
+.af-meta button,
+.af-form button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px;
+  border-radius: 4px;
+}
+.af-nav svg,
+.af-meta svg,
+.af-form svg {
+  width: 14px;
+  height: 14px;
+}
+.af-nav button:hover:not(:disabled),
+.af-meta button:hover:not(:disabled),
+.af-folder:hover,
+.af-form button:hover:not(:disabled) {
+  background: var(--hover, #9992);
+}
+.af-nav button:disabled,
+.af-meta button:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+.af-nav nav {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  white-space: nowrap;
+  font-size: 11px;
+}
+.af-nav nav button {
+  font: inherit;
+  padding: 2px 1px;
+  max-width: 15ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.af-nav nav span {
+  display: inline-flex;
+  align-items: center;
+}
+.af-nav nav svg {
+  width: 9px;
+  opacity: 0.5;
+}
+.af-meta {
+  padding: 0 4px;
+  justify-content: flex-end;
+}
+.af-meta small,
+.af-form small {
+  margin-right: auto;
+  opacity: 0.7;
+  font-size: 10px;
+}
+.af-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 95px), 1fr));
+  align-content: start;
+  gap: 4px;
+  padding: 2px;
+  max-height: 34%;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+.af-grid.af-grow {
+  max-height: none;
+  flex: 1 1 auto;
+}
+.asset-browser:has(.af-grow) > .asset-scroll:not(:has(.asset, .library-empty)) {
+  flex: 0;
+}
+.af-folder {
+  display: flex;
+  align-items: center;
+  text-align: left;
+  padding: 4px;
+  gap: 5px;
+  border: 1px solid var(--line, #8883);
+  background: transparent;
+  border-radius: 5px;
+  min-width: 0;
+  color: inherit;
+  cursor: pointer;
+}
+.af-folder > span:last-child {
+  min-width: 0;
+  display: flex;
+  flex-flow: column;
+}
+.af-folder b {
+  font-size: 11px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.af-folder small {
+  opacity: 0.65;
+  font-size: 10px;
+}
+.af-cover {
+  position: relative;
+  width: 27px;
+  height: 25px;
+  flex: none;
+}
+.af-cover svg {
+  width: 27px;
+  height: 25px;
+  color: #ba934c;
+  fill: #d4b37155;
+}
+.af-cover img {
+  position: absolute;
+  left: 5px;
+  bottom: 3px;
+  width: 19px;
+  height: 13px;
+  object-fit: cover;
+  border-radius: 2px;
+}
+.af-form {
+  border: 1px solid var(--line, #8884);
+  border-radius: 5px;
+  padding: 5px;
+  font-size: 11px;
+}
+.af-form label {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.af-form input,
+.af-form select {
+  flex: 1;
+  min-width: 0;
+  max-width: 100%;
+  font: inherit;
+}
+.af-form > div {
+  justify-content: flex-end;
+}
+.af-move {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-size: 11px;
+  cursor: pointer;
+  padding: 3px 4px;
+}
+.af-move:hover {
+  text-decoration: underline;
+}

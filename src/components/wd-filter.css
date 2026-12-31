@@ -1,0 +1,13 @@
+.wd-toggle[aria-pressed=true]{background:#eaf1ff;color:#2563eb}
+.wd-filter:popover-open{display:grid;gap:9px;box-sizing:border-box;width:min(340px,calc(100vw - 16px));max-height:calc(100vh - 16px);overflow:auto;inset:auto;margin:0;padding:14px;background:#fff;color:#18181b;border:1px solid rgba(15,23,42,.08);border-radius:12px;box-shadow:0 8px 32px #0f172a24;font-size:13px}
+.wd-filter header,.wd-filter footer{display:flex;align-items:center;gap:4px}
+.wd-filter strong,.wd-filter footer button{margin-right:auto}
+.wd-filter footer{font-size:11px;color:#64748b}
+.wd-filter footer button{margin:0 0 0 auto}
+.wd-filter button{background:#f4f5f7;color:#2563eb;border:0;padding:5px 8px;border-radius:6px;cursor:pointer}
+.wd-filter>div{display:grid;grid-template-columns:1fr 1fr;gap:2px 8px}
+.wd-filter>div label{display:flex;align-items:center;gap:6px;cursor:pointer;padding:3px;border-radius:5px}
+.wd-filter>div label:hover,.wd-filter button:hover{background:#eaf1ff}
+.wd-filter input[type=checkbox]{width:14px;height:14px;accent-color:#2563eb;margin:0}
+.wd-filter>label{display:grid;gap:4px}
+.wd-filter>label input,.wd-filter>label textarea{box-sizing:border-box;width:100%;background:#f4f5f7;padding:7px;border:0;border-radius:6px;resize:vertical;font:inherit}

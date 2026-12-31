@@ -1,3 +1,4 @@
+import { seriesLabel, seriesSearchNames } from "../shared/character-localization";
 import { it, expect } from "vitest";
 import fs from "node:fs/promises";
 import path from "node:path";
@@ -190,4 +191,38 @@ it("综合姓名查询优先标准身份，找不到时继续读取本地，显�
   } finally {
     await fs.rm(root, { recursive: true, force: true });
   }
+});
+
+it("Chinese work and character names are display/search metadata, not canonical identities", async()=>{
+  const root=await fs.mkdtemp(path.join(os.tmpdir(),"tk-person-zh-"));
+  try{
+    const file=path.join(root,"index.json");
+    await fs.mkdir(path.join(root,"data"));
+    await fs.writeFile(path.join(root,"data","danbooru_tags_zh.json"),JSON.stringify({"alice_(arknights)":"测试艾丽丝","bob_(endfield)":"测试鲍勃"}));
+    await fs.writeFile(file,JSON.stringify([
+      {s:"alice_(arknights)",n:"Alice",cn:"Arknights",t:"alice (arknights), arknights"},
+      {s:"bob_(endfield)",n:"Bob",cn:"Arknights: Endfield",t:"bob (endfield), arknights: endfield"},
+      {s:"person_other",n:"Other",cn:"Unknown test work"},
+      {s:"person_original",n:"Original person",cn:"Original"},
+      {s:"person_genshin",n:"Genshin person",cn:"Genshin Impact"}
+    ]));
+    const service=new CharacterCatalog(root,async()=>{throw Error("unexpected network");},async()=> "http://127.0.0.1:8188");
+    await service.connect(file);
+    const canonical=async()=>{throw Error("exact work query must remain local")};
+    for(const query of ["明日方舟","Arknights"]){
+      const page=await service.browse({query,auto:true},canonical);
+      expect(page.items.map(i=>i.character.id)).toEqual(["alice_(arknights)"]);
+      expect(page.series).toEqual([{name:"Arknights",count:1}]);
+      expect(page.items[0].character.localizedName).toEqual("测试艾丽丝");
+      expect(characterPrompt(page.items[0].character).tags).toEqual(["alice_(arknights)","arknights"]);
+    }
+    expect((await service.browse({query:"明日方舟：终末地"})).items.map(i=>i.character.id)).toEqual(["bob_(endfield)"]);
+    expect((await service.browse({query:"测试艾丽丝"})).total).toBe(1);
+    expect((await service.browse({series:"Arknights"})).total).toBe(1);
+    expect((await service.browse({query:"原创"})).items.map(i=>i.character.id)).toEqual(["person_original"]);
+    expect(seriesLabel("Blue Archive")).toBe("蔚蓝档案");
+    expect(seriesSearchNames("Blue Archive")).toContain("碧蓝档案");
+    expect(seriesLabel("Unknown test work")).toBe("Unknown test work");
+    expect(seriesLabel("constructor")).toBe("constructor");
+  } finally {await fs.rm(root,{recursive:true,force:true});}
 });

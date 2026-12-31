@@ -234,10 +234,9 @@ def main():
         try:
             request=json.loads(line);op=request['op'];a=request.get('args',{});start=time.monotonic()
             if op=='models':result=tagger.models(a.get('directories',[]))
-            elif op=='providers':
-                import onnxruntime as ort
-                result=ort.get_available_providers()
-            elif op=='wd14':result=tagger.infer(a['path'],a['options'],cache);result['elapsed']=round(time.monotonic()-start,3)
+            elif op=='providers':result=tagger.providers(a.get('cuda_runtime'))
+            elif op=='wd14':result=tagger.infer(a['path'],a['options'],cache)
+            elif op=='wd14-batch':result=tagger.infer_batch(a['requests'],cache)
             elif op=='catalog':result=catalog()
             elif op=='graph-skills':result=graph_skills.catalog(a.get('directories',[]))
             elif op=='graph-skill-instructions':result=graph_skills.instructions(a.get('directories',[]),a['id'],a['format'])

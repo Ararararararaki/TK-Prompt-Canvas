@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { assetFolderSchema, editCatalog, folderEditSchema } from "../asset-folders";
 import {
   materialsSchema,
   assetSchema,
@@ -64,6 +65,8 @@ const regionPatchSchema = regionSchema
   })
   .partial();
 export const commandSchema = z.discriminatedUnion("kind", [
+  z.object({kind:z.literal("asset-folders"),edit:folderEditSchema}),
+  z.object({kind:z.literal("asset-folder-import"), folders:z.array(assetFolderSchema).max(500), assetOffset:z.number().int().min(0).max(20000).optional(), job:z.string().uuid(), offset:z.number().int().min(0).max(100000)}),
   z.object({
     kind: z.literal("region-add"),
     regions: z.array(regionSchema).min(1).max(200),
@@ -243,6 +246,17 @@ export function execute(
     selection = c.updates.map((u) => u.id);
   } else if (c.kind === "composition") {
     p.composition = c.mode;
+  } else if (c.kind === "asset-folders") {
+    editCatalog(p,c.edit,c.edit.action==="remove-tree"?referencedAssetIds(p):new Set());
+  } else if (c.kind === "asset-folder-import") {
+    const rows=new Map((p.assetFolders??[]).map(f=>[f.key,f]));
+    for(const f of c.folders){
+      const old=rows.get(f.key);
+      if(!old)rows.set(f.key,f);
+      else if(!old.parent && f.parent)rows.set(f.key,{...old,parent:f.parent});
+    }
+    p.assetFolders=[...rows.values()];
+    p.folderCheckpoint={id:c.job,offset:c.offset,assetOffset:c.assetOffset};
   } else if (c.kind === "asset-metadata") {
     const asset = p.assets.find((a) => a.id === c.id);
     if (!asset) throw Error("素材不存在");

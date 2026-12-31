@@ -123,8 +123,35 @@ test("真实 MCP stdio 客户端可读能力、读场景、执行与取图", asy
       "canvas_preview",
       "canvas_plans",
       "canvas_audit",
+      "canvas_stage_state",
+      "canvas_search_local_assets",
+      "canvas_search_character",
+      "canvas_search_gallery",
+      "canvas_import_gallery_image",
+      "canvas_stage_execute",
+      "canvas_stage_run",
     ]);
-
+    const auto = spawn(
+      python,
+      ["-I", "-B", path.join(process.cwd(), "mcp", "canvas_mcp.py")],
+      {
+        env: {
+          ...process.env,
+          TK_CANVAS_DATA: root,
+          TK_CANVAS_URL: "",
+          TK_CANVAS_TOKEN: "",
+        },
+      },
+    );
+    children.push(auto);
+    const discover = new McpClient(auto);
+    const state = await discover.request("tools/call", {
+      name: "canvas_stage_state",
+      arguments: {},
+    });
+    expect(JSON.parse(state.result.content[0].text).revision).toBe(
+      revision(project),
+    );
     const capabilities = await mcp.request("tools/call", {
       name: "canvas_capabilities",
       arguments: {},
@@ -132,7 +159,7 @@ test("真实 MCP stdio 客户端可读能力、读场景、执行与取图", asy
     const described = JSON.parse(capabilities.result.content[0].text);
     expect(described.version).toBe("canvas-agent/1");
     expect(described.session.directExecute).toBe(true);
-    expect(described.ops).toHaveLength(16);
+    expect(described.ops).toHaveLength(19);
     expect(described.layout.canvasRule).toContain("16");
 
     const scene = await mcp.request("tools/call", {
@@ -141,7 +168,21 @@ test("真实 MCP stdio 客户端可读能力、读场景、执行与取图", asy
     });
     const current = JSON.parse(scene.result.content[0].text);
     expect(current.revision).toBe(revision(project));
+    expect(current.problems).toBeInstanceOf(Array);
 
+    for (const op of [
+      {op:"recipe",recipeId:"dual-composition"},
+      {op:"create-region",label:"text",x:20,y:30,width:100,height:120,caption:"白字"},
+      {op:"transfer",direction:"layout-to-puzzle",ids:[title.id]},
+    ]) {
+      const response=await mcp.request("tools/call",{name:"canvas_execute",arguments:{
+        revision:current.revision,summary:"试排",ops:[op],dryRun:true,
+      }})
+      expect(response.result.isError).toBeUndefined()
+      const result=JSON.parse(response.result.content[0].text)
+      expect(result.problems).toBeInstanceOf(Array)
+      if(op.op==="create-region")expect(result.problems.join(" ")).toContain("缺少实际文字")
+    }
     const preview = await mcp.request("tools/call", {
       name: "canvas_execute",
       arguments: {
@@ -154,6 +195,7 @@ test("真实 MCP stdio 客户端可读能力、读场景、执行与取图", asy
     expect(preview.result.isError).toBeUndefined();
     const plan = JSON.parse(preview.result.content[0].text);
     expect(plan.applied).toBe(false);
+    expect(plan.problems).toBeInstanceOf(Array);
     expect(plan.diff.changed[0].fields).toContain("x");
 
     const applied = await mcp.request("tools/call", {
@@ -173,6 +215,7 @@ test("真实 MCP stdio 客户端可读能力、读场景、执行与取图", asy
     }[];
     const outcome = JSON.parse(content[0].text!);
     expect(outcome.applied).toBe(true);
+    expect(outcome.problems).toBeInstanceOf(Array);
     expect(outcome.snapshot.note).toContain("image");
     const image = content.find((part) => part.type === "image");
     expect(image?.mimeType).toBe("image/png");
@@ -204,9 +247,18 @@ test("真实 MCP stdio 客户端可读能力、读场景、执行与取图", asy
     }[];
     expect(entries.map((entry) => entry.status).sort()).toEqual([
       "applied",
-      "preview",
+      "preview", "preview", "preview", "preview",
     ]);
     expect(entries.every((entry) => entry.transport === "http")).toBe(true);
+    const trial = await discover.request("tools/call", {
+      name: "canvas_stage_execute",
+      arguments: {
+        revision: service.status().revision,
+        ops: [{ op: "create" }],
+        dryRun: true,
+      },
+    });
+    expect(JSON.parse(trial.result.content[0].text).applied).toBe(false);
   } finally {
     child.kill();
     await service.stop();

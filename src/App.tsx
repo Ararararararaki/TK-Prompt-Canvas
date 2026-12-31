@@ -1,3 +1,4 @@
+import {usePuzzleBus} from "./core/workbench-drop";
 import {History as PromptClock} from "lucide-react";
 import {openHistory} from "./components/PromptHistory";
 import { ReleaseNotes } from "./components/ReleaseNotes";
@@ -206,7 +207,7 @@ export default function App() {
     ids = useStore((s) => s.selection),
     selected = ids.length,
     state = useStore((s) => s.saveState),
-    toast = useStore((s) => s.toast),
+    undoProject=useStore(s=>s.toastUndoProject),toast = useStore((s) => s.toast),
     busy = useStore((s) => s.busy),
     ready = useStore((s) => s.ready),
     loadFailed = useStore((s) => s.loadFailed),
@@ -256,16 +257,17 @@ export default function App() {
       close();
     };
   }, []);
+  const boardId=usePuzzleBus(s=>s.activeBoardId)??undefined,groupId=usePuzzleBus(s=>s.activeGroupId)??undefined;
   const sceneRevision = revision(p),
     selectionKey = ids.join("\0");
   useEffect(() => {
     if (ready && !loadFailed)
       void window.desktop
-        .agentPublish(p, ids)
+        .agentPublish(p, ids,{boardId,groupId})
         .catch((e) =>
           useStore.getState().notify("Agent 场景同步失败：" + String(e)),
         );
-  }, [ready, loadFailed, sceneRevision, selectionKey]);
+  }, [ready, loadFailed, sceneRevision, selectionKey,boardId,groupId]);
   useEffect(() => {
     if (!ready || loadFailed) return;
     const timer = setTimeout(() => void flush().catch(() => {}), 1100);
@@ -275,7 +277,7 @@ export default function App() {
     if (!toast) return;
     const timer = setTimeout(() => useStore.getState().notify(""), 7000);
     return () => clearTimeout(timer);
-  }, [toast]);
+  }, [toast,!!undoProject]);
   const w = p.workspace;
   const {workflowMode,setWorkflowMode}=useWorkbenchMode();
   const workflowView = isWorkflowView(p);
@@ -756,6 +758,7 @@ export default function App() {
               exit={{ opacity: 0, y: 4 }}
             >
               <span>{toast}</span>
+ {undoProject===p&&<button onClick={()=>{const s=useStore.getState();if(s.toastUndoProject===s.project){s.undo();s.notify("")}}}>撤销这一步</button>}
               <button
                 aria-label="关闭提示"
                 onClick={() => useStore.getState().notify("")}

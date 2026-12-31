@@ -1,3 +1,4 @@
+import {applyAgentBatch} from "../agent/bridge"
 import { useEffect, useState } from "react";
 import {
   Bot,
@@ -74,7 +75,7 @@ export default function AgentStudio({
       const s = useStore.getState();
       if (reviewed.revision !== revision(s.project))
         throw Error("画布已变化，请重新生成计划");
-      if (!s.batch(reviewed.commands, "agent")) return;
+      if (!applyAgentBatch(reviewed.commands,reviewed.focus)) return;
       await window.desktop.agentDecide(
         plan.id,
         "applied",

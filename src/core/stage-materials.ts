@@ -1,11 +1,11 @@
-import { type Asset, type Material, type Project } from "../../shared/model";
+import { frozen,slots,type Slot,type Card,newMaterial,cardSlot } from "../../shared/agent/projection";
+export {slots,type Slot,slotKeys,slotOf,type Card,newMaterial,nodeCards,cardSlot,recipeOf} from "../../shared/agent/projection";
+import { type Asset } from "../../shared/model";
 import {
   createGraphNode,
   characterEvidenceText,
   edgeSlot,
   graphProblem,
-  type GraphRole,
-  type PromptGraph,
   type PromptGraphNode,
 } from "../../shared/prompt-graph";
 import { useAssetPreferences } from "./asset-preferences";
@@ -13,90 +13,11 @@ import { useStore } from "./store";
 import { graphInsertionPoint } from "./workbench-view";
 import {
   dressNewCharacters,
-  collectReusableGraphNodes,
   batchSwapSourceAcrossGraph,
   projectPuzzleWorkspace,
-  type PuzzleGroup,
   wouldCreateGraphCycle,
 } from "./graph-puzzle";
 
-export const slots = {
-  character: "角色",
-  clothes: "服装",
-  action: "动作",
-  expression: "表情",
-  background: "背景",
-  light: "光影",
-  composition: "构图",
-  free: "其他",
-} as const;
-export type Slot = keyof typeof slots;
-export const slotKeys = Object.keys(slots) as Slot[];
-export const slotOf = (role: GraphRole | undefined): Slot =>
-  role === "replacement" || !role ? "free" : role;
-export type Card = Material & {
-  characterThumb?: string;
-  live?: PromptGraphNode;
-  assets?: Asset[];
-  usage?: number;
-};
-export function newMaterial(): Material {
-  return {
-    id: crypto.randomUUID(),
-    name: "",
-    text: "",
-    imageInput: false,
-    categories: [],
-    note: "",
-    starred: false,
-    updated: Date.now(),
-  };
-}
-export function nodeCards(project: Project, includeSnapshots = false): Card[] {
-  const g = project.promptGraph;
-  return collectReusableGraphNodes(
-    project,
-    includeSnapshots,
-    includeSnapshots,
-  ).map((r) => {
-    const n = r.node;
-    const types = new Set(n.categories);
-    if (n.kind === "reference" && n.source.kind === "character")
-      types.add(slots.character);
-    if (n.kind === "transform" && n.role !== "replacement" && n.role !== "free")
-      types.add(slots[n.role]);
-    for (const e of g.edges.filter((e) => e.from === n.id)) {
-      const target = g.nodes.find((t) => t.id === e.to);
-      if (e.slot || e.purpose || e.replaceTarget)
-        types.add(slots[slotOf(edgeSlot(g, e))]);
-      else if (
-        target?.kind === "transform" &&
-        target.role !== "replacement" &&
-        target.role !== "free"
-      )
-        types.add(slots[target.role]);
-    }
-    return {
-      id: n.id,
-      name: n.coverAssetId ? n.label : r.label,
-      text:
-        n.kind === "reference" && n.source.kind === "text"
-          ? n.source.text
-          : (n.materialText ?? r.textPreview ?? ""),
-      note: r.roleLabel,
-      assetId: n.coverAssetId ?? r.thumbAssetId,
-      imageInput:
-        n.kind === "reference" &&
-        (n.source.kind === "image" || !!n.useCoverAsInput),
-      categories: [...types],
-      starred: !!n.starred,
-      updated: 0,
-      characterThumb: n.kind === "reference" && n.source.kind === "character" ? n.source.character.thumb : undefined,
-      live: n,
-      usage: r.usageCount,
-    };
-  });
-}
 /** Character presets have no canvas node until attached. Keep member targets in a portable recipe. */
 export function presetCard(
   payload: Extract<
@@ -144,9 +65,6 @@ export function presetCard(
       },
     },
   };
-}
-export function cardSlot(card: Card): Slot {
-  return slotKeys.find((k) => card.categories.includes(slots[k])) ?? "free";
 }
 export function storeCard(
   c: Card,
@@ -211,20 +129,6 @@ export function storeCard(
       ? [{ kind: "prompt-graph" as const, graph: syncedGraph(card, sync) }]
       : []),
   ]);
-}
-function frozen(card: Card, n: PromptGraphNode): PromptGraphNode {
-  const img = card.assetId && (card.imageInput || !card.text.trim());
-  return {
-    ...createGraphNode("reference", n.x, n.y),
-    id: n.id,
-    label: card.name,
-    materialId: card.id,
-    coverAssetId: card.assetId,
-    materialText: img ? card.text : undefined,
-    source: img
-      ? { kind: "image", assetId: card.assetId! }
-      : { kind: "text", text: card.text },
-  };
 }
 export function swapForCard(fromId: string, c: Card, targets?: string[]) {
   if (c.recipe) return 0;
@@ -356,11 +260,12 @@ export function attachCards(
         input.kind === "reference" &&
         (input.source.kind === "image" || input.useCoverAsInput)
       ) {
-        const { model, wd14 } =
+        const { model, wd14, llm } =
           group.promptOptions ?? p.workspace.graphPromptDefaults ?? {};
         const promptOptions = {
           model,
           wd14,
+          ...(llm===false?{llm:false}:{}),
           skill: "caption" as const,
         };
         let prepared = g.nodes.find(
@@ -370,6 +275,7 @@ export function attachCards(
             !n.taskNote &&
             n.promptOptions?.model === model &&
             n.promptOptions?.wd14 === wd14 &&
+            (n.promptOptions?.llm===false)===(llm===false) &&
             n.promptOptions?.skill === "caption" &&
             n.role === role &&
             !n.disabled &&
@@ -444,38 +350,6 @@ export function attachCards(
   ]);
   if (ok) applied.forEach((role, card) => onUsed?.(card, role));
   return ok;
-}
-export function recipeOf(p: Project, group: PuzzleGroup): Material {
-  const g = p.promptGraph;
-  const ids = new Set([group.id]);
-  for (const id of ids)
-    for (const e of g.edges)
-      if (e.to === id && e.from !== group.imageNodeId) ids.add(e.from);
-  const node: PromptGraph = {
-    nodes: g.nodes
-      .filter((n) => ids.has(n.id))
-      .map((n) =>
-        n.id === group.id
-          ? {
-              ...group.node,
-              taskNote: undefined,
-              manual: undefined,
-              result: undefined,
-              lastFailure: undefined,
-              blankBoardId: undefined,
-            }
-          : n,
-      ),
-    edges: g.edges
-      .filter((e) => ids.has(e.from) && ids.has(e.to))
-      .map((e) => ({ ...e, point: undefined })),
-  };
-  return {
-    ...newMaterial(),
-    name: group.node.label || "组合方案",
-    categories: ["组合"],
-    recipe: { groupId: group.id, node },
-  };
 }
 export function applyRecipe(
   card: Card,
@@ -553,12 +427,21 @@ export function applyRecipe(
       forPerson: ids.get(e.forPerson ?? ""),
     });
   const id = ids.get(groupId)!;
-  if (!blank) graph.edges.unshift({ from: boardId, to: id });
+  if (!blank) graph.edges.unshift({ ...card.recipe.mainInput, from: boardId, to: id });
   const previous = replace && p.promptGraph.nodes.find((n) => n.id === replace);
   const current = graph.nodes.find((n) => n.id === id);
   if (previous && current) {
     current.x = previous.x;
     current.y = previous.y;
+    // Switching a saved recipe must not silently re-enable API calls after the user chose local mode.
+    if((previous.kind==="combine"||previous.kind==="transform") &&
+       (current.kind==="combine"||current.kind==="transform") &&
+       (previous.promptOptions??p.workspace.graphPromptDefaults)?.llm===false) {
+      current.promptOptions={...(current.promptOptions??p.workspace.graphPromptDefaults??{}),llm:false};
+    }
+    if((previous.kind==="combine"||previous.kind==="transform") &&
+       (current.kind==="combine"||current.kind==="transform") && previous.instructionEnabled===false) current.instructionEnabled=false;
+
   }
   const assets =
     card.assets?.filter((a) => !p.assets.some((x) => x.id === a.id)) ?? [];

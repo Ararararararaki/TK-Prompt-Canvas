@@ -25,6 +25,7 @@ export type AgentPlan = {
     }[];
     project: string[];
   };
+  focus?: import("./stage").Focus;
   appliedRevision?: string;
   error?: string;
 };

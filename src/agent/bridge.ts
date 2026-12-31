@@ -1,3 +1,5 @@
+import { stageFocusHistory, usePuzzleBus } from "../core/workbench-drop";
+import type { Focus } from "../../shared/agent/stage";
 import type { Command } from "../../shared/scene/commands";
 import { revision } from "../../shared/scene/commands";
 import type { AgentRequest } from "../../shared/bridge";
@@ -60,11 +62,26 @@ export async function snapshot(maxEdge: number): Promise<Snapshot> {
   };
 }
 
-function apply(commands: Command[], summary: string) {
-  const ok = useStore.getState().batch(commands, "agent");
+export function applyAgentBatch(commands: Command[], focus?: Focus) {
+  const before = useStore.getState().project.promptGraph;
+  const { activeBoardId, activeGroupId } = usePuzzleBus.getState();
+  if (!useStore.getState().batch(commands, "agent")) return false;
+  if (focus?.groupId) {
+    if (activeBoardId && activeGroupId)
+      stageFocusHistory.set(before, {
+        boardId: activeBoardId,
+        groupId: activeGroupId,
+      });
+    stageFocusHistory.set(useStore.getState().project.promptGraph, focus);
+    window.dispatchEvent(new CustomEvent("agent:focus", { detail: focus }));
+  }
+  return true;
+}
+function apply(commands: Command[], summary: string, focus?: Focus) {
+  const ok = applyAgentBatch(commands, focus);
   if (!ok) throw Error("命令未应用：对象可能已锁定，或撤销栈拒绝该批次");
   const project = useStore.getState().project;
-  useStore.getState().notify("Agent：" + summary);
+  useStore.getState().notify("Agent：" + summary,{undo:true});
   return { revision: revision(project) };
 }
 
@@ -77,10 +94,24 @@ async function handle(request: AgentRequest) {
     const payload = request.payload as {
       commands?: Command[];
       summary?: string;
+      expected?: string;
+      focus?: import("../../shared/agent/stage").Focus;
     };
     if (!Array.isArray(payload?.commands) || !payload.commands.length)
       throw Error("没有可应用的命令");
-    return apply(payload.commands, payload.summary || "Agent 执行");
+    if (
+      payload.expected &&
+      revision(useStore.getState().project) !== payload.expected
+    )
+      throw Error("画布版本已变化");
+    const result = apply(
+      payload.commands,
+      payload.summary || "Agent 执行",
+      payload.focus,
+    );
+    const s = useStore.getState();
+    await window.desktop.agentPublish(s.project, s.selection, payload.focus);
+    return result;
   }
   throw Error("未知的 Agent 请求：" + String(request.kind));
 }

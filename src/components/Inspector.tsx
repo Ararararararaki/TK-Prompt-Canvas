@@ -1,3 +1,4 @@
+import { SendPuzzle } from "./Fusion";
 import {
   AlignStartVertical,
   AlignCenterVertical,
@@ -64,6 +65,7 @@ export default function Inspector() {
         </span>
       </div>
       <div className="inspector-properties">
+        <SendPuzzle />
         <InterrogationControls key={ids.join("|")} />
         {!ids.length ? (
           <>

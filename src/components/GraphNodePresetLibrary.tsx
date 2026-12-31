@@ -1,3 +1,4 @@
+import { characterLabel, seriesSearchNames } from "../../shared/character-localization";
 import { useEffect, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { Plus, Sparkles, TextCursorInput, Trash2, Users } from "lucide-react";
 import {
@@ -222,7 +223,7 @@ export default function GraphNodePresetLibrary({
           )
         : { ...preset, name: edit.name };
     void persistNodes(
-      (current) => saveGraphPreset(graphNodePresetsSchema, current, next, true),
+      (current) => saveGraphPreset(graphNodePresetsSchema, current, {...next,blankDefault:preset.blankDefault}, true),
       "已更新节点预设",
     );
   }
@@ -239,7 +240,7 @@ export default function GraphNodePresetLibrary({
       group.name,
       ...group.members.map(
         (m) =>
-          `${m.character.name} ${m.character.series} ${m.character.id} ${m.replaceTarget ?? ""}`,
+          `${m.character.name} ${characterLabel(m.character)} ${seriesSearchNames(m.character.series).join(" ")} ${m.character.id} ${m.replaceTarget ?? ""}`,
       ),
     ]),
   );
@@ -549,7 +550,7 @@ export default function GraphNodePresetLibrary({
                 {group.members
                   .map(
                     (m) =>
-                      `${m.character.name}${m.replaceTarget ? `(${m.replaceTarget})` : ""}`,
+                      `${characterLabel(m.character)}${m.replaceTarget ? `(${m.replaceTarget})` : ""}`,
                   )
                   .join(" · ")}
               </small>
@@ -717,7 +718,7 @@ export default function GraphNodePresetLibrary({
                       });
                     }}
                   >
-                    追加到当前组
+                    应用到当前组
                   </button>
                 )}
                 <button

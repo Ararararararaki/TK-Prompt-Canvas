@@ -13,24 +13,27 @@ export function useFolderImport() {
   const reconcile = async (current: ImportSummary | null) => {
     if (useStore.getState().project.id !== projectId) return;
     if (current) {
+      const state=useStore.getState().project.folderCheckpoint;
       if (cursor.current.id !== current.id)
-        cursor.current = { id: current.id, offset: 0 };
-      while (current.imported > cursor.current.offset) {
+        cursor.current = { id: current.id, offset: state?.id===current.id?state.assetOffset??0:0 };
+      let dirOffset=state?.id===current.id?state.offset:0;
+      while (current.imported > cursor.current.offset || (current.directories??0)>dirOffset) {
         const page = await window.desktop.folderPage(
           current.id,
-          cursor.current.offset,
+          cursor.current.offset, dirOffset,
         );
         if (useStore.getState().project.id !== projectId) return;
         const existing = new Set(
           useStore.getState().project.assets.map((a) => a.id),
         );
         const assets = page.assets.filter((a) => !existing.has(a.id));
-        if (
-          assets.length &&
-          !useStore.getState().command({ kind: "add", assets, nodes: [] })
-        )
-          throw Error("素材未能归档，导入记录仍保留");
-        if (page.next <= cursor.current.offset) break;
+        const nextFolder=page.nextFolder??dirOffset;
+        if (page.next <= cursor.current.offset && dirOffset===nextFolder) break;
+        if(!useStore.getState().batch([
+          ...(assets.length ? [{kind:"add" as const,assets,nodes:[]}] : []),
+          {kind:"asset-folder-import",job:current.id,offset:nextFolder,assetOffset:page.next,folders:page.folders??[]}
+        ]))throw Error("素材和目录未能归档，导入记录仍保留");
+        dirOffset=nextFolder;
         cursor.current.offset = page.next;
       }
     }

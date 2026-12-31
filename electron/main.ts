@@ -168,9 +168,13 @@ const ai = new AiService(
   },
   undefined,
   characterResearch,
+  characterArtwork,
+  async()=>{const file=await characters.localFile();return file?path.join(path.dirname(file),"data","danbooru_tags_zh.json"):undefined;},
 );
 const agent = new AgentService(dataRoot, (messages) => ai.chat(messages)),
   agentWindow = new WindowAgentBridge(() => win);
+// stop 在首次 await 前同步移除本实例的连接文件。
+app.on("before-quit", () => void agent.stop());
 agent.configure({
   bridge: agentWindow,
   app: { name: "TK Prompt Canvas", version: app.getVersion() },
@@ -178,6 +182,7 @@ agent.configure({
 });
 const agentPolicyPatch = z.object({
   direct: z.boolean().optional(),
+  allowStageRun:z.boolean().optional(),
   allowDelete: z.boolean().optional(),
   allowCanvasResize: z.boolean().optional(),
   allowPromptWrite: z.boolean().optional(),
@@ -293,10 +298,18 @@ else {
           if (
             u.hostname === "character" &&
             request.method === "GET" &&
-            /^\/[a-f0-9]{32}$/.test(u.pathname)
+            (/^\/[a-f0-9]{32}$/.test(u.pathname) || u.pathname === "/portrait")
           ) {
+            // Saved projects carry their original thumb URL, not a transient browse key.
+            // CharacterArtwork validates the Animadex origin/path before any cache or network access.
+            const thumb = u.searchParams.get("thumb") ?? "";
+            if (u.pathname === "/portrait" && (!thumb || thumb.length > 2000))
+              return new Response("Invalid portrait", { status: 400 });
+            const file = u.pathname === "/portrait"
+              ? await characterArtwork.preview({ thumb })
+              : await characters.preview(u.pathname.slice(1));
             const response = await net.fetch(
-              pathToFileURL(await characters.preview(u.pathname.slice(1))).href,
+              pathToFileURL(file).href,
             );
             return new Response(response.body, {
               status: response.status,
@@ -434,6 +447,15 @@ else {
           ),
       );
       const personal=new PersonalLibrary(registry, characterArtwork);
+      agent.configure({services:{
+        personal:()=>personal.list(),
+        illustrations:async()=> (await illustrations(registry)).filter(row=>row.card.id.startsWith("sb-")),
+        objects:()=>objects.catalog(),object:key=>objects.materialize(key),
+        characters:async(q,online)=>online?characterResearch.search(q,(await ai.config()).bridgeUrl):characters.search(q,false),
+        gallery:input=>gallery.search(gallerySearchInput.parse(input)),
+        importImage:(key,sample)=>gallery.import(galleryKey.parse(key),sample),
+        run:(p,id)=>ai.runPromptGraphNode(p,id)
+      }})
       handle("illustrations",()=>illustrations(registry));
       handle("personal-list",()=>personal.list());
       handle("personal-import",(card:unknown)=>personal.importCard(card));
@@ -526,10 +548,11 @@ else {
       handle("folder-resume", (id: unknown) =>
         folderImports.resume(z.string().uuid().parse(id)),
       );
-      handle("folder-page", async (id: unknown, offset: unknown) => {
+      handle("folder-page", async (id: unknown, offset: unknown, folderOffset: unknown) => {
         const result = await folderImports.page(
           z.string().uuid().parse(id),
           z.number().int().min(0).max(20000).parse(offset),
+          z.number().int().min(0).max(100000).optional().parse(folderOffset),
         );
         for (const a of result.assets)
           if (!registry.entries.has(a.id)) {
@@ -539,6 +562,14 @@ else {
         return result;
       });
       handle("lora-library", () => loras.library());
+      const briefSchema=z.string().trim().min(1).max(4000)
+      handle("ai-draft-layout",async(raw:unknown,input:unknown)=>{
+        const p=projectSchema.parse(raw),brief=briefSchema.parse(input)
+        const cards=(await personal.list()).map(({card})=>card).filter(c=>c.categories.includes("角色")&&brief.includes(c.name))
+        const tags=await characters.mentioned(brief,cards)
+        return ai.draftLayout(p,brief,tags.slice(0,20))
+      })
+      handle("ai-decompose-regions",(p:unknown,id:unknown,i:unknown)=>ai.decomposeImageRegions(projectSchema.parse(p),z.string().min(1).max(100).parse(id),z.string().max(4000).optional().parse(i)))
       handle("ai-config", () => ai.config());
       handle("lora-preview-file", async (id: unknown) => {
         const key = z
@@ -559,10 +590,10 @@ else {
           ? null
           : loras.setPreview(key, result.filePaths[0]);
       });
-      handle("agent-publish", (p: unknown, ids: unknown) =>
+      handle("agent-publish", (p: unknown, ids: unknown, focus:unknown) =>
         agent.publish(
           projectSchema.parse(p),
-          z.array(z.string().max(100)).max(20000).parse(ids),
+          z.array(z.string().max(100)).max(20000).parse(ids),z.object({boardId:z.string().optional(),groupId:z.string().optional()}).optional().parse(focus),
         ),
       );
       handle("agent-status", () => agent.status());
@@ -579,15 +610,12 @@ else {
         agent.setPolicy(agentPolicyPatch.parse(patch)),
       );
       handle("agent-mcp", () => {
-        const { url, token } = JSON.parse(agent.credentials()) as {
-          url: string;
-          token: string;
-        };
+        agent.credentials()
         // 打包后 mcp/ 与 runtime/ 都在 resources 下；开发时用项目根目录。
         const base = app.isPackaged ? process.resourcesPath : process.cwd(),
           command = path.join(base, "runtime", "python.exe"),
           args = ["-I", "-B", path.join(base, "mcp", "canvas_mcp.py")],
-          env = { TK_CANVAS_URL: url, TK_CANVAS_TOKEN: token };
+          env = { TK_CANVAS_DATA: dataRoot };
         // Windows 路径在 JSON/YAML 片段里统一用正斜杠，避免转义歧义。
         const slash = (value: string) =>
           value.split(String.fromCharCode(92)).join("/");
@@ -611,8 +639,7 @@ else {
             "            args:",
             ...args.map((v) => `              - '${slash(v)}'`),
             "            env:",
-            `              TK_CANVAS_URL: '${url}'`,
-            `              TK_CANVAS_TOKEN: '${token}'`,
+            `              TK_CANVAS_DATA: '${slash(dataRoot).replaceAll("'","''")}'`,
             "            toolCallTimeoutMs: 120000",
           ].join("\n"),
         };
@@ -728,10 +755,13 @@ else {
         ai.cancel(z.string().uuid().parse(id)),
       );
       handle("ai-unload", () => ai.stop());
-      handle("prompt-graph-run", (project: unknown, id: unknown) =>
+      handle("prompt-graph-cancel-local",(projectId:unknown,id:unknown)=>ai.cancelLocalGraph(z.string().max(100).parse(projectId),z.string().max(100).parse(id)));
+      handle("prompt-graph-card-tags",(p:unknown,g:unknown,f:unknown,fresh:unknown)=>ai.previewGraphCard(projectSchema.parse(p),z.string().min(1).max(100).parse(g),z.string().min(1).max(100).parse(f),z.boolean().optional().parse(fresh)??false));
+      handle("prompt-graph-copy-request",(p:unknown,id:unknown)=>ai.runPromptGraphNode(projectSchema.parse(p),z.string().min(1).max(100).parse(id),false,true));
+      handle("prompt-graph-run", (project: unknown, id: unknown, fresh:unknown) =>
         ai.runPromptGraphNode(
           projectSchema.parse(project),
-          z.string().min(1).max(100).parse(id),
+          z.string().min(1).max(100).parse(id),z.boolean().optional().parse(fresh)??false,
         ),
       );
       handle("character-search", async (query: unknown, online: unknown) => {

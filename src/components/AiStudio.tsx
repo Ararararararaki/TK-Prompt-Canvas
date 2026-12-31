@@ -1,3 +1,4 @@
+import { WdPerformance } from "./WdPerformance";
 import { useEffect, useRef, useState } from "react";
 import {
   Sparkles,
@@ -304,7 +305,7 @@ export default function AiStudio({ onClose }: { onClose: () => void }) {
               {kind === "wd14" ? (
                 <>
                   <label>
-                    模型
+                    打标模型 · WD14 / PixAI
                     <select
                       aria-label="WD14 模型"
                       value={config.wdModel}
@@ -334,6 +335,20 @@ export default function AiStudio({ onClose }: { onClose: () => void }) {
                     <FolderPlus size={14} />
                     添加模型目录
                   </button>
+                  <label>
+                    WD14 设备
+                    <select aria-label="WD14 设备" value={config.wdDevice}
+                      onChange={e=>setConfig({...config,wdDevice:e.target.value as AiConfig["wdDevice"]})}>
+                      <option value="auto">自动（优先 GPU）</option>
+                      <option value="cuda">GPU（CUDA）</option>
+                      <option value="cpu">CPU</option>
+                    </select>
+                  </label>
+                  <WdPerformance config={config} change={patch=>setConfig({...config,...patch})}/>
+                  {/pixai[-_]tagger[-_]v1/i.test(config.wdModel) && <>
+                    <small>PixAI 1.0 · 黑底 1008 px · 角色单独过滤，其他类别共用通用阈值</small>
+                    <button type="button" onClick={()=>setConfig({...config,threshold:0.17,characterThreshold:0.27})}>采用 PixAI 阈值 0.17 / 0.27</button>
+                  </>}
                   <div className="ai-thresholds">
                     <label>
                       通用阈值
@@ -342,7 +357,7 @@ export default function AiStudio({ onClose }: { onClose: () => void }) {
                         type="number"
                         min="0"
                         max="1"
-                        step="0.05"
+                        step="0.01"
                         value={config.threshold}
                         onChange={(e) =>
                           setConfig({
@@ -359,7 +374,7 @@ export default function AiStudio({ onClose }: { onClose: () => void }) {
                         type="number"
                         min="0"
                         max="1"
-                        step="0.05"
+                        step="0.01"
                         value={config.characterThreshold}
                         onChange={(e) =>
                           setConfig({
@@ -371,7 +386,7 @@ export default function AiStudio({ onClose }: { onClose: () => void }) {
                     </label>
                   </div>
                   <p className="hint">
-                    独立 CPU worker · 可取消与卸载。当前运行时未启用 CUDA。
+                    自动优先 GPU，不可用时回落 CPU；GPU 共用模型会话，CPU 可并发。可取消与卸载。
                   </p>
                 </>
               ) : (
@@ -716,7 +731,7 @@ export default function AiStudio({ onClose }: { onClose: () => void }) {
               </label>
               <div className="ai-thresholds">
                 <label>
-                  WD14 并发
+                  WD14 并发 / 批量
                   <select
                     aria-label="WD14 并发"
                     value={config.wdConcurrency}

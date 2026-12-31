@@ -5,10 +5,11 @@
 由 MCP 客户端（DSH / Claude / Cursor 等）以 stdio 子进程方式拉起，再把工具调用
 转发给应用。这样应用不需要依赖任何 MCP SDK，宿主也不需要装 Node。
 
-连接方式（二选一）：
-  * 环境变量 TK_CANVAS_URL / TK_CANVAS_TOKEN
+连接方式（按优先级）：
   * 命令行 --url / --token
-两者都可以从应用「Agent 接入」里的「复制连接信息」拿到（JSON：{url, token}）。
+  * 环境变量 TK_CANVAS_URL / TK_CANVAS_TOKEN
+  * 本机数据目录 agent/connection.json
+前两项可以从应用「Agent 接入」里的「复制连接信息」拿到（JSON：{url, token}）。
 
 协议：JSON-RPC 2.0，按行分隔（MCP stdio 传输）。所有日志写 stderr。
 """
@@ -66,7 +67,7 @@ class Client:
             self.url + path, data=data, headers=headers, method=method
         )
         try:
-            with urllib.request.urlopen(request, timeout=TIMEOUT) as response:
+            with urllib.request.build_opener(urllib.request.ProxyHandler({})).open(request, timeout=TIMEOUT) as response:
                 body = response.read().decode("utf-8")
         except urllib.error.HTTPError as error:
             detail = error.read().decode("utf-8", "replace")
@@ -89,7 +90,7 @@ TOOLS = [
     {
         "name": "canvas_capabilities",
         "description": (
-            "读取画布能力自描述：op 目录、坐标约定、命令 schema、素材真实尺寸、"
+            "支持 recipe、create-region、transfer，场景及执行结果含 problems[]。读取画布能力自描述：op 目录、坐标约定、命令 schema、素材真实尺寸、"
             "MOSS Layout 规则、当前 revision 与策略。开始任何创作前先调用一次。"
         ),
         "inputSchema": {"type": "object", "properties": {}, "additionalProperties": False},
@@ -97,7 +98,7 @@ TOOLS = [
     {
         "name": "canvas_scene",
         "description": (
-            "读取当前画布：revision、画布尺寸、全部对象（几何/层级/裁切/标签/描述）、"
+            "支持 recipe、create-region、transfer，场景及执行结果含 problems[]。读取当前画布：revision、画布尺寸、全部对象（几何/层级/裁切/标签/描述）、"
             "实体与素材清单。执行前必须拿到最新 revision。"
         ),
         "inputSchema": {"type": "object", "properties": {}, "additionalProperties": False},
@@ -105,7 +106,7 @@ TOOLS = [
     {
         "name": "canvas_execute",
         "description": (
-            "提交高层 op（place/arrange/transform/crop/label/entity/group/split…）修改画布。"
+            "支持 recipe、create-region、transfer，场景及执行结果含 problems[]。提交高层 op（place/arrange/transform/crop/label/entity/group/split…）修改画布。"
             "服务端编译成规范命令并过闸门。dryRun=true 只回差异预览；"
             "未开启直接执行时只生成待审计划，返回 pending=true 与计划 id。"
             "snapshot=true 会附带执行后的 PNG，便于看图校正。"
@@ -178,7 +179,34 @@ def strip_png(result: dict) -> tuple[dict, dict | None]:
     return result, image
 
 
+STAGE = {
+    "canvas_stage_state": ("stage", "读取拼图主图、方案、输入卡和 revision", "", ""),
+    "canvas_search_local_assets": ("assets/search", "五源本地检索，每源最多 limit 项，返回 cardId", "query slot type sourceKind limit", ""),
+    "canvas_search_character": ("characters/search", "查询标准角色 id 和 trigger，online=false 仅查本地", "query online", "query"),
+    "canvas_search_gallery": ("gallery/search", "按画廊来源与关键词搜索，默认 danbooru", "source query cursor filters", "query"),
+    "canvas_import_gallery_image": ("gallery/import", "导入画廊 id，可选 mount=board 或 reference。试算也会下载到托管目录", "revision id sample mount boardId groupId slot dryRun", "revision id"),
+    "canvas_stage_execute": ("stage/execute", "先读取 capabilities.stage.schema。角色先搜索再填 tag；confirmedByUser 仅限用户明确确认。支持 board/create/switch/clone/attach/replace/toggle/remove/clear/instruction/saveRecipe/applyRecipe", "revision summary ops dryRun", "revision ops"),
+    "canvas_stage_run": ("stage/run", "按授权调用模型出词并写回，可能计费", "revision groupId boardId nodeId", "revision"),
+}
+
+def field(key):
+    if key == "ops":
+        return {"type": "array", "items": {"type": "object", "required": ["op"], "properties": {"op": {"type": "string"}}}}
+    if key in ("online", "sample", "dryRun"):
+        return {"type": "boolean"}
+    return {"type": {"filters": "object", "limit": "integer"}.get(key, "string")}
+
+for tool, (_, description, fields, required) in STAGE.items():
+    TOOLS.append({"name": tool, "description": description, "inputSchema": {
+        "type": "object", "properties": {k: field(k) for k in fields.split()}, "required": required.split()
+    }})
+
+
 def run_tool(client: Client, name: str, args: dict) -> dict:
+    if name in STAGE:
+        route = STAGE[name][0]
+        data = client.call("GET", "/v1/stage") if route == "stage" else client.call("POST", "/v1/" + route, args)
+        return {"content": [text(data)]}
     if name == "canvas_capabilities":
         return {"content": [text(client.call("GET", "/v1/capabilities"))]}
     if name == "canvas_scene":
@@ -237,6 +265,7 @@ def handle_message(client: Client | None, message: dict) -> dict | None:
             "instructions": (
                 "这是 TK Prompt Canvas 的画布拼图接口。先调用 canvas_capabilities 了解 op 与坐标约定，"
                 "再读取 canvas_scene 拿 revision；每次 canvas_execute 都带上最新 revision。"
+                "拼图用 canvas_stage_state 和 canvas_stage_execute。先搜本地卡片，缺角色用 canvas_search_character，禁止猜测身份或擅自确认。"
                 "未开启直接执行时只会生成待审计划（pending=true），需要在桌面确认。"
             ),
         }
@@ -267,7 +296,7 @@ def handle_message(client: Client | None, message: dict) -> dict | None:
                     "content": [
                         {
                             "type": "text",
-                            "text": "未配置连接：请设置 TK_CANVAS_URL 与 TK_CANVAS_TOKEN（应用内「复制连接信息」）。",
+                            "text": "未连接。请在桌面「Agent 计划与审核」启动 API。使用自定义目录时设置 TK_CANVAS_DATA。",
                         }
                     ],
                     "isError": True,
@@ -325,6 +354,17 @@ def parse_connection(argv: list[str]) -> tuple[str, str]:
             index += 1
         else:
             index += 1
+    if not url or not token:
+        root = os.environ.get("TK_CANVAS_DATA") or os.path.join(os.path.abspath(os.sep), "TK_Prompt_Canvas_Data")
+        try:
+            with open(os.path.join(root, "agent", "connection.json"), encoding="utf-8") as stream:
+                info = json.load(stream)
+            if isinstance(info, dict) and str(info.get("url")).startswith("http://127.0.0.1:"):
+                if not url or url.rstrip("/") == info["url"]:
+                    url = url or info["url"]
+                    token = token or info.get("token", "")
+        except (OSError, ValueError):
+            pass
     return url, token
 
 
@@ -348,6 +388,8 @@ def main() -> int:
             )
             continue
         try:
+            url, token = parse_connection(sys.argv[1:])
+            client = Client(url, token) if url and token else None
             reply = handle_message(client, message)
         except Exception as error:
             log("处理异常：" + repr(error))

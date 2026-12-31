@@ -19,6 +19,7 @@ type Store = {
   ready: boolean;
   loadFailed: boolean;
   toast: string;
+  toastUndoProject: Project | null;
   busy: boolean;
   saveState: "saved" | "pending" | "saving" | "error";
   command: (c: Command) => boolean;
@@ -29,7 +30,7 @@ type Store = {
   load: (p: Project, file: string | null) => void;
   workspace: (patch: Partial<Project["workspace"]>) => void;
   viewport: (v: Viewport) => void;
-  notify: (text: string) => void;
+  notify: (text: string, options?: { undo?: boolean }) => void;
 };
 export const useStore = create<Store>((set, get) => ({
   project: emptyProject(),
@@ -43,6 +44,7 @@ export const useStore = create<Store>((set, get) => ({
   ready: false,
   loadFailed: false,
   toast: "",
+  toastUndoProject: null,
   busy: false,
   saveState: "saved",
   batch: (commands, actor = "user") => {
@@ -51,6 +53,7 @@ export const useStore = create<Store>((set, get) => ({
         r = executeBatch(old.project, commands, actor);
       set({
         project: r.project,
+        toastUndoProject: null,
         selection: r.selection,
         past: [...old.past, old.project].slice(-80),
         future: [],
@@ -68,6 +71,7 @@ export const useStore = create<Store>((set, get) => ({
         r = execute(old.project, c);
       set({
         project: r.project,
+        toastUndoProject: null,
         selection: r.selection.length
           ? r.selection.filter(
               (id) =>
@@ -105,6 +109,7 @@ export const useStore = create<Store>((set, get) => ({
     if (p)
       set({
         project: { ...p, workspace: s.project.workspace },
+        toastUndoProject: null,
         selection: [],
         editing: null,
         past: s.past.slice(0, -1),
@@ -138,13 +143,18 @@ export const useStore = create<Store>((set, get) => ({
       loadFailed: false,
     }),
   workspace: (patch) =>
-    set((s) => ({
-      project: {
+    set((s) => {
+      const project = {
         ...s.project,
         workspace: { ...s.project.workspace, ...patch },
-      },
-      saveState: "pending",
-    })),
+      };
+      return {
+        project,
+        toastUndoProject: s.toastUndoProject === s.project ? project : null,
+        saveState: "pending",
+      };
+    }),
   viewport: (v) => get().workspace({ viewport: v }),
-  notify: (toast) => set({ toast }),
+  notify: (toast, { undo } = {}) =>
+    set({ toast, toastUndoProject: undo ? get().project : null }),
 }));

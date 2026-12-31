@@ -97,7 +97,15 @@ export default function AgentPolicyPanel({
             checked={checked("allowPromptWrite")}
             onChange={(e) => toggle({ allowPromptWrite: e.target.checked })}
           />
-          写提示词
+          写提示词及舞台
+        </label>
+        <label>
+          <input
+            type="checkbox"
+            checked={checked("allowStageRun")}
+            onChange={(e) => toggle({ allowStageRun: e.target.checked })}
+          />
+          允许舞台调用模型出词（需直接执行，可能计费）
         </label>
       </div>
       <p className="hint">
@@ -148,7 +156,8 @@ export default function AgentPolicyPanel({
         </details>
       ) : (
         <p className="hint">
-          启动 API 后可一键复制 stdio 服务器配置（内含随机会话令牌）。
+          启动 API 后可一键复制 stdio
+          服务器配置（本机自动发现，重开后无需重配）。
         </p>
       )}
       <h4>

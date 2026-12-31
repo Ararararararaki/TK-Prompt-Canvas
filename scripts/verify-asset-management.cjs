@@ -40,6 +40,8 @@ async function start() {
   win = await app.firstWindow();
   win.on("pageerror", (e) => errors.push(String(e)));
   await wait(() => window.__canvasRead?.().ready);
+  // This legacy suite exercises graph nodes. The default workspace is now the puzzle stage.
+  await win.getByRole("button", {name:"节点连线",exact:true}).click();
   const visibility = await app.evaluate(({ BrowserWindow }) => {
     const w = BrowserWindow.getAllWindows()[0];
     return {
@@ -107,6 +109,7 @@ async function start() {
       .click();
     await wait(() => window.__canvasRead().project.assets.length === 6);
 
+    await win.getByRole("button", {name:"查看所有图片",exact:true}).click();
     // Default grid + contain mode renders portrait images cleanly including % filename.
     const firstImg = win
       .getByRole("button", { name: "资源 %2026-09-04% 竖图测试_01.png", exact: true })
@@ -183,7 +186,7 @@ async function start() {
     // Place asset #1 on workflow canvas.
     await win
       .getByRole("button", { name: "资源 测试素材-02.png", exact: true })
-      .dblclick();
+      .press("Enter");
     await win.getByRole("menuitem", { name: /^仅添加图片/ }).click();
     await wait(() => window.__canvasRead().project.promptGraph.nodes.length === 1);
 

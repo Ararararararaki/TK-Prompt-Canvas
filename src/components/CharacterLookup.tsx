@@ -1,3 +1,4 @@
+import { characterLabel, seriesLabel } from "../../shared/character-localization";
 import { useEffect, useRef, useState } from "react";
 import { UserRound } from "lucide-react";
 import type { CharacterReference } from "../../shared/model";
@@ -129,11 +130,11 @@ export default function CharacterLookup({
                   )}
                 </span>
                 <span>
-                  <strong>{alias || character.name}</strong>
+                  <strong>{alias || characterLabel(character)}</strong>
                   <small>
                     {[
-                      alias && character.name,
-                      character.series ||
+                      (alias || character.localizedName) && character.name,
+                      seriesLabel(character.series) ||
                         characterSourceLabel[character.source],
                     ]
                       .filter(Boolean)

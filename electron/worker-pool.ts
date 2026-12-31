@@ -11,20 +11,31 @@ type Task = {
   settled: boolean;
   onStart?: () => void;
 };
-type Slot = { worker: InferenceWorker; task?: Task };
+type Slot = { worker: InferenceWorker; task?: Task; idle?: ReturnType<typeof setTimeout> };
 
 /** One request per process; only the owner of a request may cancel it. */
 export class WorkerPool {
   private slots: Slot[] = [];
   private queue: Task[] = [];
   private limit = 1;
-  constructor(private createWorker: () => InferenceWorker) {}
+  constructor(private createWorker: () => InferenceWorker, private idleMs=0) {}
+  setIdleMs(ms:number){
+    if(this.idleMs===ms)return;
+    this.idleMs=ms;
+    for(const slot of this.slots)if(!slot.task && slot.idle)this.armIdle(slot);
+  }
+  private armIdle(slot:Slot){
+    clearTimeout(slot.idle);
+    if(!this.idleMs)return;
+    slot.idle=setTimeout(()=>{slot.idle=undefined;if(!slot.task)slot.worker.stop()},this.idleMs);
+    slot.idle.unref?.();
+  }
   configure(limit: number) {
     if (!Number.isInteger(limit) || limit < 1 || limit > 8)
       throw Error("无效的推理并发上限");
     this.limit = limit;
     for (const slot of this.slots.slice(limit))
-      if (!slot.task) slot.worker.stop();
+      if (!slot.task) { clearTimeout(slot.idle); slot.worker.stop(); }
     this.pump();
   }
   call<T>(
@@ -57,6 +68,7 @@ export class WorkerPool {
       }
       if (!slot) return;
       const task = this.queue.shift()!;
+      clearTimeout(slot.idle);
       slot.task = task;
       const active = slot;
       void Promise.resolve()
@@ -76,6 +88,8 @@ export class WorkerPool {
         .finally(() => {
           task.settled = true;
           active.task = undefined;
+          if(this.slots.indexOf(active)>=this.limit)active.worker.stop();
+          else this.armIdle(active);
           this.pump();
         });
     }
@@ -101,6 +115,6 @@ export class WorkerPool {
       ...this.slots.flatMap((s) => (s.task ? [s.task.owner] : [])),
     ]))
       this.cancel(owner, reason);
-    for (const slot of this.slots) if (!slot.task) slot.worker.stop(reason);
+    for (const slot of this.slots) {clearTimeout(slot.idle);if (!slot.task) slot.worker.stop(reason);}
   }
 }

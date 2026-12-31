@@ -25,6 +25,7 @@ export const maxBodyBytes = 2 * 1024 * 1024;
 export type AgentPolicy = {
   /** 本会话是否允许直接执行（否则只能提计划）。 */
   direct: boolean;
+  allowStageRun?: boolean;
   allowDelete: boolean;
   allowCanvasResize: boolean;
   allowPromptWrite: boolean;
@@ -32,6 +33,7 @@ export type AgentPolicy = {
 
 export const defaultPolicy: AgentPolicy = {
   direct: false,
+  allowStageRun: false,
   allowDelete: true,
   allowCanvasResize: true,
   allowPromptWrite: true,
@@ -50,6 +52,7 @@ export const executeRequestSchema = z.object({
 export type ExecuteRequest = z.infer<typeof executeRequestSchema>;
 
 export type ExecuteResult = {
+ problems?:string[];
   ok: true;
   /** true 表示命令已经在画布上生效（可直接撤销）。 */
   applied: boolean;
@@ -76,7 +79,7 @@ export type AgentAudit = {
   dryRun: boolean;
   revisionBefore: string;
   revisionAfter: string;
-  ops: Op[];
+  ops: (Op | z.infer<typeof import("./stage").stageOp>)[];
   commands: Command[];
   status: "applied" | "preview" | "failed";
   changed: string;
@@ -96,6 +99,7 @@ export function guardCommands(
   project: Project,
   commands: Command[],
   policy: AgentPolicy,
+  approvedAssets = new Set<string>(),
 ) {
   if (!commands.length) fail("没有可执行的命令");
   if (commands.length > maxCommands)
@@ -103,6 +107,10 @@ export function guardCommands(
   const assetIds = new Set(project.assets.map((a) => a.id));
   for (const c of commands) {
     switch (c.kind) {
+      case "asset-folders":
+      case "asset-folder-import":
+        fail("素材目录仅在本地素材库中整理");
+        break;
       case "generation":
         fail("Agent 不能修改生成配置；生图必须由人在界面确认");
         break;
@@ -116,11 +124,24 @@ export function guardCommands(
       case "canvas":
         if (!policy.allowCanvasResize) fail("当前策略不允许修改画布尺寸或背景");
         break;
+      case "materials":
+      case "prompt-graph":
+        if (!policy.allowPromptWrite) fail("当前策略不允许修改舞台");
+        if (
+          c.kind === "prompt-graph" &&
+          !policy.allowDelete &&
+          project.promptGraph.edges.some(
+            (e) =>
+              !c.graph.edges.some((a) => a.from === e.from && a.to === e.to),
+          )
+        )
+          fail("当前策略不允许移除输入");
+        break;
       case "prompt":
         if (!policy.allowPromptWrite) fail("当前策略不允许修改全局提示词");
         break;
       case "add": {
-        if (c.assets.length)
+        if (c.assets.some((a) => !approvedAssets.has(a.id)))
           fail("Agent 不能导入外部素材；只能使用场景里已有的资产");
         for (const n of c.nodes)
           if (n.sourceAssetId && !assetIds.has(n.sourceAssetId))
@@ -252,6 +273,7 @@ export function capabilities({
 function opCatalog() {
   const schema = z.toJSONSchema(opSchema, { io: "input" });
   const usage: Record<string, string> = {
+ recipe:"应用起手配方","create-region":"创建区域，有 ownerNodeId 时使用图片本地像素，否则使用画布像素",transfer:"拼图方案与场景排版互送",
     place:
       "把已有素材放到画布上；x/y 省略时按列自动排布，width/height 省略时用原始尺寸",
     arrange: "把一组对象排成网格/单行/单列，可指定单元格与对齐方式",

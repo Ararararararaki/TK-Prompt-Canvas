@@ -45,6 +45,59 @@ export function diffProjects(before: Project, after: Project): PlanDiff {
   for (const key of ["canvas", "prompt", "entities", "splits"] as const)
     if (JSON.stringify(before[key]) !== JSON.stringify(after[key]))
       diff.project.push(key);
+  for (const key of ["promptGraph", "materials", "assets"] as const)
+    if (JSON.stringify(before[key]) !== JSON.stringify(after[key]))
+      diff.project.push(
+        { promptGraph: "拼图舞台", materials: "素材配方", assets: "图片资产" }[
+          key
+        ],
+      );
+  const previous = new Map(before.promptGraph.nodes.map((n) => [n.id, n]));
+  for (const node of after.promptGraph.nodes) {
+    const old = previous.get(node.id);
+    if (!old) diff.added.push({ id: node.id, name: node.label });
+    else {
+      const fields = Object.keys({ ...old, ...node }).filter(
+        (k) =>
+          JSON.stringify(Reflect.get(old, k)) !==
+          JSON.stringify(Reflect.get(node, k)),
+      );
+      if (fields.length)
+        diff.changed.push({
+          id: node.id,
+          name: node.label,
+          fields,
+          before: Object.fromEntries(
+            fields.map((k) => [k, Reflect.get(old, k)]),
+          ),
+          after: Object.fromEntries(
+            fields.map((k) => [k, Reflect.get(node, k)]),
+          ),
+        });
+    }
+  }
+  const edgeKey = (e: Project["promptGraph"]["edges"][number]) =>
+    JSON.stringify(e);
+  const prior = new Set(before.promptGraph.edges.map(edgeKey)),
+    next = new Set(after.promptGraph.edges.map(edgeKey));
+  for (const [project, other, label] of [
+    [before, next, "断开"],
+    [after, prior, "连接"],
+  ] as const) {
+    const names = new Map(
+      project.promptGraph.nodes.map((n) => [n.id, n.label]),
+    );
+    for (const edge of project.promptGraph.edges)
+      if (!other.has(edgeKey(edge)))
+        diff.project.push(
+          label +
+            " " +
+            names.get(edge.from) +
+            " → " +
+            names.get(edge.to) +
+            (edge.muted ? "（静音）" : edge.solo ? "（独听）" : ""),
+        );
+  }
   return diff;
 }
 

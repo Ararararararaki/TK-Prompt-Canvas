@@ -1,3 +1,4 @@
+import { SendPuzzle } from "./Fusion";
 import { useRef, useState } from "react";
 import {
   Archive,
@@ -78,6 +79,7 @@ export function PromptField({
     />
   );
 }
+import { compileScene as layoutIssues } from "../../shared/moss/adapter";
 export default function PromptInspector({ id }: { id: string }) {
   const p = useStore((s) => s.project),
     [entityName, setEntityName] = useState("");
@@ -96,6 +98,21 @@ export default function PromptInspector({ id }: { id: string }) {
         <span className="muted">1 个选中</span>
       </div>
       <div className="inspector-properties">
+        <div>
+          <SendPuzzle />
+          {source && !region && (
+            <button
+              title="将当前图片裁切范围发送到已配置的视觉模型"
+              onClick={() =>
+                window.dispatchEvent(
+                  new CustomEvent("layout:split", { detail: n.id }),
+                )
+              }
+            >
+              AI 拆区域
+            </button>
+          )}
+        </div>
         <div className="target-heading">
           {source && (
             <img src={`tkasset://image/${source.id}`} draggable={false} />
@@ -180,28 +197,35 @@ export default function PromptInspector({ id }: { id: string }) {
                 </>
               )}
             </div>
-            {!region && (n.kind === "prompt" || n.kind === "region") && (
-              <PromptField
-                label="卡片内容"
-                value={n.text}
-                onCommit={(text) => update({ text })}
-              />
-            )}
+            {!region &&
+              n.layoutLabel !== "text" &&
+              (n.kind === "prompt" || n.kind === "region") && (
+                <PromptField
+                  label="卡片内容"
+                  value={n.text}
+                  onCommit={(text) => update({ text })}
+                />
+              )}
             <div className="prompt-meta-row">
-              <select
+              <div
+                role="group"
                 aria-label="Layout 元素类型"
-                value={n.layoutLabel}
-                onChange={(e) =>
-                  update({
-                    layoutLabel: e.target.value as SceneNode["layoutLabel"],
-                  })
-                }
+                style={{ display: "flex", flexWrap: "wrap" }}
               >
-                <option value="character">人物</option>
-                <option value="object">物体 / 区域</option>
-                <option value="text">文字</option>
-                <option value="reference">仅参考</option>
-              </select>
+                {(["character", "object", "text", "reference"] as const).map(
+                  (layoutLabel, i) => (
+                    <button
+                      key={layoutLabel}
+                      className={layoutLabel === n.layoutLabel ? "active" : ""}
+                      aria-pressed={layoutLabel === n.layoutLabel}
+                      onClick={() => update({ layoutLabel })}
+                    >
+                      {["人物", "物体", "文字", "仅参考"][i]}
+                    </button>
+                  ),
+                )}
+              </div>
+
               <label>
                 <input
                   type="checkbox"
@@ -212,13 +236,30 @@ export default function PromptInspector({ id }: { id: string }) {
               </label>
             </div>
             {n.layoutLabel === "text" && (
-              <PromptField
-                key={n.id + "text"}
-                label="实际文字"
-                value={n.text}
-                onCommit={(text) => update({ text })}
-                placeholder="逐字保留画面中的文字"
-              />
+              <>
+                <label>
+                  文字排版与样式 (caption)
+                  <PromptField
+                    label="文字排版与样式 (caption)"
+                    placeholder="字体、颜色、位置与氛围"
+                    value={n.description}
+                    onCommit={(description) => update({ description })}
+                  />
+                </label>
+                {!n.text.trim() && (
+                  <small>文字区域缺少实际文字，MOSS 编译时可能漏字</small>
+                )}
+                <label>
+                  画面实际文字 (text)
+                  <PromptField
+                    key={n.id + "text"}
+                    label="画面实际文字 (text)"
+                    value={n.text}
+                    onCommit={(text) => update({ text })}
+                    placeholder="逐字保留画面中的文字"
+                  />
+                </label>
+              </>
             )}
             <label className="compact-field">
               角色 / 物体身份
@@ -486,6 +527,11 @@ export default function PromptInspector({ id }: { id: string }) {
             <Trash2 size={15} />
           </IconButton>
         </div>
+        {layoutIssues(p, { clip: true })
+          .issues.filter((i) => i.nodeIds.includes(id))
+          .map((i, k) => (
+            <small key={k}>{i.message}</small>
+          ))}
       </div>
     </aside>
   );

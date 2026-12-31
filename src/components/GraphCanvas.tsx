@@ -1,3 +1,5 @@
+import {mainTagSource} from "../../shared/prompt-graph";
+import { characterLabel } from "../../shared/character-localization";
 import { openHistory, type HistoryView } from "./PromptHistory";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -26,6 +28,9 @@ import QuickImagePrompt, { type QuickImageRequest } from "./QuickImagePrompt";
 import {displayName} from "./StudioTools";
 import GraphPuzzleStage from "./GraphPuzzleStage";
 import GraphInputSwitch from "./GraphInputSwitch";
+import WdFilterEditor from "./WdFilterEditor";
+import { ImageTagSourceControl } from "./StageTagFilter";
+import { TagSourceEvidence } from "./TagSourceEvidence";
 import { roleLabels, roleHelp } from "./graph-roles";
 import {
   Archive,
@@ -104,6 +109,7 @@ import {
   graphGallerySize,
   graphInputs,
   graphNodeStatus,
+  usesLocalTagOutput,
   graphNodeText,
   graphOutputSize,
   graphTask,
@@ -513,20 +519,21 @@ function GraphDetails({
         })()}
       {node.kind === "reference" && node.source.kind === "character" && (
         <div className="graph-character">
-          <strong>{node.source.character.name}</strong>
+          <strong>{characterLabel(node.source.character)}</strong>
           <span>{node.source.character.trigger}</span>
         </div>
       )}
       {node.kind !== "reference" && (
         <>
-          {direct && (
+          {!studio && direct && (
             <section className="graph-original">
               <strong title={roleHelp.replacement}>
                 原始构图 · {direct.anchor?.label ?? "接入图片或提示词"}
               </strong>
             </section>
           )}
-          {direct && <ReplacementPicker target={node} replacement={direct} />}
+          {!studio && direct && <ReplacementPicker target={node} replacement={direct} />}
+          {!studio&&(node.kind==="transform"||node.kind==="combine")&&<div className="stage-composition-options"><ImageTagSourceControl groupId={node.id} compact/></div>}
           {(node.kind === "transform" || node.kind === "combine") && (
             <GraphPromptSettings
               options={resolveGraphPromptOptions(node.promptOptions)}
@@ -555,14 +562,14 @@ function GraphDetails({
               }
             />
           )}
-          {direct && (
+          {!studio && direct && (
             <button
               className="graph-button graph-primary"
               disabled={
-                node.disabled || !!direct.problem || run?.state === "running"
+                node.disabled || (!!direct.problem&&!usesLocalTagOutput(project,node)) || run?.state === "running"
               }
-              title={direct.problem ?? undefined}
-              onClick={() => runCard(node.id, status === "ready")}
+              title={usesLocalTagOutput(project,node)?undefined:direct.problem??undefined}
+              onClick={() => runCard(node.id, true)}
             >
               {run?.state === "running" ? (
                 <LoaderCircle size={14} className="graph-spin" />
@@ -572,7 +579,9 @@ function GraphDetails({
               {run?.state === "running" ? "正在生成换人词" : "生成换人提示词"}
             </button>
           )}
-          <section className="graph-inputs">
+          {!studio&&(node.kind==="transform"||node.kind==="combine")&&mainTagSource(project.promptGraph,node)!=="imported"&&usesLocalTagOutput(project,node)&&
+            <WdFilterEditor key={node.id} value={node.wdFilter} change={wdFilter=>changeNode(node.id,item=>item.kind==="combine"||item.kind==="transform"?{...item,wdFilter}:item)}/>}
+          {!studio && <section className="graph-inputs">
             <strong>从这些卡片接收内容</strong>
             {upstream.map((id, index) => {
               const source = graph.nodes.find((item) => item.id === id);
@@ -673,10 +682,21 @@ function GraphDetails({
               connected={upstream}
               onChoose={(source) => connectGraphNodes(source.id, node.id)}
             />
-          </section>
+          </section>}
           {(node.kind === "transform" || node.kind === "combine") && (
             <div className="graph-instruction">
-              <label>{studio?"默认要求 · 本步要求":direct ? "额外修改" : "本步要求"}</label>
+              <div className="graph-prompt-row" style={{justifyContent:"space-between",alignItems:"center"}}>
+                <label>{studio?"默认要求":direct ? "额外修改" : "本步要求"}</label>
+                <label className="graph-prompt-toggle" title="关闭仅暂停默认要求，文本和预设保留；本次要求仍生效。">
+                  <input type="checkbox" aria-label="启用默认要求" checked={node.instructionEnabled!==false}
+                    onChange={e=>{
+                      if(!commitDraft())return;
+                      const instructionEnabled=e.target.checked?undefined:false;
+                      changeNode(node.id,item=>item.kind==="combine"||item.kind==="transform"?{...item,instructionEnabled}:item);
+                    }} />
+                  启用
+                </label>
+              </div>
               <GraphInstructionPresets
                 inputRef={instructionInput}
                 name={direct ? "额外修改" : "本步要求"}
@@ -765,27 +785,8 @@ function GraphDetails({
               {!node.manual &&
                 status === "ready" &&
                 !!node.result?.wd14?.length && (
-                  <details className="graph-wd-evidence">
-                    <summary>WD14 初始标签</summary>
-                    {node.result.wd14.map((source, index) => (
-                      <div key={index}>
-                        <strong>
-                          {project.assets.find(
-                            (asset) => asset.id === source.assetId,
-                          )?.name ?? `来源图 ${index + 1}`}
-                        </strong>
-                        <small>
-                          {source.characters.length
-                            ? source.characters.join(", ")
-                            : "未达到角色识别阈值，可连接角色卡指定身份"}
-                          {source.cached ? " · 缓存" : ""}
-                        </small>
-                        {!!source.tags.length && (
-                          <p>{source.tags.join(", ")}</p>
-                        )}
-                      </div>
-                    ))}
-                  </details>
+                  <TagSourceEvidence sources={node.result.wd14} tokenInfo={node.result.tokenInfo}
+                    displayName={(source,index)=>project.assets.find(a=>a.id===source.assetId)?.name??"来源图 "+(index+1)}/>
                 )}
               {!studio && <>
               {(run?.state === "failed" || (failure && !run)) && (
@@ -806,7 +807,7 @@ function GraphDetails({
                       run?.state === "running" ||
                       (!upstream.length && !node.manual)
                     }
-                    onClick={() => runCard(node.id, status === "ready")}
+                    onClick={() => runCard(node.id, true)}
                   >
                     {run?.state === "running" ? (
                       <LoaderCircle size={14} className="graph-spin" />
@@ -989,7 +990,7 @@ export default function GraphCanvas({
     commitDraft();
     onSelection(next);
   }
-  function runCard(id: string, force = false) {
+  function runCard(id: string, force = true) {
     if (commitDraft()) void runPromptGraph(id, force);
   }
   const setSelected = (id: string | null) => setSelection(id ? [id] : []);
@@ -1860,7 +1861,7 @@ export default function GraphCanvas({
     return (
       !node.disabled &&
       node.kind !== "reference" &&
-      !graphReplacementInputs(graph, node)?.problem &&
+      (usesLocalTagOutput(project,node)||!graphReplacementInputs(graph, node)?.problem) &&
       (inputs.length > 0 || !!node.manual) &&
       statuses[node.id]?.state !== "running"
     );
@@ -2785,9 +2786,9 @@ export default function GraphCanvas({
                                 !node.manual)
                             }
                             onClick={() =>
-                              replacement?.problem
+                              replacement?.problem&&!usesLocalTagOutput(project,node)
                                 ? select(node)
-                                : runCard(node.id, status === "ready")
+                                : runCard(node.id, true)
                             }
                           >
                             {node.kind === "output"

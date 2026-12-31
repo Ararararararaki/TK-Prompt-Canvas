@@ -1,3 +1,5 @@
+import { characterLabel, seriesLabel } from "../../shared/character-localization";
+import { stageCardArt } from "./StageCardArt";
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import {
   ChevronLeft,
@@ -69,6 +71,7 @@ function startPuzzleDrag(
       payload,
       label,
       sublabel,
+      thumb: payload.kind === "character" ? stageCardArt(undefined, payload.character.thumb) : undefined,
       accent,
       x: ev.clientX,
       y: ev.clientY,
@@ -110,11 +113,11 @@ function CharacterCardItem({
   const alias = /\p{Script=Han}/u.test(match)
     ? ref.aliases?.find((value) => value === match)
     : undefined;
-  const displayName = alias || name;
+  const displayName = alias || characterLabel(ref) || name;
   const sub =
-    alias && alias !== name
-      ? name + (ref.series ? " · " + ref.series : "")
-      : ref.series || characterSourceLabel[ref.source];
+    displayName !== name
+      ? name + (ref.series ? " · " + seriesLabel(ref.series) : "")
+      : seriesLabel(ref.series) || characterSourceLabel[ref.source];
   const accent = characterAccent(ref.id);
 
   function triggerQuickAdd(sourceEl: HTMLElement | null) {
@@ -148,7 +151,7 @@ function CharacterCardItem({
       }
       aria-label={`人物 ${ref.name}`}
       draggable={!inPuzzle}
-      title={`${alias && alias !== name ? alias + " / " : ""}${name} · ${ref.series}\n${characterSourceLabel[ref.source]} · ${ref.id}\n${ref.features.slice(0, 12).join(", ")}\n${inPuzzle ? "拖到舞台主图落左/中/右，或点 + 飞入当前组" : "双击或拖入画布"}`}
+      title={`${displayName !== name ? displayName + " / " : ""}${name} · ${seriesLabel(ref.series,true)}\n${characterSourceLabel[ref.source]} · ${ref.id}\n${ref.features.slice(0, 12).join(", ")}\n${inPuzzle ? "拖到舞台主图落左/中/右，或点 + 飞入当前组" : "双击或拖入画布"}`}
       onPointerDown={(e) => {
         if (!inPuzzle) return;
         startPuzzleDrag(
@@ -440,7 +443,7 @@ export default function CharacterBrowser({ query }: { query: string }) {
             <option value="">所有作品</option>
             {page?.series.map((s) => (
               <option key={s.name} value={s.name}>
-                {s.name} · {s.count}
+                {seriesLabel(s.name,true)} · {s.count}
               </option>
             ))}
           </select>
@@ -520,14 +523,14 @@ export default function CharacterBrowser({ query }: { query: string }) {
                     key={ch.id}
                     type="button"
                     className="character-pill"
-                    title={`${ch.name} · ${ch.series || ch.id}\n拖动落位，单击飞入当前组`}
+                    title={`${ch.name} · ${seriesLabel(ch.series,true) || ch.id}\n拖动落位，单击飞入当前组`}
                     onPointerDown={(e) => {
                       if (!inPuzzle) return;
                       startPuzzleDrag(
                         e,
                         { kind: "character", character: ch },
                         ch.name,
-                        ch.series,
+                        seriesLabel(ch.series),
                         accent,
                       );
                     }}
@@ -555,7 +558,7 @@ export default function CharacterBrowser({ query }: { query: string }) {
                       className="preset-color-dot"
                       style={{ background: accent }}
                     />
-                    <span>{ch.name}</span>
+                    <span>{characterLabel(ch)}</span>
                   </button>
                 );
               })}

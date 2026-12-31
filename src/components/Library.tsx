@@ -1,3 +1,4 @@
+import { Cards } from "./Fusion";
 import { useEffect, useState } from "react";
 import { FolderInput, ImagePlus, Search, Images } from "lucide-react";
 import { isLibraryAsset } from "../../shared/model";
@@ -11,8 +12,10 @@ import GraphNodePresetLibrary from "./GraphNodePresetLibrary";
 import ToolkitGallery from "./ToolkitGallery";
 import TagSearchInput from "./TagSearchInput";
 
-type LibraryTab = "assets" | "gallery" | "characters" | "presets" | "objects";
+type LibraryTab =
+  "cards" | "assets" | "gallery" | "characters" | "presets" | "objects";
 const libraryTabs: LibraryTab[] = [
+  "cards",
   "assets",
   "gallery",
   "characters",
@@ -40,6 +43,7 @@ export default function Library({
     busy = useStore((s) => s.busy),
     [tab, setTab] = useState<LibraryTab>(readLibraryTab),
     [queries, setQueries] = useState<Record<LibraryTab, string>>({
+      cards: "",
       assets: "",
       gallery: "",
       characters: "",
@@ -114,6 +118,13 @@ export default function Library({
         >
           物件
         </button>
+        <button
+          aria-pressed={tab === "cards"}
+          className={tab === "cards" ? "active" : ""}
+          onClick={() => pickTab("cards")}
+        >
+          卡片
+        </button>
         <div className="resource-actions">
           <button
             className="icon-button"
@@ -149,32 +160,39 @@ export default function Library({
         />
       ) : (
         tab !== "gallery" && (
-          <div className={"resource-query resource-query-"+tab} >
-          <label className="search library-search-compact">
-            <Search size={13} />
-            <input
-              aria-label="搜索资源"
-              value={query}
-              onChange={(e) => {
-                const value = e.target.value;
-                setQueries((current) => ({ ...current, [tab]: value }));
-              }}
-              placeholder={
-                tab === "objects"
-                  ? "搜索物件、标签…"
-                  : tab === "presets"
-                    ? "搜索节点预设、人物组、额外修改或模板…"
-                    : "搜索项目素材…"
-              }
-            />
-          </label>
-          {tab==="assets"&&<div id="asset-filter-anchor"/>}
+          <div className={"resource-query resource-query-" + tab}>
+            <label className="search library-search-compact">
+              <Search size={13} />
+              <input
+                aria-label="搜索资源"
+                value={query}
+                onChange={(e) => {
+                  const value = e.target.value;
+                  setQueries((current) => ({ ...current, [tab]: value }));
+                }}
+                placeholder={
+                  tab === "cards"
+                    ? "搜索卡片、文字、备注…"
+                    : tab === "objects"
+                      ? "搜索物件、标签…"
+                      : tab === "presets"
+                        ? "搜索节点预设、人物组、额外修改或模板…"
+                        : "搜索项目素材…"
+                }
+              />
+            </label>
+            {tab === "assets" && <div id="asset-filter-anchor" />}
           </div>
         )
       )}
       <div className="library-content">
-        {tab === "assets" ? (
-          <AssetBrowser query={query} clearQuery={()=>setQueries(prev=>({...prev,assets:""}))} />
+        {tab === "cards" ? (
+          <Cards query={query} />
+        ) : tab === "assets" ? (
+          <AssetBrowser
+            query={query}
+            clearQuery={() => setQueries((prev) => ({ ...prev, assets: "" }))}
+          />
         ) : tab === "gallery" ? (
           <ToolkitGallery key={p.id} />
         ) : tab === "characters" ? (

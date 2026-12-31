@@ -1,3 +1,11 @@
+import {mainTagSource} from "../../shared/prompt-graph";
+import WdFilterEditor from "./WdFilterEditor";
+import { characterLabel, seriesLabel } from "../../shared/character-localization";
+import { StageCardArt, stageCardArt } from "./StageCardArt";
+import { ImageTagSourceControl } from "./StageTagFilter";
+import { TagSourceEvidence } from "./TagSourceEvidence";
+import {sendLayout} from "./Fusion"
+import {stageFocusHistory} from "../core/workbench-drop"
 import {Stepper,HistoryDrawer,openHistory,type HistoryView} from "./PromptHistory";
 import {useHistory,loadHistory,boardKey,imageKey,sameGroup,saveVersion,type PromptHistoryRecord} from "../core/prompt-history";
 import { DrawerGrip, FilterMenu, displayName } from "./StudioTools";
@@ -41,7 +49,7 @@ import {
   graphCharacterGroupsSchema,
   saveGraphPreset,
 } from "../../shared/graph-presets";
-import { graphRoles, type GraphRole } from "../../shared/prompt-graph";
+import { graphRoles, usesLocalTagOutput, type GraphRole } from "../../shared/prompt-graph";
 import { isLibraryAsset, type Asset } from "../../shared/model";
 import {
   importImages,
@@ -75,7 +83,7 @@ import {
   type PuzzleBoard,
   type PuzzleGroup,
 } from "../core/graph-puzzle";
-import { updatePromptGraph, usePromptGraphRun } from "../core/prompt-graph";
+import { cancelLocalPromptGraph, updatePromptGraph, usePromptGraphRun } from "../core/prompt-graph";
 import { useStore } from "../core/store";
 import {
   FILMSTRIP_RANGES,
@@ -289,36 +297,50 @@ export default function GraphPuzzleStage({
     window.addEventListener("keydown", esc);
     return () => window.removeEventListener("keydown", esc);
   }, []);
-  async function deleteCard(c: Card) {
-    if (
-      !window.confirm(
-        c.live
-          ? "删除工作流节点「" +
-              c.name +
-              "」及其连线？会影响使用它的方案，可撤销。"
-          : "从" +
-              (c.assets ? "个人库" : "项目") +
-              "删除「" +
-              c.name +
-              "」？已添加的内容保留。",
-      )
-    )
-      return;
+  function canDeleteCard(c: Card) {
+    const current = useStore.getState().project;
+    return c.live
+      ? current.promptGraph.nodes.some(n => n.id === c.live?.id)
+      : c.assets
+        ? personalRows.some(row => row.id === c.id)
+        : current.materials.some(m => m.id === c.id);
+  }
+  async function deleteCards(picked: Card[]): Promise<string[]> {
+    const wanted = picked.filter(canDeleteCard);
+    if (!wanted.length) return [];
+    const liveIds = [...new Set(wanted.flatMap(c => c.live ? [c.live.id] : []))];
+    const projectIds = [...new Set(wanted.filter(c => !c.live && !c.assets).map(c => c.id))];
+    const personalIds = [...new Set(wanted.filter(c => !c.live && c.assets).map(c => c.id))];
+    const subject = wanted.length === 1 ? "「" + wanted[0].name + "」" : wanted.length + " 张所选卡片";
+    const detail = liveIds.length
+      ? "其中 " + liveIds.length + " 个工作流节点及连线会被删除，使用它们的方案会受影响，可撤销。"
+      : "已添加到方案的内容保留。";
+    if (!window.confirm("删除" + subject + "？" + detail + "\n不会删除原始图片文件。")) return [];
+    const done: string[] = [];
     try {
-      if (c.live) {
-        if (!removeGraphCards([c.live.id])) return;
-      } else if (c.assets) {
-        await window.desktop.removePersonalMaterial(c.id);
-        reloadPersonal();
-      } else
-        useStore.getState().command({
+      if (liveIds.length && removeGraphCards(liveIds)) done.push(...liveIds);
+      if (projectIds.length) {
+        const state = useStore.getState();
+        if (state.command({
           kind: "materials",
-          materials: project.materials.filter((m) => m.id !== c.id),
-        });
-      usePuzzleHistory.getState().forget(c.id);
+          materials: state.project.materials.filter(m => !projectIds.includes(m.id)),
+        })) done.push(...projectIds);
+      }
+      for (const id of personalIds) {
+        try {
+          await window.desktop.removePersonalMaterial(id);
+          done.push(id);
+        } catch (err) {
+          useStore.getState().notify("个人库卡片删除失败：" + String(err));
+        }
+      }
+      if (personalIds.length) reloadPersonal();
+      done.forEach(id => usePuzzleHistory.getState().forget(id));
+      if (done.length) useStore.getState().notify("已删除 " + done.length + " 张卡片");
     } catch (err) {
       useStore.getState().notify(String(err));
     }
+    return done;
   }
   const [filmSearch, setFilmSearch] = useState<string>(memory.search ?? "");
   const [recent, setRecent] = useState<boolean>(!!memory.recent);
@@ -350,6 +372,23 @@ export default function GraphPuzzleStage({
   );
   const [swapFromId, setSwapFromId] = useState("");
   const [swapToId, setSwapToId] = useState("");
+  useEffect(()=>{
+    const focus=(event:Event)=>{
+      const {boardId,groupId}=(event as CustomEvent).detail
+      setActiveBoardId(boardId)
+      setActiveGroupByBoard(prev=>({...prev,[boardId]:groupId}))
+    }
+    window.addEventListener("agent:focus",focus)
+    return ()=>window.removeEventListener("agent:focus",focus)
+  },[])
+  useEffect(()=>{
+    const focus=stageFocusHistory.get(project.promptGraph)
+    if(focus?.boardId&&focus.groupId){
+      const {boardId,groupId}=focus
+      setActiveBoardId(boardId)
+      setActiveGroupByBoard(prev=>({...prev,[boardId]:groupId}))
+    }
+  },[project.promptGraph])
   const [savingGroupId, setSavingGroupId] = useState<string | null>(null);
   const [savePackName, setSavePackName] = useState("");
   const [savePackBusy, setSavePackBusy] = useState(false);
@@ -422,6 +461,7 @@ export default function GraphPuzzleStage({
     usePuzzleBus
       .getState()
       .setActive(activeBoard?.imageNode.id ?? null, activeGroup?.id ?? null);
+    if(activeBoard&&activeGroup)stageFocusHistory.set(project.promptGraph,{boardId:activeBoard.imageNode.id,groupId:activeGroup.id})
   }, [activeBoard?.imageNode.id, activeGroup?.id]);
 
   // 队列显示范围：0 = 全部；否则只显示最近 N 张，当前主图始终保留。
@@ -547,7 +587,7 @@ export default function GraphPuzzleStage({
       id: "card:" + c.id,
       label: c.name,
       sublabel: c.note || c.categories.join(" / "),
-      thumb: c.assetId ? "tkasset://image/" + c.assetId : undefined,
+      thumb: stageCardArt(c.assetId, c.characterThumb),
       payload: samples.some((sample) => sample.id === c.id)
         ? { kind: "material", id: "sample:" + c.id, label: c.name, assetId: c.assetId }
         : payloadFor(c),
@@ -1004,8 +1044,9 @@ export default function GraphPuzzleStage({
         recordHistory({
           id: `char:${payload.character.id}`,
           label: payload.character.name,
-          sublabel: payload.character.series || "角色",
+          sublabel: seriesLabel(payload.character.series) || "角色",
           accent: characterAccent(payload.character.id),
+          thumb: stageCardArt(undefined, payload.character.thumb),
           payload,
         });
       }
@@ -1116,7 +1157,7 @@ export default function GraphPuzzleStage({
           accent: characterAccent(payload.preset.id),
           payload,
         });
-        useStore.getState().notify(`已追加额外修改「${payload.preset.name}」`);
+        useStore.getState().notify(`已应用要求预设「${payload.preset.name}」`);
       }
       return;
     }
@@ -1265,9 +1306,18 @@ export default function GraphPuzzleStage({
       const items = [
         ...zone.querySelectorAll<HTMLElement>("[data-puzzle-item]"),
       ];
-      for (let i = 0; i < items.length; i++) {
-        const r = items[i].getBoundingClientRect();
-        if (x < r.left + r.width * 0.5 && y < r.bottom + 14) return i;
+      const boxes = items.map((el) => el.getBoundingClientRect());
+      // Row first, then horizontal midpoint; trailing whitespace still targets
+      // the end of that row, not the end of the entire list.
+      for (let start = 0; start < boxes.length;) {
+        let end = start + 1;
+        while (end < boxes.length && Math.abs(boxes[end].top - boxes[start].top) < 3) end++;
+        if (end === boxes.length || y < (boxes[end - 1].bottom + boxes[end].top) / 2) {
+          for (let i = start; i < end; i++)
+            if (x < boxes[i].left + boxes[i].width / 2) return i;
+          return end;
+        }
+        start = end;
       }
       return items.length;
     }
@@ -1460,6 +1510,18 @@ export default function GraphPuzzleStage({
     }
   }
 
+  const [copyingRequest,setCopyingRequest]=useState("");
+  async function copyAIRequest(group:PuzzleGroup){
+    if(copyingRequest)return;
+    setCopyingRequest(group.id);
+    try{
+      const request=await window.desktop.promptGraphCopyRequest(useStore.getState().project,group.id);
+      await window.desktop.copyText(request.text);
+      useStore.getState().notify("已复制 AI 请求"+(request.wdImages?" · 已附 "+request.wdImages+" 张图的 WD14 标签":"")+(request.missingWd.length?" · 图 "+request.missingWd.join("、")+" 未取得标签，请检查 WD14 模型和图片":"")+(request.images?"；请按文中编号附上 "+request.images+" 张参考图":""));
+    }catch(e){useStore.getState().notify("复制 AI 请求失败："+(e instanceof Error?e.message:String(e)))}
+    finally{setCopyingRequest("")}
+  }
+
   async function copyPrompt(group: PuzzleGroup) {
     const text = group.text.trim();
     if (!text) return;
@@ -1544,6 +1606,7 @@ export default function GraphPuzzleStage({
   function actionBar(group: PuzzleGroup) {
     if (!activeBoard) return null;
     const isRunning = statuses[group.id]?.state === "running";
+    const localRun = statuses[group.id]?.localOnly === true;
     return (
       <div className="puzzle-foot-btns stage-action-bar" role="group" aria-label="当前组合操作">
         <button type="button" className="graph-button stage-jump" title="定位本组最终提示词"
@@ -1567,6 +1630,11 @@ export default function GraphPuzzleStage({
           )}
           {copiedId === group.id ? "已复制" : "复制"}
         </button>
+        <button type="button" className="graph-button" disabled={!!copyingRequest}
+          title="复制本组将发送给 AI 的完整提问，含当前要求、素材及预设；按设置附本地 WD14 标签，不调用在线 AI"
+          onClick={()=>void copyAIRequest(group)}>
+          {copyingRequest===group.id?<LoaderCircle size={12} className="spin"/>:<Copy size={12}/>} 复制 AI 请求
+        </button><button className="graph-button" onClick={()=>sendLayout(group.imageNodeId,group.id)}>送到场景排版</button>
         <button
           type="button"
           className="graph-button"
@@ -1591,9 +1659,14 @@ export default function GraphPuzzleStage({
         <button
           type="button"
           className="graph-button graph-primary"
-          disabled={isRunning || !!group.problem}
-          title={group.problem ?? "运行本组提示词"}
+          disabled={isRunning ? !localRun : !!group.problem}
+          title={isRunning && localRun ? "取消本地打标" : group.problem ?? "重新组合提示词。WD14 按设置复用分数，导入标签和人物库标签直接读取。"}
           onClick={() => {
+            if (isRunning && localRun) {
+              void cancelLocalPromptGraph(group.id);
+              return;
+            }
+
             if (group.node.manual) {
               if (
                 !window.confirm(
@@ -1607,18 +1680,17 @@ export default function GraphPuzzleStage({
             setPoints(prev=>({...prev,[JSON.stringify([boardKey(activeBoard),group.id])]:""}));
             onRunCard(
               group.id,
-              !!group.node.manual ||
-                group.status === "ready",
+              true,
             );
           }}
         >
           {isRunning ? (
-            <LoaderCircle size={12} className="spin" />
+            localRun ? <X size={12} /> : <LoaderCircle size={12} className="spin" />
           ) : (
             <Play size={12} />
           )}
           {isRunning
-            ? "生成中…"
+            ? localRun ? "取消打标" : "生成中…"
             : group.text
               ? "重新生成"
               : "生成提示词"}
@@ -1800,6 +1872,8 @@ export default function GraphPuzzleStage({
           reload={reloadPersonal}
           close={() => setEditor(null)}
           details={onOpenDetails}
+          canRemove={canDeleteCard}
+          remove={deleteCards}
         />
       )}
       {/* Main image history */}
@@ -2139,9 +2213,9 @@ export default function GraphPuzzleStage({
                     替换当前主图
                   </button>
                 )}
-                {!menu.hero && !menu.lane && allCards.some(c => c.id === menu.card.id) && <button
+                {!menu.hero && !menu.lane && canDeleteCard(menu.card) && <button
                   style={{ color: "var(--danger)" }}
-                  onClick={() => void deleteCard(menu.card)}
+                  onClick={() => void deleteCards([menu.card])}
                 >
                   {menu.card.live ? "删除工作流节点" : "删除卡片"}
                 </button>}
@@ -2475,6 +2549,7 @@ export default function GraphPuzzleStage({
                   const expanded = group.id === activeGroup?.id;
                   const run = statuses[group.id];
                   const isRunning = run?.state === "running";
+                  const localOnly = usesLocalTagOutput(project,group.node);
                   const failure = group.node.lastFailure;
                   const collapseDropKey = `collapsed-group:${activeBoard.imageNode.id}:${group.id}:`;
                   const charsDropKey = `chars:${activeBoard.imageNode.id}:${group.id}:`;
@@ -2682,7 +2757,15 @@ export default function GraphPuzzleStage({
                             ))}
                         </select>
                         <div className="puzzle-head-actions">
-                          {inspectorId !== group.id && (
+                          {localOnly ? (
+                            <button
+                              type="button"
+                              className="graph-button"
+                              aria-label="仅标签"
+                              title="调整本地打标设置"
+                              onClick={() => onOpenDetails(group.id, true)}
+                            >仅标签</button>
+                          ) : inspectorId !== group.id && (
                             <select
                               className="puzzle-role-select"
                               aria-label="方案 Skill"
@@ -2743,7 +2826,7 @@ export default function GraphPuzzleStage({
                           >
                             <Settings2 size={12} /> 设置 / 模型
                           </button>
-                          <FilterMenu label="方案更多操作" actions count={0}>
+                          <FilterMenu label="方案更多操作" actions count={0}><button className="graph-button" onClick={()=>sendLayout(group.imageNodeId,group.id)}>送到场景排版</button>
                             <button className="graph-button" title="保留所有槽位、隐藏状态及绑定，不含主图和本次要求"
                               onClick={() => void collectPersonal([recipeOf(project, group)])}>
                               存组合到个人库
@@ -2864,6 +2947,10 @@ export default function GraphPuzzleStage({
                           )}
                         </div>
                       )}
+                      <div className="stage-composition-options"><ImageTagSourceControl groupId={group.id} compact/>
+                        {localOnly && mainTagSource(project.promptGraph,group.node)!=="imported" && <WdFilterEditor value={group.node.wdFilter}
+                          change={wdFilter=>updatePromptGraph(g=>({...g,nodes:g.nodes.map(n=>n.id===group.id&&(n.kind==="combine"||n.kind==="transform")?{...n,wdFilter}:n)}))}/>}
+                      </div>
                       {/* Character Tag Cards Slot */}
                       <div
                         id="puzzle-char-slot"
@@ -2875,11 +2962,27 @@ export default function GraphPuzzleStage({
                           (hotDropKey === charsDropKey ? " is-hot" : "")
                         }
                       >
+                        <div className="stage-cast-head">
                         <LaneLabel
                           group={group}
                           slot="character"
                           choose={choose}
                         />
+                          <button
+                            type="button"
+                            className="puzzle-inline-add-char"
+                            title="直接搜索添加角色"
+                            onClick={() =>
+                              setAddingCharGroupId(
+                                addingCharGroupId === group.id
+                                  ? null
+                                  : group.id,
+                              )
+                            }
+                          >
+                            <Plus size={12} /> 搜角色
+                          </button>
+                        </div>
                         <div className="puzzle-slot-chips">
                           {group.characters.length === 0 && (
                             <span className="puzzle-slot-placeholder">
@@ -2928,7 +3031,7 @@ export default function GraphPuzzleStage({
                                   className="puzzle-char-chip"
                                   data-paused={item.disabled}
                                   onContextMenu={e => laneMenu(e,item.edgeFrom,"character")}
-                                  title={`${item.label}${item.character?.id ? `\n${item.character.id}` : ""}\n拖动排序或跨组迁移（按住 Alt 复制），拖到个人库保存副本，拖出空白处断开`}
+                                  title={`${item.label}${item.character?.id ? `\n${item.character.id}` : ""}\n单击编辑原卡；拖动排序或跨组迁移（按住 Alt 复制），拖到个人库保存副本，拖出空白处断开`}
                                   onPointerDown={(e) =>
                                     beginLocalDrag(
                                       e,
@@ -2943,6 +3046,7 @@ export default function GraphPuzzleStage({
                                       item.replaceTarget ||
                                         "拖动调整顺序或跨组",
                                       accent,
+                                      ()=>editById(item.edgeFrom),
                                     )
                                   }
                                 >
@@ -2963,16 +3067,10 @@ export default function GraphPuzzleStage({
                                     className="puzzle-chip-idx"
                                     style={{ background: accent }}
                                   >
-                                    {index + 1}
+                                    <StageCardArt key={stageCardArt(thumb, item.character?.thumb)}
+                                      assetId={thumb} portrait={item.character?.thumb} className="stage-actor" />
+                                    <b>{index + 1}</b>
                                   </span>
-                                  {thumb && (
-                                    <img
-                                      className="stage-actor"
-                                      src={"tkasset://image/" + thumb}
-                                      alt=""
-                                      draggable={false}
-                                    />
-                                  )}
                                   <button
                                     onPointerDown={e => {
                                       e.stopPropagation();
@@ -2981,10 +3079,12 @@ export default function GraphPuzzleStage({
                                         item.label, "拖到个人库保存副本", accent, () => editById(item.edgeFrom));
                                     }}
                                     onClick={e => { if (!e.detail) editById(item.edgeFrom); }}
+                                    title="单击编辑原卡 · 拖动复用"
+                                    aria-label={"编辑角色卡 "+item.label}
                                     type="button"
                                     className="puzzle-chip-name"
                                   >
-                                    {displayName(item.label)}
+                                    <span className="puzzle-chip-text">{displayName(item.label)}</span>
                                   </button>
                                   {activeBoard.asset && (
                                     <button
@@ -3096,20 +3196,7 @@ export default function GraphPuzzleStage({
                                 松手嵌入
                               </span>
                             )}
-                          <button
-                            type="button"
-                            className="puzzle-inline-add-char"
-                            title="直接搜索添加角色"
-                            onClick={() =>
-                              setAddingCharGroupId(
-                                addingCharGroupId === group.id
-                                  ? null
-                                  : group.id,
-                              )
-                            }
-                          >
-                            <Plus size={12} /> 搜角色
-                          </button>
+
                         </div>
 
                         {addingCharGroupId === group.id && (
@@ -3131,7 +3218,7 @@ export default function GraphPuzzleStage({
                         group={group}
                         hot={hotDropKey}
                         choose={choose}
-                        edit={editById}
+                        edit={id=>editById(id)}
                         cardMenu={laneMenu}
                         dragCard={(e, nodeId, slot, label) => beginLocalDrag(e,
                           {kind:"graph-node", nodeId, label, category:"reference", lane:slots[slot]},
@@ -3198,6 +3285,17 @@ export default function GraphPuzzleStage({
                                   {group.node.manual ? "手动锁定" : "已出词"}
                                   {!group.node.manual && group.node.result?.tokenInfo && <small style={{fontWeight:400}}> · {group.node.result.tokenInfo}</small>}
                                 </strong>
+                                {!group.node.manual && group.status === "ready" &&
+                                  !!group.node.result?.warnings?.length && (
+                                  <small
+                                    className="muted"
+                                    role="status"
+                                    title={group.node.result.warnings.join("\n")}
+                                    aria-label={group.node.result.warnings.join("；")}
+                                  >
+                                    · {group.node.result.warnings.length} 项提醒
+                                  </small>
+                                )}
                               </span>
                             ) : (
                               <span className="muted">
@@ -3234,21 +3332,14 @@ export default function GraphPuzzleStage({
                         </div>
                         {!group.node.manual && group.status === "ready" &&
                           !!group.node.result?.wd14?.length && folded !== group.id && (
-                            <details key={group.id} style={{maxHeight: 112, overflow: "auto", flexShrink: 0}}>
-                              <summary style={{cursor: "pointer"}}>WD14 初始标签</summary>
-                              {group.node.result.wd14.map((source, i) => (
-                                <div key={i} style={{lineHeight: 1.6, overflowWrap: "anywhere"}}>
-                                  {source.characters.concat(source.tags).join(", ")}
-                                </div>
-                              ))}
-                            </details>
+                            <TagSourceEvidence key={group.id} sources={group.node.result.wd14} tokenInfo={group.node.result.tokenInfo} compact/>
                           )}
                         <textarea
                           hidden={folded === group.id}
                           aria-label="编辑结果"
                           className="studio-output"
                           rows={4}
-                          data-format={graphSkillFormatOf(
+                          data-format={localOnly ? "tags" : graphSkillFormatOf(
                             resolveGraphPromptOptions(group.node.promptOptions)
                               .skill,
                           )}
@@ -3520,6 +3611,8 @@ export default function GraphPuzzleStage({
                     )
                   }
                   context={context}
+                  canRemove={canDeleteCard}
+                  remove={deleteCards}
                   apply={applyCards}
                   stage={(c) => useAsBase(c)}
                   replace={
@@ -3832,13 +3925,13 @@ export default function GraphPuzzleStage({
                         onContextMenu={e => context(e,presetCard({kind:"character",character}))}
                         type="button"
                         className="puzzle-quick-chip"
-                        title={`${character.name} · ${character.series || character.id}\n拖到主图左/中/右，或单击直接飞入当前组`}
+                        title={`${character.name} · ${seriesLabel(character.series,true) || character.id}\n拖到主图左/中/右，或单击直接飞入当前组`}
                         onPointerDown={(e) =>
                           beginLocalDrag(
                             e,
                             { kind: "character", character },
                             character.name,
-                            character.series,
+                            seriesLabel(character.series),
                             accent,
                             (rect) => {
                               flyCardToSelector(
@@ -3861,7 +3954,7 @@ export default function GraphPuzzleStage({
                         }
                       >
                         <i style={{ background: accent }} />
-                        <span>{character.name}</span>
+                        <span>{characterLabel(character)}</span>
                       </button>
                     );
                   })}

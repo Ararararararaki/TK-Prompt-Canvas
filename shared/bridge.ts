@@ -93,7 +93,7 @@ export interface DesktopBridge {
   folderPause(): Promise<ImportSummary | null>;
   folderCancel(id: string): Promise<ImportSummary | null>;
   folderResume(id: string): Promise<ImportSummary | null>;
-  folderPage(id: string, offset: number): Promise<ImportPage>;
+  folderPage(id: string, offset: number, folderOffset?: number): Promise<ImportPage>;
   objectCatalog(): Promise<ObjectCatalog>;
   objectAddLibrary(file?: string): Promise<ObjectCatalog | null>;
   objectMaterialize(key: string): Promise<Asset>;
@@ -103,6 +103,8 @@ export interface DesktopBridge {
   loraSaveGroup(group: LoraGroup): Promise<LoraGroup>;
   loraRemoveGroup(id: string): Promise<void>;
   comfyUrl(url?: string): Promise<string>;
+  aiDraftLayout(project:Project,brief:string):Promise<import("./layout-draft").LayoutResponse>;
+  aiDecomposeRegions(project:Project,nodeId:string,instruction?:string):Promise<import("./layout-draft").LayoutResponse>;
   aiConfig(): Promise<AiConfig>;
   aiSaveConfig(
     config: AiConfig,
@@ -135,12 +137,15 @@ export interface DesktopBridge {
   aiJobs(): Promise<AiJob[]>;
   aiCancel(id: string): Promise<void>;
   aiUnload(): Promise<void>;
-  promptGraphRun(project: Project, id: string): Promise<GraphInferenceReply>;
+  promptGraphRun(project: Project, id: string, freshTags?:boolean): Promise<GraphInferenceReply>;
+  promptGraphCopyRequest(project:Project,id:string):Promise<{text:string;images:number;wdImages:number;missingWd:number[]}>;
+  promptGraphCardTags(project:Project,groupId:string,fromId:string,freshTags?:boolean):Promise<import("./oc-card-tags").CardTagPreview>;
+  promptGraphCancelLocal(projectId:string,id:string):Promise<boolean>;
   characterSearch(query: string, online?: boolean): Promise<CharacterSearch>;
   characterBrowse(options: Partial<CharacterBrowse>): Promise<CharacterPage>;
   characterMaterialize(key: string): Promise<CharacterPlacement>;
   characterChooseLibrary(): Promise<string | null>;
-  agentPublish(project: Project, selection: string[]): Promise<AgentStatus>;
+  agentPublish(project: Project, selection: string[],focus?:import("./agent/stage").Focus): Promise<AgentStatus>;
   agentStatus(): Promise<AgentStatus>;
   agentStart(): Promise<AgentStatus>;
   agentStop(): Promise<AgentStatus>;

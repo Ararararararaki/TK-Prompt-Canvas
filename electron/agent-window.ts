@@ -62,8 +62,13 @@ export class WindowAgentBridge implements AgentBridge {
     }>("export", { maxEdge }, 45000);
   }
 
-  async apply(commands: Command[], summary: string) {
-    await this.request("apply", { commands, summary }, 20000);
+  async apply(
+    commands: Command[],
+    summary: string,
+    expected?: string,
+    focus?: import("../shared/agent/stage").Focus,
+  ) {
+    await this.request("apply", { commands, summary, expected, focus }, 20000);
   }
 
   /** 关闭窗口或退出前清空悬挂请求，避免计时器拖住进程。 */

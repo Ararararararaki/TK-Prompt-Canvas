@@ -1,0 +1,1972 @@
+{
+  "version": "1.0.0",
+  "categories": [
+    {
+      "id": "identity.character",
+      "label": "角色姓名",
+      "parent": "身份来源"
+    },
+    {
+      "id": "identity.copyright",
+      "label": "作品版权",
+      "parent": "身份来源"
+    },
+    {
+      "id": "identity.artist",
+      "label": "画师",
+      "parent": "身份来源"
+    },
+    {
+      "id": "subject.count",
+      "label": "人数 / 对象",
+      "parent": "身份来源"
+    },
+    {
+      "id": "subject.kind",
+      "label": "角色职业 / 属性",
+      "parent": "身份来源"
+    },
+    {
+      "id": "hair.color",
+      "label": "发色 / 渐变",
+      "parent": "头发"
+    },
+    {
+      "id": "hair.length",
+      "label": "头发长度",
+      "parent": "头发"
+    },
+    {
+      "id": "hair.style",
+      "label": "扎法 / 发型",
+      "parent": "头发"
+    },
+    {
+      "id": "hair.bangs",
+      "label": "刘海 / 侧发",
+      "parent": "头发"
+    },
+    {
+      "id": "hair.texture",
+      "label": "发丝 / 卷直",
+      "parent": "头发"
+    },
+    {
+      "id": "hair.other",
+      "label": "头发其他细节",
+      "parent": "头发"
+    },
+    {
+      "id": "eyes.color",
+      "label": "瞳色 / 虹膜",
+      "parent": "眼睛与五官"
+    },
+    {
+      "id": "eyes.shape",
+      "label": "眼型 / 眼睑",
+      "parent": "眼睛与五官"
+    },
+    {
+      "id": "eyes.pupils",
+      "label": "瞳孔形状 / 特殊瞳孔",
+      "parent": "眼睛与五官"
+    },
+    {
+      "id": "eyes.detail",
+      "label": "睫毛 / 眼部细节",
+      "parent": "眼睛与五官"
+    },
+    {
+      "id": "face.shape",
+      "label": "脸型 / 面部结构",
+      "parent": "眼睛与五官"
+    },
+    {
+      "id": "face.features",
+      "label": "鼻 / 唇 / 眉 / 五官",
+      "parent": "眼睛与五官"
+    },
+    {
+      "id": "face.makeup",
+      "label": "妆容 / 唇彩",
+      "parent": "眼睛与五官"
+    },
+    {
+      "id": "face.markings",
+      "label": "面部痣 / 纹样",
+      "parent": "眼睛与五官"
+    },
+    {
+      "id": "body.height",
+      "label": "身高",
+      "parent": "人物体貌"
+    },
+    {
+      "id": "body.build",
+      "label": "体型 / 比例",
+      "parent": "人物体貌"
+    },
+    {
+      "id": "body.skin",
+      "label": "肤色 / 肤质",
+      "parent": "人物体貌"
+    },
+    {
+      "id": "body.features",
+      "label": "身体部位",
+      "parent": "人物体貌"
+    },
+    {
+      "id": "body.markings",
+      "label": "身体痣 / 疤痕 / 纹身",
+      "parent": "人物体貌"
+    },
+    {
+      "id": "body.anatomy",
+      "label": "身体细节",
+      "parent": "人物体貌"
+    },
+    {
+      "id": "species.ears",
+      "label": "耳朵 / 兽耳",
+      "parent": "亚人 / 非人"
+    },
+    {
+      "id": "species.horns",
+      "label": "角 / 触角",
+      "parent": "亚人 / 非人"
+    },
+    {
+      "id": "species.tail",
+      "label": "尾巴",
+      "parent": "亚人 / 非人"
+    },
+    {
+      "id": "species.wings",
+      "label": "翅膀",
+      "parent": "亚人 / 非人"
+    },
+    {
+      "id": "species.halo",
+      "label": "光环",
+      "parent": "亚人 / 非人"
+    },
+    {
+      "id": "species.features",
+      "label": "种族 / 非人特征",
+      "parent": "亚人 / 非人"
+    },
+    {
+      "id": "apparel.top",
+      "label": "上衣",
+      "parent": "服装"
+    },
+    {
+      "id": "apparel.outerwear",
+      "label": "外套 / 披肩",
+      "parent": "服装"
+    },
+    {
+      "id": "apparel.bottom",
+      "label": "下装 / 裙裤",
+      "parent": "服装"
+    },
+    {
+      "id": "apparel.fullbody",
+      "label": "连身装 / 制服",
+      "parent": "服装"
+    },
+    {
+      "id": "apparel.sleeves",
+      "label": "袖子",
+      "parent": "服装"
+    },
+    {
+      "id": "apparel.neckline",
+      "label": "领型 / 领口",
+      "parent": "服装"
+    },
+    {
+      "id": "apparel.gloves",
+      "label": "手套 / 袖套",
+      "parent": "服装"
+    },
+    {
+      "id": "apparel.legwear",
+      "label": "袜子 / 腿部服装",
+      "parent": "服装"
+    },
+    {
+      "id": "apparel.footwear",
+      "label": "鞋靴",
+      "parent": "服装"
+    },
+    {
+      "id": "apparel.details",
+      "label": "服装结构 / 装饰",
+      "parent": "服装"
+    },
+    {
+      "id": "apparel.material",
+      "label": "面料 / 材质",
+      "parent": "服装"
+    },
+    {
+      "id": "apparel.pattern",
+      "label": "花纹 / 设计",
+      "parent": "服装"
+    },
+    {
+      "id": "apparel.underwear",
+      "label": "内层服饰",
+      "parent": "服装"
+    },
+    {
+      "id": "apparel.other",
+      "label": "其他服装",
+      "parent": "服装"
+    },
+    {
+      "id": "accessories.hair",
+      "label": "发饰",
+      "parent": "饰物"
+    },
+    {
+      "id": "accessories.head",
+      "label": "头饰 / 帽子",
+      "parent": "饰物"
+    },
+    {
+      "id": "accessories.eye",
+      "label": "眼镜 / 眼罩",
+      "parent": "饰物"
+    },
+    {
+      "id": "accessories.face",
+      "label": "面饰",
+      "parent": "饰物"
+    },
+    {
+      "id": "accessories.ear",
+      "label": "耳饰",
+      "parent": "饰物"
+    },
+    {
+      "id": "accessories.neck",
+      "label": "颈饰",
+      "parent": "饰物"
+    },
+    {
+      "id": "accessories.waist",
+      "label": "腰饰",
+      "parent": "饰物"
+    },
+    {
+      "id": "accessories.body",
+      "label": "其他佩饰 / 随身包",
+      "parent": "饰物"
+    },
+    {
+      "id": "pose",
+      "label": "动作 / 姿态 / 互动",
+      "parent": "姿态表情"
+    },
+    {
+      "id": "expression",
+      "label": "表情 / 视线",
+      "parent": "姿态表情"
+    },
+    {
+      "id": "background",
+      "label": "背景 / 场景",
+      "parent": "画面"
+    },
+    {
+      "id": "light",
+      "label": "光线 / 阴影",
+      "parent": "画面"
+    },
+    {
+      "id": "composition",
+      "label": "构图 / 视图",
+      "parent": "画面"
+    },
+    {
+      "id": "composition.framing",
+      "label": "景别 / 裁切",
+      "parent": "画面"
+    },
+    {
+      "id": "composition.angle",
+      "label": "拍摄方向 / 角度",
+      "parent": "画面"
+    },
+    {
+      "id": "object",
+      "label": "物件 / 道具",
+      "parent": "画面"
+    },
+    {
+      "id": "meta",
+      "label": "质量 / 元数据 / 画风",
+      "parent": "其他"
+    },
+    {
+      "id": "meta.text",
+      "label": "字符 / 签名 / 水印",
+      "parent": "其他"
+    },
+    {
+      "id": "meta.censor",
+      "label": "遮挡 / 审查",
+      "parent": "其他"
+    },
+    {
+      "id": "unknown",
+      "label": "待归类",
+      "parent": "其他"
+    }
+  ],
+  "toolkitBaseCategories": [
+    "identity.artist",
+    "background",
+    "subject.count",
+    "subject.kind",
+    "face.features",
+    "body.features",
+    "body.anatomy",
+    "apparel.other",
+    "pose",
+    "expression",
+    "composition",
+    "unknown",
+    "identity.character",
+    "identity.copyright",
+    "hair.other",
+    "species.features",
+    "meta.censor",
+    "meta.text",
+    "meta",
+    "object"
+  ],
+  "overrides": {
+    "hair_bow": "accessories.hair",
+    "hair_flower": "accessories.hair",
+    "horn_hair_ornament": "accessories.hair",
+    "hairband": "accessories.hair",
+    "scrunchie": "accessories.hair",
+    "flower_hair_ornament": "accessories.hair",
+    "barrette": "accessories.hair",
+    "mob_cap": "accessories.head",
+    "witch_hat": "accessories.head",
+    "beret": "accessories.head",
+    "fedora": "accessories.head",
+    "straw_hat": "accessories.head",
+    "top_hat": "accessories.head",
+    "cap": "accessories.head",
+    "headband": "accessories.head",
+    "fake_animal_ears": "accessories.head",
+    "fake_horns": "accessories.head",
+    "bunny_hood": "accessories.head",
+    "fake_tail": "accessories.body",
+    "fake_animal_tail": "accessories.body",
+    "fake_wings": "accessories.body",
+    "tail_bow": "accessories.body",
+    "tail_ribbon": "accessories.body",
+    "headphones": "accessories.body",
+    "eyepatch": "accessories.eye",
+    "glasses": "accessories.eye",
+    "sunglasses": "accessories.eye",
+    "glasses_on_head": "accessories.eye",
+    "earrings": "accessories.ear",
+    "wing_earrings": "accessories.ear",
+    "crystal_earrings": "accessories.ear",
+    "cat_bell": "accessories.neck",
+    "neck_bow": "accessories.neck",
+    "bowtie": "accessories.neck",
+    "ribbon_bangs": "hair.bangs",
+    "hair_between_eyes": "hair.bangs",
+    "hair_over_eye": "hair.bangs",
+    "hair_over_one_eye": "hair.bangs",
+    "hair_over_eyes": "hair.bangs",
+    "one_eye_covered": "hair.bangs",
+    "side_ponytail": "hair.style",
+    "single_braid": "hair.style",
+    "braid": "hair.style",
+    "long_hair": "hair.length",
+    "very_long_hair": "hair.length",
+    "absurdly_long_hair": "hair.length",
+    "gradient_hair": "hair.color",
+    "multicolored_hair": "hair.color",
+    "black_hair": "hair.color",
+    "white_hair": "hair.color",
+    "brown_hair": "hair.color",
+    "blonde_hair": "hair.color",
+    "blond_hair": "hair.color",
+    "blond": "hair.color",
+    "blonde": "hair.color",
+    "brunette": "hair.color",
+    "redhead": "hair.color",
+    "hair_hand": "hair.other",
+    "hair_flip": "pose",
+    "hand_in_hair": "pose",
+    "holding_hair": "pose",
+    "hair_tie_in_mouth": "pose",
+    "shirt_tug": "pose",
+    "skirt_hold": "pose",
+    "hair_pull": "pose",
+    "holding_hat": "pose",
+    "holding_hands": "pose",
+    "holding_phone": "pose",
+    "holding_shoes": "pose",
+    "long_eyelashes": "eyes.detail",
+    "glowing_eyes": "eyes.detail",
+    "eye_highlight": "eyes.detail",
+    "white_pupils": "eyes.pupils",
+    "symbol-shaped_pupils": "eyes.pupils",
+    "heart-shaped_pupils": "eyes.pupils",
+    "diamond-shaped_pupils": "eyes.pupils",
+    "slit_pupils": "eyes.pupils",
+    "aegyo_sal": "eyes.shape",
+    "anime_eyes": "eyes.shape",
+    "heterochromia": "eyes.color",
+    "multicolored_eyes": "eyes.color",
+    "brown_eyes": "eyes.color",
+    "red_eyes": "eyes.color",
+    "yellow_eyes": "eyes.color",
+    "black_eyes": "eyes.color",
+    "eyebrows_visible_through_hair": "face.features",
+    "fang": "face.features",
+    "fangs": "face.features",
+    "facial_hair": "face.features",
+    "eye_closed": "expression",
+    "one_eye_closed": "expression",
+    "half-closed_eye": "expression",
+    "blush": "expression",
+    "sweatdrop": "expression",
+    "bare_shoulders": "apparel.neckline",
+    "sailor_collar": "apparel.neckline",
+    "turtleneck": "apparel.neckline",
+    "bare_arms": "apparel.sleeves",
+    "long_sleeves": "apparel.sleeves",
+    "short_sleeves": "apparel.sleeves",
+    "sleeveless": "apparel.sleeves",
+    "detached_sleeves": "apparel.sleeves",
+    "naked_sleeves": "apparel.sleeves",
+    "naked_arms": "apparel.sleeves",
+    "barefoot": "apparel.footwear",
+    "barefoot_sandals": "apparel.footwear",
+    "shoes": "apparel.footwear",
+    "boots": "apparel.footwear",
+    "bare_legs": "apparel.legwear",
+    "thighhighs": "apparel.legwear",
+    "socks": "apparel.legwear",
+    "red_bow": "apparel.details",
+    "open_clothes": "apparel.details",
+    "silk_ribbon": "apparel.details",
+    "tailcoat": "apparel.outerwear",
+    "hoodie": "apparel.top",
+    "white_shirt": "apparel.top",
+    "dress_shirt": "apparel.top",
+    "sweater_vest": "apparel.top",
+    "maid_uniform": "apparel.fullbody",
+    "maid_costume": "apparel.fullbody",
+    "nurse_uniform": "apparel.fullbody",
+    "school_uniform": "apparel.fullbody",
+    "sailor_uniform": "apparel.fullbody",
+    "pantsuit": "apparel.fullbody",
+    "black_skirt": "apparel.bottom",
+    "witch": "subject.kind",
+    "maid": "subject.kind",
+    "knight": "subject.kind",
+    "miko": "subject.kind",
+    "ninja": "subject.kind",
+    "nurse": "subject.kind",
+    "sailor": "subject.kind",
+    "schoolgirl": "subject.kind",
+    "collarbone": "body.features",
+    "collarbones": "body.features",
+    "nail_polish": "body.markings",
+    "painted_nails": "body.markings",
+    "bodypaint": "body.markings",
+    "black_nails": "body.markings",
+    "blue_nails": "body.markings",
+    "red_nails": "body.markings",
+    "long_nails": "body.markings",
+    "dark_skin": "body.skin",
+    "animal_ear_fluff": "species.ears",
+    "animal_ears": "species.ears",
+    "cat_ears": "species.ears",
+    "black_ears": "species.ears",
+    "bunny_ears": "species.ears",
+    "wings": "species.wings",
+    "black_wings": "species.wings",
+    "crystal_wings": "species.wings",
+    "mechanical_wings": "species.wings",
+    "blurry": "composition",
+    "background_blur": "composition",
+    "full_body": "composition.framing",
+    "transparent_background": "background",
+    "no_background": "background",
+    "simple_background": "background",
+    "colorful_background": "background",
+    "watermark": "meta.text",
+    "artist_name": "meta.text",
+    "crystal": "object",
+    "flower": "object",
+    "flowers": "object",
+    "car_ears": "unknown",
+    "sweat": "expression",
+    "sweatdrops": "expression",
+    "sideways_glance": "expression",
+    "looking_away": "expression",
+    "@_@": "expression",
+    "narrowed_eyes": "eyes.detail",
+    "sleepy": "expression",
+    "surprised": "expression",
+    "neutral_face": "expression",
+    "speechless": "expression",
+    "blank_eyes": "expression",
+    "hair_flaps": "hair.bangs",
+    "forelock": "hair.bangs",
+    "cowlick": "hair.bangs",
+    "hair_vents": "hair.bangs",
+    "hair_intakes": "hair.bangs",
+    "hair_streaks": "hair.color",
+    "red_streaks": "hair.color",
+    "blue_streaks": "hair.color",
+    "black_streaks": "hair.color",
+    "single_hair_streak": "hair.color",
+    "alternate_hair_color": "hair.color",
+    "official_alternate_hair_color": "hair.color",
+    "split-color_hair": "hair.color",
+    "alternate_hair_length_(longer)": "hair.length",
+    "alternate_hair_length_(shorter)": "hair.length",
+    "hair_up": "hair.style",
+    "low-braided_long_hair": "hair.style",
+    "pompadour": "hair.style",
+    "hair_flowing_over": "hair.texture",
+    "fluffy_hair": "hair.texture",
+    "hair_tubes": "accessories.hair",
+    "hair_tube": "accessories.hair",
+    "hair_sticks": "accessories.hair",
+    "hair_stick": "accessories.hair",
+    "hair_cuffs": "accessories.hair",
+    "hair_cuff": "accessories.hair",
+    "hairbells": "accessories.hair",
+    "emblem": "accessories.body",
+    "shide": "accessories.body",
+    "vision_(genshin_impact)": "accessories.body",
+    "bandaged_neck": "accessories.neck",
+    "bandage_over_one_eye": "accessories.face",
+    "facepaint": "face.makeup",
+    "bags_under_eyes": "eyes.detail",
+    "eye_bags": "eyes.detail",
+    "glowing_eye": "eyes.detail",
+    "eyebrows": "face.features",
+    "eyebrow": "face.features",
+    "sideburns": "face.features",
+    "long_sideburns": "face.features",
+    "stubble": "face.features",
+    "beard_stubble": "face.features",
+    "goatee": "face.features",
+    "nostrils": "face.features",
+    "whiskers": "face.features",
+    "lower_teeth_only": "face.features",
+    "lipstick_mark": "face.makeup",
+    "scar_on_cheek": "face.markings",
+    "scar_across_eye": "face.markings",
+    "forehead_mark": "face.markings",
+    "whisker_markings": "face.markings",
+    "tacet_mark_(wuthering_waves)": "face.markings",
+    "belly": "body.features",
+    "shoulder_blades": "body.features",
+    "biceps": "body.features",
+    "ribs": "body.features",
+    "joints": "body.features",
+    "kneepits": "body.features",
+    "kneepit": "body.features",
+    "knees": "body.features",
+    "armpit_crease": "body.features",
+    "dimples_of_venus": "body.features",
+    "extra_digits": "body.features",
+    "fewer_digits": "body.features",
+    "giant": "body.height",
+    "giantess": "body.height",
+    "mini_person": "body.height",
+    "size_difference": "body.height",
+    "albino": "body.skin",
+    "bruise": "body.markings",
+    "cuts": "body.markings",
+    "scratches": "body.markings",
+    "scar_on_chest": "body.markings",
+    "mole_on_thigh": "body.markings",
+    "mole_on_neck": "body.markings",
+    "chibi_only": "body.build",
+    "chibi_inset": "body.build",
+    "slender_body": "body.build",
+    "athletic_body": "body.build",
+    "magical_girl": "subject.kind",
+    "rabbit_girl": "species.features",
+    "rabbit_boy": "species.features",
+    "dog_girl": "species.features",
+    "dog_boy": "species.features",
+    "mouse_girl": "species.features",
+    "cow_girl": "species.features",
+    "wolf_boy": "species.features",
+    "tiger_girl": "species.features",
+    "tiger_boy": "species.features",
+    "lion_girl": "species.features",
+    "fox_boy": "species.features",
+    "sheep_girl": "species.features",
+    "bird_girl": "species.features",
+    "shark_girl": "species.features",
+    "dragon_boy": "species.features",
+    "monster_boy": "species.features",
+    "furry_male": "species.features",
+    "furry_with_non-furry": "species.features",
+    "body_fur": "species.features",
+    "white_fur": "species.features",
+    "black_fur": "species.features",
+    "brown_fur": "species.features",
+    "yellow_fur": "species.features",
+    "grey_fur": "species.features",
+    "blue_fur": "species.features",
+    "pink_fur": "species.features",
+    "red_fur": "species.features",
+    "orange_fur": "species.features",
+    "two-tone_fur": "species.features",
+    "multicolored_fur": "species.features",
+    "kemonomimi_mode": "species.features",
+    "oni": "species.features",
+    "vampire": "species.features",
+    "ghost": "species.features",
+    "monster": "species.features",
+    "creature": "species.features",
+    "android": "species.features",
+    "cyborg": "species.features",
+    "mecha_musume": "species.features",
+    "harpy": "species.features",
+    "lamia": "species.features",
+    "taur": "species.features",
+    "merfolk": "species.features",
+    "kitsune": "species.features",
+    "erune": "species.features",
+    "draph": "species.features",
+    "miqo'te": "species.features",
+    "monster_girl": "species.features",
+    "dragon": "species.features",
+    "cat_paws": "species.features",
+    "fins": "species.features",
+    "head_fins": "species.features",
+    "pawpads": "species.features",
+    "claws": "species.features",
+    "talons": "species.features",
+    "tusks": "species.features",
+    "tail_raised": "pose",
+    "shirt_pull": "pose",
+    "hakama_skirt": "apparel.bottom",
+    "highleg_leotard": "apparel.fullbody",
+    "off-shoulder_dress": "apparel.fullbody",
+    "plugsuit_(evangelion)": "apparel.fullbody",
+    "tracen_training_uniform": "apparel.fullbody",
+    "garreg_mach_monastery_uniform": "apparel.fullbody",
+    "chaldea_master_uniform": "apparel.fullbody",
+    "roswaal_mansion_maid_uniform": "apparel.fullbody",
+    "notched_lapels": "apparel.neckline",
+    "partially_unbuttoned": "apparel.details",
+    "strap_pull": "pose",
+    "floating_clothes": "apparel.details",
+    "multicolored_clothes": "apparel.details",
+    "unworn_skirt": "apparel.details",
+    "unworn_clothes": "apparel.details",
+    "motion_lines": "composition",
+    "outside_border": "composition",
+    "emphasis_lines": "composition",
+    "speed_lines": "composition",
+    "spot_color": "composition",
+    "blue_theme": "composition",
+    "dark_persona": "composition",
+    "red_theme": "composition",
+    "green_theme": "composition",
+    "yellow_theme": "composition",
+    "black_border": "composition",
+    "zoom_layer": "composition",
+    "afterimage": "composition",
+    "side-by-side": "composition",
+    "lineup": "composition",
+    "pillarboxed": "composition",
+    "viewfinder": "composition",
+    "limited_palette": "meta",
+    "out_of_frame": "composition.framing",
+    "foot_out_of_frame": "composition.framing",
+    "eyes_out_of_frame": "composition.framing",
+    "sideways": "composition.angle",
+    "wind": "background",
+    "steam": "background",
+    "smoke": "background",
+    "evening": "background",
+    "poolside": "background",
+    "wall": "background",
+    "christmas": "background",
+    "halloween": "background",
+    "new_year": "background",
+    "birthday": "background",
+    "fantasy": "background",
+    "sparkle": "light",
+    "glint": "light",
+    "aura": "light",
+    "dark": "light",
+    "light": "light",
+    "sidelighting": "light",
+    "light_trail": "light",
+    "reflective_liquid": "light",
+    "anime_coloring": "meta",
+    "anime_artwork": "meta",
+    "contemporary": "meta",
+    "realistic": "meta",
+    "retro_artstyle": "meta",
+    "pixel_art": "meta",
+    "halftone": "meta",
+    "partially_colored": "meta",
+    "style_parody": "meta",
+    "bad_anatomy": "meta",
+    "2000s_(style)": "meta",
+    "1980s_(style)": "meta",
+    "3d": "meta",
+    "painterly": "meta",
+    "sepia": "meta",
+    "surreal": "meta",
+    "glitch": "meta",
+    "colorful": "meta",
+    "muted_color": "meta",
+    "spoken_ellipsis": "meta.text",
+    "spoken_question_mark": "meta.text",
+    "spoken_exclamation_mark": "meta.text",
+    "spoken_squiggle": "meta.text",
+    "spoken_character": "meta.text",
+    "spoken_musical_note": "meta.text",
+    "sound_effects": "meta.text",
+    "page_number": "meta.text",
+    "company_name": "meta.text",
+    "bug": "object",
+    "candy": "object",
+    "cake": "object",
+    "tray": "object",
+    "fish": "object",
+    "swim_ring": "object",
+    "red_rose": "object",
+    "paper": "object",
+    "innertube": "object",
+    "card": "object",
+    "strawberry": "object",
+    "skull": "object",
+    "branch": "object",
+    "snake": "object",
+    "sunflower": "object",
+    "bush": "object",
+    "teapot": "object",
+    "bench": "object",
+    "shell": "object",
+    "magic_circle": "object",
+    "orb": "object",
+    "pillow_hug": "pose",
+    "torpedo": "object",
+    "crow": "object",
+    "penguin": "object",
+    "starfish": "object",
+    "stick": "object",
+    "chick": "object",
+    "macaron": "object",
+    "bear": "object",
+    "tomato": "object",
+    "lemon": "object",
+    "circle": "object",
+    "pizza": "object",
+    "parfait": "object",
+    "sandwich": "object",
+    "cupcake": "object",
+    "duck": "object",
+    "cheese": "object",
+    "sushi": "object",
+    "banana": "object",
+    "cream": "object",
+    "chicken": "object",
+    "broken_glass": "object",
+    "mochi": "object",
+    "soda_can": "object",
+    "lotus": "object",
+    "flower_symbol": "object",
+    "seiza": "pose",
+    "flying": "pose",
+    "on_couch": "pose",
+    "talking": "pose",
+    "singing": "pose",
+    "under_covers": "pose",
+    "battle": "pose",
+    "exercising": "pose",
+    "feeding": "pose",
+    "recording": "pose",
+    "cooking": "pose",
+    "playing_games": "pose",
+    "playing_video_games": "pose",
+    "chewing_gum": "pose",
+    "in_container": "pose",
+    "in_box": "pose",
+    "on_throne": "pose",
+    "flexible": "pose",
+    "behind_another": "pose",
+    "arms_up": "pose",
+    "standing_on_one_leg": "pose",
+    "head_tilt": "pose",
+    "siblings": "subject.kind",
+    "sisters": "subject.kind",
+    "brothers": "subject.kind",
+    "twins": "subject.kind",
+    "gyaru": "subject.kind",
+    "idol": "subject.kind",
+    "yandere": "subject.kind",
+    "tsundere": "subject.kind",
+    "waitress": "subject.kind",
+    "race_queen": "subject.kind",
+    "policewoman": "subject.kind",
+    "dancer": "subject.kind",
+    "magical_boy": "subject.kind",
+    "androgynous": "subject.kind",
+    "mature_female": "subject.kind",
+    "mature_male": "subject.kind",
+    "breath": "expression",
+    "heart_shaped_pupils": "eyes.pupils",
+    "star-shaped_pupils": "eyes.pupils",
+    "star_shaped_pupils": "eyes.pupils",
+    "diamond_shaped_pupils": "eyes.pupils",
+    "vertical_pupils": "eyes.pupils",
+    "round_pupils": "eyes.pupils",
+    "solid_circle_pupils": "eyes.pupils",
+    "flower-shaped_pupils": "eyes.pupils",
+    "flower_shaped_pupils": "eyes.pupils",
+    "cross-shaped_pupils": "eyes.pupils",
+    "cross_shaped_pupils": "eyes.pupils",
+    "rectangular_pupils": "eyes.pupils"
+  },
+  "rules": [
+    {
+      "category": "subject.count",
+      "pattern": "^(?:\\d+\\+?(?:girls?|boys?|others?)|multiple_(?:girls|boys|others|people)|solo(?:_focus)?|sole_other|no_humans?|everyone|couple|group)$",
+      "unknown": true
+    },
+    {
+      "category": "accessories.hair",
+      "pattern": "^(?:(?:[a-z0-9'-]+_)*(?:hair_(?:ornaments?|accessor(?:y|ies)|bows?|ribbons?|flowers?|clips?|bands?|pins?|ties?|combs?|beads?|decorations?)|hair(?:bands?|pins?|clips?|bows?|ribbons?|ties?)|barrettes?|(?:flowers?|bows?|ribbons?|leaves|jewels?|feathers?|stars?|bells?|beads?)_in_hair|scrunchies|scrunchie))$",
+      "unknown": true
+    },
+    {
+      "category": "accessories.head",
+      "pattern": "^(?:(?:[a-z0-9'-]+_)*(?:witch_hat|mob_cap|hat|cap|bonnet|beret|headwear|headdress|headpiece|crown|tiara|headband|fascinator|helmet|hood|veil|bandana|circlet|earmuffs?)s?)$",
+      "unknown": true
+    },
+    {
+      "category": "accessories.eye",
+      "pattern": "^(?:(?:[a-z0-9'-]+_)*(?:glasses|sunglasses|goggles|eyewear|eyeglasses|monocle|eye_patch|eyepatch|blindfold|visors?))$",
+      "unknown": true
+    },
+    {
+      "category": "accessories.ear",
+      "pattern": "^(?:(?:[a-z0-9'-]+_)*(?:earrings?|ear_ring|ear_cuffs?|ear_piercings?|ear_jewelry|ear_clip))$",
+      "unknown": true
+    },
+    {
+      "category": "accessories.neck",
+      "pattern": "^(?:(?:[a-z0-9'-]+_)*(?:necklace|choker|neck_bow|bowtie|bow_tie|necktie|neck_tie|neckerchief|scarf|neck_ribbon|neckties|scarves)s?)$",
+      "unknown": true
+    },
+    {
+      "category": "accessories.waist",
+      "pattern": "^(?:(?:[a-z0-9'-]+_)*(?:waist_bows?|waist_ribbons?|belt|belts|obi|waist_chain|sash|hip_bag))$",
+      "unknown": true
+    },
+    {
+      "category": "accessories.face",
+      "pattern": "^(?:(?:[a-z0-9'-]+_)*(?:face_masks?|face_jewelry|piercings?|nose_ring|lip_ring|mask|masks))$"
+    },
+    {
+      "category": "accessories.body",
+      "pattern": "^(?:(?:[a-z0-9'-]+_)*(?:bracelet|bangle|brooch|anklet|wristband|armband|bag|handbag|backpack|purse|satchel|pouch|jewelry|garter_strap|pendant|headphones|earphones|wristwatch|watch)s?)$"
+    },
+    {
+      "category": "expression",
+      "pattern": "^(?:(?:[a-z0-9'-]+_)*(?:closed_eyes|closed_eye|eyes_closed|eyes_open|open_eyes|one_eye_closed|half-closed_eyes|half_closed_eyes|half_closed_eye|wink|eye_contact|gaze|looking|smile|smiling|smirk|grin|grinning|frown|frowning|pout|pouting|laughing|blush|blushing|surprise|surprised|sad|angry|anger|emotionless|expressionless|neutral_expression|serious|shy|embarrassed|crying|tears|tearful|smug|wince|blush_stickers|sweatdrops?|sweating|open_mouth|closed_mouth|parted_lips|tongue_out|yawning|gritted_teeth|clenched_teeth|bared_teeth|furrowed_brow|raised_eyebrows)|looking(?:_[a-z]+)+|eyes_wide|wide_eyes|wide-eyed|shocked_eyes|starry_eyes|sparkling_eyes)$"
+    },
+    {
+      "category": "composition.framing",
+      "pattern": "^(?:(?:[a-z0-9'-]+_)*(?:full_body|upper_body|lower_body|cowboy_shot|close-?up|wide_shot|portrait|headshot(?:_\\(composition\\))?|bust_shot|face_closeup|extreme_close-up|feet?_out_of_frame|head_out_of_frame|cropped_(?:legs|torso|feet|head|face)))$",
+      "unknown": true
+    },
+    {
+      "category": "composition.angle",
+      "pattern": "^(?:from_(?:above|below|side|behind|front|outside|back)|view(?:ed)?_from_(?:above|below|side|behind|front|back)|(?:side|front|back|top|bottom)_view|dutch_angle|straight-on|straight_on|low_angle|high_angle|in_profile|profile|pov|three-quarter_view|three_quarter_view|foreshortening|perspective)$",
+      "unknown": true
+    },
+    {
+      "category": "eyes.color",
+      "pattern": "^(?:(?:black|white|brown|red|orange|yellow|green|blue|purple|pink|aqua|cyan|turquoise|grey|gray|silver|gold(?:en)?|blond(?:e)?|amber|hazel|lavender|violet|magenta|teal|beige|cream|maroon|navy|multicolored|multicolor|two-tone|two_tone|three-tone|gradient|rainbow)_eyes?|odd_eyes?|heterochromia|two-tone_eyes|three-tone_eyes|multicolored_eyes|gradient_eyes|eyes_with_different_colors|ringed_eyes|mismatched_eyes)$",
+      "unknown": true
+    },
+    {
+      "category": "eyes.pupils",
+      "pattern": "^(?:(?:[a-z0-9'-]+_)*(?:pupils?|irises|iris|scleras?|sclera)|symbol_in_eye|(?:[a-z0-9'-]+_)*in_eye|snake_eyes|cat_eyes|button_eyes|clock_eyes|extra_eyes|multiple_eyes|third_eye)$",
+      "unknown": true
+    },
+    {
+      "category": "eyes.shape",
+      "pattern": "^(?:tsurime|tareme|jitome|sanpaku|tired_eyes|droopy_eyes|downturned_eyes|upturned_eyes|almond_eyes|almond-shaped_eyes|round_eyes|narrow_eyes|large_eyes|small_eyes|slanted_eyes|sharp_eyes|half-lidded_eyes|half_lidded_eyes|heavy_eyelids|puffy_eyelids|aegyo_sal|hooded_eyes|double_eyelids|monolid)$",
+      "unknown": true
+    },
+    {
+      "category": "eyes.detail",
+      "pattern": "^(?:(?:[a-z0-9'-]+_)*(?:eyelashes?|eye_lashes?|eyelids?|eye_bags|eye_highlights?|eyes_visible_through_hair|eyeliner|under-eye_bags|dark_circles|empty_eyes|dead_eyes|glowing_eyes|covered_eyes|obscured_eyes|eye_reflection|eye_makeup))$"
+    },
+    {
+      "category": "hair.length",
+      "pattern": "^(?:(?:very_|absurdly_|extremely_|super_)?(?:long|short|medium)_hair|medium-length_hair|shoulder-length_hair|shoulder_length_hair|waist-length_hair|waist_length_hair|hip-length_hair|ankle-length_hair|chin-length_hair|hair_past_(?:shoulders?|waist|hips?|knees?|ankles?|feet)|bald|bald_head|balding|shaved_head|buzz_cut|hairless)$",
+      "unknown": true
+    },
+    {
+      "category": "hair.color",
+      "pattern": "^(?:(?:black|white|brown|red|orange|yellow|green|blue|purple|pink|aqua|cyan|turquoise|grey|gray|silver|gold(?:en)?|blond(?:e)?|amber|hazel|lavender|violet|magenta|teal|beige|cream|maroon|navy|multicolored|multicolor|two-tone|two_tone|three-tone|gradient|rainbow)_hair|(?:light|dark|pale|bright)_(?:black|white|brown|red|orange|yellow|green|blue|purple|pink|aqua|cyan|turquoise|grey|gray|silver|gold(?:en)?|blond(?:e)?|amber|hazel|lavender|violet|magenta|teal|beige|cream|maroon|navy|multicolored|multicolor|two-tone|two_tone|three-tone|gradient|rainbow)_hair|(?:black|white|brown|red|orange|yellow|green|blue|purple|pink|aqua|cyan|turquoise|grey|gray|silver|gold(?:en)?|blond(?:e)?|amber|hazel|lavender|violet|magenta|teal|beige|cream|maroon|navy|multicolored|multicolor|two-tone|two_tone|three-tone|gradient|rainbow)-haired|blond|blonde|brunette|redhead|multicolor_hair|multicolored_hair|two-tone_hair|three-tone_hair|gradient_hair|split-color_hair|split_hair_colors|streaked_hair|hair_highlights?|colored_inner_hair|colored_hair_tips|colored_tips|hair_dye|dyed_hair|highlights|two-coloured_hair|ombre_hair|rainbow_hair)$",
+      "unknown": true
+    },
+    {
+      "category": "hair.bangs",
+      "pattern": "^(?:(?:[a-z0-9'-]+_)*(?:bangs|fringe|sidelocks?|forelocks?|hair_vents|hair_intakes|hair_between_eyes|hair_over_eyes?|hair_over_one_eye|hair_covering_eyes|hair_behind_ears?|eyebrows_hidden_by_hair|eyebrows_behind_hair|ahoges?|antenna_hair|antennae_hair))$",
+      "unknown": true
+    },
+    {
+      "category": "hair.texture",
+      "pattern": "^(?:straight_hair|wavy_hair|curly_hair|frizzy_hair|fluffy_hair|messy_hair|bed_head|morning_hair|spiky_hair|smooth_hair|hair_curls|curls|ringlets|hair_rings|hair_loops|floating_hair|hair_blowing|hair_spread_out|feathered_hair|flipped_hair|blunt_ends)$",
+      "unknown": true
+    },
+    {
+      "category": "hair.style",
+      "pattern": "^(?:(?:[a-z0-9'-]+_)*(?:hair_buns?|hairbun|buns?|topknot|twintails?|twin_tails?|pigtails|ponytails?|pony_tails?|side_tail|sidetail|braids?|hairbraids?|twinbraids?|hime_cut|himecut|princess_cut|bob_cut|bobbed_hair|drills?|drill_hair|twindrills?|undercut|mohawk|mullet|chignon|updo|half-updo|half_updo|half_up_braid|half_down_half_up|side_up|two_sides_up|one_side_up|hair_down|hairdown)|braided_hair|tied_hair|untied_hair|haircut|layered_hair|asymmetrical_hair|alternative_hairstyle|alternate_hairstyle)$",
+      "unknown": true
+    },
+    {
+      "category": "face.markings",
+      "pattern": "^(?:(?:[a-z0-9'-]+_)*(?:mole_(?:under|over|above|near)_(?:eyes?|mouth|nose|lips?)|face_mole|facial_moles?|facial_marks?|facial_markings?|facial_scar|face_scar|scar_on_face|face_paint|facial_tattoo|cheek_tattoo|mark_under_(?:eye|eyes|both_eyes)|freckles|cheek_markings?|cheek_marks?))$",
+      "unknown": true
+    },
+    {
+      "category": "face.makeup",
+      "pattern": "^(?:(?:[a-z0-9'-]+_)*(?:makeup|make-up|lipstick|lip_gloss|eyeshadow|eye_shadow|mascara|rouge|lip_liner|blush_makeup))$",
+      "unknown": true
+    },
+    {
+      "category": "face.shape",
+      "pattern": "^(?:(?:round|oval|long|square|triangle|triangular|heart-shaped|heart_shaped|doll-like|doll_like|small|wide|narrow|flat|angular)_face|(?:pointed|small|round|double|sharp|prominent)_chin|cheekbones|high_cheekbones|chubby_cheeks|round_cheeks)$",
+      "unknown": true
+    },
+    {
+      "category": "face.features",
+      "pattern": "^(?:(?:[a-z0-9'-]+_)*(?:eyebrows?|nose|lips?|mouth|teeth|fangs?|cheekbones|beak|snout|forehead|beard|mustache|moustache|facial_hair))$"
+    },
+    {
+      "category": "species.ears",
+      "pattern": "^(?:(?:[a-z0-9'-]+_)*(?:animal_ears?|cat_ears?|fox_ears?|rabbit_ears?|bunny_ears?|dog_ears?|wolf_ears?|horse_ears?|elf_ears?|elven_ears?|pointy_ears?|pointed_ears?|bear_ears?|sheep_ears?|goat_ears?|bat_ears?|deer_ears?|mouse_ears?|cow_ears?|rat_ears?|tiger_ears?|lion_ears?|long_ears?|ears|animal_ear_fluff|ear_fluff|nekomimi|inumimi))$",
+      "unknown": true
+    },
+    {
+      "category": "species.horns",
+      "pattern": "^(?:(?:[a-z0-9'-]+_)*(?:horns?|antlers?|antennae?|antenna))$",
+      "unknown": true
+    },
+    {
+      "category": "species.wings",
+      "pattern": "^(?:(?:[a-z0-9'-]+_)*(?:wings?|winglets?))$",
+      "unknown": true
+    },
+    {
+      "category": "species.tail",
+      "pattern": "^(?:(?:[a-z0-9'-]+_)*(?:tails?|tail_fin|multitails?|multitail))$",
+      "unknown": true
+    },
+    {
+      "category": "species.halo",
+      "pattern": "^(?:(?:[a-z0-9'-]+_)*halos?)$",
+      "unknown": true
+    },
+    {
+      "category": "species.features",
+      "pattern": "^(?:(?:[a-z0-9'-]+_)*(?:kemono|furry|anthro|animal_humanoid|mecha|robot|alien|elf|demon|angel|fairy|centaur|mermaid|satyr|animal_girl|catgirl|cat_girl|catboy|cat_boy|foxgirl|fox_girl|wolfgirl|wolf_girl|dragon_girl|monster_girl|monster_girls|succubus|scales|gills|tentacles|tentacle|fangs))$"
+    },
+    {
+      "category": "body.height",
+      "pattern": "^(?:(?:tall|short)_(?:female|male|girl|boy|woman|man)|tall|short_stature|tall_stature|height_difference|small_stature)$",
+      "unknown": true
+    },
+    {
+      "category": "body.build",
+      "pattern": "^(?:petite|slender|thin|skinny|slim|lean|athletic|muscular(?:_female|_male)?|toned(?:_female|_male)?|curvy|curvaceous|voluptuous|chubby|plump|fat(?:_male|_female|_man|_woman)?|chibi|super_deformed|small_body|tall_body|wide_hips|narrow_waist|thick_thighs|long_legs|short_legs)$",
+      "unknown": true
+    },
+    {
+      "category": "body.skin",
+      "pattern": "^(?:(?:[a-z0-9'-]+_)*(?:skin|complexion|skin_tone|colored_skin)|ishoku_hada|pale|tanned|tan|suntan|paleskin|dark-skinned_(?:male|female)|dark_skinned_(?:male|female)|tanlines?|tan_lines)$",
+      "unknown": true
+    },
+    {
+      "category": "body.markings",
+      "pattern": "^(?:(?:[a-z0-9'-]+_)*(?:tattoos?|scars?|moles?|body_markings?|beauty_marks?|birthmarks?))$",
+      "unknown": true
+    },
+    {
+      "category": "apparel.legwear",
+      "pattern": "^(?:(?:(?:(?:black|white|brown|red|orange|yellow|green|blue|purple|pink|aqua|cyan|turquoise|grey|gray|silver|gold(?:en)?|blond(?:e)?|amber|hazel|lavender|violet|magenta|teal|beige|cream|maroon|navy|multicolored|multicolor|two-tone|two_tone|three-tone|gradient|rainbow)|dark|light|pale|bright|very|long|short|small|large|mini|oversized|striped|frilled|pleated|lace|leather|silk|metal|golden|open|closed|torn|sleeveless|collared|hooded|patterned|floral|checkered|plaid|fur|fluffy|puffy|ribbon|decorated|black-and-white|black_and_white|[a-z]+-colored)_)*(?:thighhighs?|thigh_highs?|stockings?|pantyhose|tights|socks?|leggings?|legwear|leg_warmers|kneehighs?|knee_highs?|ankle_socks|tabi|fishnet_legwear|loose_socks|single_thighhigh|uneven_legwear|asymmetrical_legwear|bare_legs))$",
+      "unknown": true
+    },
+    {
+      "category": "apparel.footwear",
+      "pattern": "^(?:(?:(?:(?:black|white|brown|red|orange|yellow|green|blue|purple|pink|aqua|cyan|turquoise|grey|gray|silver|gold(?:en)?|blond(?:e)?|amber|hazel|lavender|violet|magenta|teal|beige|cream|maroon|navy|multicolored|multicolor|two-tone|two_tone|three-tone|gradient|rainbow)|dark|light|pale|bright|very|long|short|small|large|mini|oversized|striped|frilled|pleated|lace|leather|silk|metal|golden|open|closed|torn|sleeveless|collared|hooded|patterned|floral|checkered|plaid|fur|fluffy|puffy|ribbon|decorated|black-and-white|black_and_white|[a-z]+-colored)_)*(?:boots?|shoes?|footwear|sandals?|slippers?|sneakers?|heels?|high_heels|mary_janes|mary_jane_shoes|pumps|loafers?|platform_footwear|platform_shoes|geta|zouri|zori|wooden_clogs|barefoot|bare_feet|no_shoes))$",
+      "unknown": true
+    },
+    {
+      "category": "apparel.gloves",
+      "pattern": "^(?:(?:(?:(?:black|white|brown|red|orange|yellow|green|blue|purple|pink|aqua|cyan|turquoise|grey|gray|silver|gold(?:en)?|blond(?:e)?|amber|hazel|lavender|violet|magenta|teal|beige|cream|maroon|navy|multicolored|multicolor|two-tone|two_tone|three-tone|gradient|rainbow)|dark|light|pale|bright|very|long|short|small|large|mini|oversized|striped|frilled|pleated|lace|leather|silk|metal|golden|open|closed|torn|sleeveless|collared|hooded|patterned|floral|checkered|plaid|fur|fluffy|puffy|ribbon|decorated|black-and-white|black_and_white|[a-z]+-colored)_)*(?:gloves?|gauntlets?|mittens?|arm_warmers?|armwarmers?|handwear|fingerless_gloves|detached_gloves|single_glove))$",
+      "unknown": true
+    },
+    {
+      "category": "apparel.sleeves",
+      "pattern": "^(?:(?:[a-z0-9'-]+_)*(?:sleeves?|armsleeves)|sleeveless|no_sleeves|bare_arms|sleeves_past_(?:fingers|wrists|hands)|sleeves_past_fingertips)$",
+      "unknown": true
+    },
+    {
+      "category": "apparel.neckline",
+      "pattern": "^(?:(?:[a-z0-9'-]+_)*(?:collars?|necklines?)|off-shoulder|off_shoulders?|bare_shoulders?|high_neck|low_neckline|crew_neck|v-neck|v_neck|turtleneck|halter_neck|halter_top)$",
+      "unknown": true
+    },
+    {
+      "category": "apparel.outerwear",
+      "pattern": "^(?:(?:(?:(?:black|white|brown|red|orange|yellow|green|blue|purple|pink|aqua|cyan|turquoise|grey|gray|silver|gold(?:en)?|blond(?:e)?|amber|hazel|lavender|violet|magenta|teal|beige|cream|maroon|navy|multicolored|multicolor|two-tone|two_tone|three-tone|gradient|rainbow)|dark|light|pale|bright|very|long|short|small|large|mini|oversized|striped|frilled|pleated|lace|leather|silk|metal|golden|open|closed|torn|sleeveless|collared|hooded|patterned|floral|checkered|plaid|fur|fluffy|puffy|ribbon|decorated|black-and-white|black_and_white|[a-z]+-colored)_)*(?:jackets?|coats?|blazers?|cardigans?|capes?|cloaks?|mantles?|shawls?|ponchos?|boleros?|parkas?|down_jackets?|trenchcoats?|trench_coats?|fur_coats?))$",
+      "unknown": true
+    },
+    {
+      "category": "apparel.bottom",
+      "pattern": "^(?:(?:(?:(?:black|white|brown|red|orange|yellow|green|blue|purple|pink|aqua|cyan|turquoise|grey|gray|silver|gold(?:en)?|blond(?:e)?|amber|hazel|lavender|violet|magenta|teal|beige|cream|maroon|navy|multicolored|multicolor|two-tone|two_tone|three-tone|gradient|rainbow)|dark|light|pale|bright|very|long|short|small|large|mini|oversized|striped|frilled|pleated|lace|leather|silk|metal|golden|open|closed|torn|sleeveless|collared|hooded|patterned|floral|checkered|plaid|fur|fluffy|puffy|ribbon|decorated|black-and-white|black_and_white|[a-z]+-colored)_)*(?:skirts?|mini_skirts?|miniskirts?|pants|trousers|slacks|shorts|short_pants|jeans|hakama|culottes|loincloth|sarong|skorts|pantskirts?|petticoats?))$",
+      "unknown": true
+    },
+    {
+      "category": "apparel.fullbody",
+      "pattern": "^(?:(?:(?:(?:black|white|brown|red|orange|yellow|green|blue|purple|pink|aqua|cyan|turquoise|grey|gray|silver|gold(?:en)?|blond(?:e)?|amber|hazel|lavender|violet|magenta|teal|beige|cream|maroon|navy|multicolored|multicolor|two-tone|two_tone|three-tone|gradient|rainbow)|dark|light|pale|bright|very|long|short|small|large|mini|oversized|striped|frilled|pleated|lace|leather|silk|metal|golden|open|closed|torn|sleeveless|collared|hooded|patterned|floral|checkered|plaid|fur|fluffy|puffy|ribbon|decorated|black-and-white|black_and_white|[a-z]+-colored)_)*(?:dress(?:es)?|gowns?|uniforms?|seifuku|sailor_suits?|kimono|wafuku|yukata|kosode|qipao|cheongsam|robes?|overalls|jumpsuits?|rompers?|bodysuits?|body_suits?|suits?|leotards?|swimsuits?|bikinis?|armor|armour|costumes?|onesies|one-piece_swimsuit|school_swimsuit|apron_dress|maid_outfit|maid_costume|chinese_clothing|japanese_clothing|traditional_clothing|sportswear))$",
+      "unknown": true
+    },
+    {
+      "category": "apparel.top",
+      "pattern": "^(?:(?:(?:(?:black|white|brown|red|orange|yellow|green|blue|purple|pink|aqua|cyan|turquoise|grey|gray|silver|gold(?:en)?|blond(?:e)?|amber|hazel|lavender|violet|magenta|teal|beige|cream|maroon|navy|multicolored|multicolor|two-tone|two_tone|three-tone|gradient|rainbow)|dark|light|pale|bright|very|long|short|small|large|mini|oversized|striped|frilled|pleated|lace|leather|silk|metal|golden|open|closed|torn|sleeveless|collared|hooded|patterned|floral|checkered|plaid|fur|fluffy|puffy|ribbon|decorated|black-and-white|black_and_white|[a-z]+-colored)_)*(?:shirts?|blouses?|tops?|t-shirts?|t_shirts?|vests?|hoodies?|sweaters?|pullovers?|tank_tops?|corsets?|bustiers?|camisoles?|tunics?|aprons?|crop_tops?|tube_tops?|sports_jersey|jersey))$",
+      "unknown": true
+    },
+    {
+      "category": "apparel.pattern",
+      "pattern": "^(?:(?:[a-z0-9'-]+_)*(?:polka_dots?|striped_(?:clothing|clothes|fabric)|plaid_(?:clothing|clothes|fabric)|checkered_(?:clothing|clothes|fabric)|floral_(?:clothing|clothes|fabric|pattern)|clothing_pattern|fabric_pattern|patterned_clothing|embroidered_clothing|argyle|pinstripes))$"
+    },
+    {
+      "category": "apparel.material",
+      "pattern": "^(?:(?:[a-z0-9'-]+_)*(?:lace|silk|satin|velvet|leather|denim|cotton|knit|knitted|wool|tulle|chiffon|mesh_clothing|transparent_clothing|sheer_clothing|fur_trim|fur-trimmed_clothing))$"
+    },
+    {
+      "category": "apparel.details",
+      "pattern": "^(?:frilly|frilled|lace-trimmed|fur-trimmed|ruffled|ruffles|frills|frill|buttons|button|zippers?|buttoned|unbuttoned|ribbon|ribbons|bow|bows|pleats|seams|stitching|two-tone_clothing|open_clothes|open_clothing|clothing_cutouts?|bare_midriff|midriff|covered_navel|clothed_navel|asymmetrical_clothing|alternate_costume|official_alternate_costume|alternate_outfit|official_alternate_outfit|zettai_ryouki|zettai_ryouiki|off-shoulder_clothing|detached_collar|(?:[a-z0-9'-]+_)*(?:frills?|ruffles?|buttons?|pockets?|hemline|stitching|embroidery|ribbons?))$"
+    },
+    {
+      "category": "body.features",
+      "pattern": "^(?:(?:[a-z0-9'-]+_)*(?:navel|bellybutton|collarbones?|clavicle|hands?|fingers?|legs?|feet|toes?|shoulders?|arms?|knees?|elbows?|waist|hips?|nails|fingernails|toenails|thighs|back|stomach|abdomen|armpits?|abs|muscles?))$"
+    },
+    {
+      "category": "light",
+      "pattern": "^(?:(?:[a-z0-9'-]+_)*(?:lighting|lights?|shadows?|sunbeams?|sunlight|moonlight|backlighting|backlit|rim_light|rim_lighting|lens_flare|glowing|glow|bloom|sparkles|sparkling|light_particles|light_rays|shaded_face|shadowed_face|shaded_eyes|shading|reflection|reflections|chiaroscuro|spotlight))$",
+      "unknown": true
+    },
+    {
+      "category": "background",
+      "pattern": "^(?:(?:[a-z0-9'-]+_)*(?:background|scenery|cityscape|landscape|indoors?|outdoors?|inside|outside|sky|clouds?|forests?|mountains?|beach|ocean|sea|rivers?|lakes?|grass|garden|fields?|desert|snow|rain|room|bedroom|classroom|building|street|walls?|floor|ceiling|hallway|corridor|stairs|windows?|doors?|trees?|leaves|bushes|bokeh))$"
+    },
+    {
+      "category": "pose",
+      "pattern": "^(?:standing|sitting|sitting_down|kneeling|crouching|squatting|walking|running|jumping|lying|lying_down|leaning|leaning_forward|arms_at_sides|arms_up|arms_crossed|crossed_arms|crossed_legs|legs_crossed|legs_apart|spread_legs|leg_up|hand_up|hand_on_hip|hand_on_own_hip|hand_on_own_cheek|hand_on_own_face|hand_in_hair|hands_in_pockets|hands_on_hips|hugging|hug|carrying|grabbing|gripping|pointing|waving|dancing|head_tilt|head_tilted|facing_viewer|facing_away|facing_another|sleeping|sleep|asleep|holding(?:_[a-z]+)+|hugging(?:_[a-z]+)+|hand_holding|hands_clasped|holding_hands|handholding|holding_another's_hand|arm_around_neck|salute|peace_sign)$",
+      "unknown": true
+    },
+    {
+      "category": "composition",
+      "pattern": "^(?:(?:[a-z0-9'-]+_)*(?:depth_of_field|blurred|blurry|blur|crop|focus|shot|view|multiple_views|silhouette|symmetry|symmetrical_composition|composition|film_grain|letterboxed|letterbox|sketch|lineart|outline|outlines))$"
+    },
+    {
+      "category": "object",
+      "pattern": "^(?:(?:[a-z0-9'-]+_)*(?:swords?|books?|cups?|bottles?|umbrellas?|chairs?|tables?|desks?|pillows?|plushies|plushie|stuffed_(?:animals?|toys?|dolls?)|flowers?|crystals?|diamonds?|gems?|gemstones?|jewels?|animals?|cat|dog|bird|butterflies|butterfly|bells?|chains?|basket|food|fruit|phones?|smartphones?|mobile_phones?|cameras?|instruments?|vehicles?|bicycles?|cars?))$"
+    },
+    {
+      "category": "meta.text",
+      "pattern": "^(?:(?:[a-z0-9'-]+_)*(?:watermark|signature|autograph|username|artist_name|text|logo|speech_bubble|thought_bubble|web_address|commentary|credit|credits|copyright_notice))$"
+    },
+    {
+      "category": "meta",
+      "pattern": "^(?:masterpiece|(?:best|good|normal|high|low|worst|amazing|great)_quality|highres|absurdres|lowres|hires|jpeg_artifacts|aesthetic|very_aesthetic|displeasing|score_\\d+|year_\\d+|rating_[a-z]+|safe|monochrome|greyscale|grayscale|original_art|official_art|comic|manga|animated|anime_screenshot)$",
+      "unknown": true
+    }
+  ],
+  "exclusives": [
+    {
+      "category": "hair.color",
+      "slot": "hair.color",
+      "values": {
+        "black": [
+          "black_hair"
+        ],
+        "grey": [
+          "gray_hair",
+          "grey_hair",
+          "silver_hair"
+        ],
+        "white": [
+          "white_hair"
+        ],
+        "brown": [
+          "brown_hair",
+          "brunette"
+        ],
+        "blonde": [
+          "blond_hair",
+          "blonde_hair",
+          "yellow_hair",
+          "gold_hair",
+          "golden_hair",
+          "blonde",
+          "blond"
+        ],
+        "red": [
+          "red_hair",
+          "redhead"
+        ],
+        "orange": [
+          "orange_hair"
+        ],
+        "blue": [
+          "blue_hair"
+        ],
+        "pink": [
+          "pink_hair"
+        ],
+        "purple": [
+          "purple_hair",
+          "violet_hair",
+          "lavender_hair"
+        ],
+        "green": [
+          "green_hair"
+        ],
+        "aqua": [
+          "aqua_hair",
+          "cyan_hair",
+          "turquoise_hair",
+          "teal_hair"
+        ]
+      }
+    },
+    {
+      "category": "hair.length",
+      "slot": "hair.length",
+      "values": {
+        "bald": [
+          "bald",
+          "bald_head",
+          "shaved_head",
+          "hairless",
+          "buzz_cut"
+        ],
+        "very-short": [
+          "very_short_hair"
+        ],
+        "short": [
+          "short_hair",
+          "chin-length_hair"
+        ],
+        "medium": [
+          "medium_hair",
+          "medium-length_hair",
+          "shoulder-length_hair",
+          "shoulder_length_hair"
+        ],
+        "long": [
+          "long_hair",
+          "waist-length_hair",
+          "waist_length_hair"
+        ],
+        "very-long": [
+          "very_long_hair",
+          "hair_past_waist",
+          "hair_past_hips",
+          "hip-length_hair"
+        ],
+        "extremely-long": [
+          "absurdly_long_hair",
+          "extremely_long_hair",
+          "hair_past_knees",
+          "hair_past_ankles",
+          "hair_past_feet",
+          "ankle-length_hair"
+        ]
+      }
+    },
+    {
+      "category": "hair.texture",
+      "slot": "hair.texture",
+      "values": {
+        "straight": [
+          "straight_hair"
+        ],
+        "wavy": [
+          "wavy_hair"
+        ],
+        "curly": [
+          "curly_hair",
+          "ringlets"
+        ]
+      }
+    },
+    {
+      "category": "hair.style",
+      "slot": "hair.style",
+      "values": {
+        "ponytail": [
+          "ponytail",
+          "pony_tail",
+          "high_ponytail",
+          "low_ponytail",
+          "side_ponytail",
+          "short_ponytail",
+          "braided_ponytail",
+          "sidetail",
+          "side_tail"
+        ],
+        "twintails": [
+          "twintails",
+          "twintail",
+          "twin_tails",
+          "pigtails",
+          "low_twintails",
+          "high_twintails",
+          "short_twintails"
+        ],
+        "single-braid": [
+          "single_braid",
+          "side_braid",
+          "single_side_braid"
+        ],
+        "double-braid": [
+          "twin_braids",
+          "twinbraids",
+          "twin_braid",
+          "twinbraid",
+          "double_braid"
+        ],
+        "single-bun": [
+          "single_hair_bun",
+          "single_side_bun",
+          "side_bun",
+          "single_bun"
+        ],
+        "double-bun": [
+          "double_bun",
+          "double_buns",
+          "twin_buns",
+          "twin_bun",
+          "double_hair_bun"
+        ]
+      }
+    },
+    {
+      "category": "eyes.color",
+      "slot": "eyes.color",
+      "values": {
+        "black": [
+          "black_eyes",
+          "black_eye"
+        ],
+        "grey": [
+          "gray_eyes",
+          "grey_eyes",
+          "silver_eyes",
+          "gray_eye",
+          "grey_eye",
+          "silver_eye"
+        ],
+        "white": [
+          "white_eyes",
+          "white_eye"
+        ],
+        "brown": [
+          "brown_eyes",
+          "brown_eye"
+        ],
+        "yellow": [
+          "yellow_eyes",
+          "yellow_eye",
+          "golden_eyes",
+          "gold_eyes",
+          "amber_eyes",
+          "amber_eye"
+        ],
+        "red": [
+          "red_eyes",
+          "red_eye"
+        ],
+        "orange": [
+          "orange_eyes",
+          "orange_eye"
+        ],
+        "blue": [
+          "blue_eyes",
+          "blue_eye"
+        ],
+        "pink": [
+          "pink_eyes",
+          "pink_eye"
+        ],
+        "purple": [
+          "purple_eyes",
+          "purple_eye",
+          "violet_eyes",
+          "lavender_eyes"
+        ],
+        "green": [
+          "green_eyes",
+          "green_eye"
+        ],
+        "aqua": [
+          "aqua_eyes",
+          "aqua_eye",
+          "cyan_eyes",
+          "turquoise_eyes",
+          "teal_eyes"
+        ],
+        "hazel": [
+          "hazel_eyes"
+        ]
+      }
+    },
+    {
+      "category": "eyes.shape",
+      "slot": "eyes.shape",
+      "values": {
+        "upturned": [
+          "tsurime",
+          "upturned_eyes"
+        ],
+        "downturned": [
+          "tareme",
+          "downturned_eyes",
+          "droopy_eyes"
+        ]
+      }
+    },
+    {
+      "category": "body.height",
+      "slot": "body.height",
+      "values": {
+        "tall": [
+          "tall",
+          "tall_female",
+          "tall_male",
+          "tall_girl",
+          "tall_boy",
+          "tall_woman",
+          "tall_man",
+          "tall_stature"
+        ],
+        "short": [
+          "short_female",
+          "short_male",
+          "short_girl",
+          "short_boy",
+          "short_woman",
+          "short_man",
+          "short_stature",
+          "small_stature"
+        ]
+      }
+    },
+    {
+      "category": "body.build",
+      "slot": "body.build",
+      "values": {
+        "slim": [
+          "slender",
+          "skinny",
+          "thin",
+          "slim"
+        ],
+        "heavy": [
+          "chubby",
+          "plump",
+          "fat",
+          "fat_man",
+          "fat_male",
+          "fat_woman",
+          "fat_female"
+        ]
+      }
+    },
+    {
+      "category": "body.skin",
+      "slot": "body.skin.color",
+      "values": {
+        "light": [
+          "pale_skin",
+          "paleskin",
+          "pale",
+          "light_skin"
+        ],
+        "dark": [
+          "dark_skin",
+          "very_dark_skin",
+          "dark-skinned_female",
+          "dark-skinned_male",
+          "dark_skinned_female",
+          "dark_skinned_male"
+        ],
+        "tan": [
+          "tanned_skin",
+          "tanned",
+          "tan_skin",
+          "tan",
+          "suntan"
+        ],
+        "white": [
+          "white_skin"
+        ],
+        "pink": [
+          "pink_skin"
+        ],
+        "red": [
+          "red_skin"
+        ],
+        "blue": [
+          "blue_skin"
+        ],
+        "grey": [
+          "grey_skin",
+          "gray_skin",
+          "silver_skin"
+        ],
+        "green": [
+          "green_skin"
+        ],
+        "black": [
+          "black_skin"
+        ],
+        "brown": [
+          "brown_skin"
+        ],
+        "purple": [
+          "purple_skin"
+        ]
+      }
+    },
+    {
+      "category": "species.ears",
+      "slot": "species.ear.form",
+      "values": {
+        "cat": [
+          "cat_ears",
+          "cat_ear",
+          "nekomimi"
+        ],
+        "fox": [
+          "fox_ears",
+          "fox_ear"
+        ],
+        "rabbit": [
+          "rabbit_ears",
+          "rabbit_ear",
+          "bunny_ears",
+          "bunny_ear"
+        ],
+        "dog": [
+          "dog_ears",
+          "dog_ear",
+          "inumimi"
+        ],
+        "wolf": [
+          "wolf_ears",
+          "wolf_ear"
+        ],
+        "horse": [
+          "horse_ears",
+          "horse_ear"
+        ],
+        "elf": [
+          "elf_ears",
+          "elven_ears",
+          "pointy_ears",
+          "pointed_ears"
+        ],
+        "bear": [
+          "bear_ears",
+          "bear_ear"
+        ],
+        "mouse": [
+          "mouse_ears",
+          "rat_ears"
+        ],
+        "deer": [
+          "deer_ears"
+        ],
+        "cow": [
+          "cow_ears",
+          "ox_ears"
+        ],
+        "goat": [
+          "goat_ears"
+        ],
+        "sheep": [
+          "sheep_ears"
+        ],
+        "bat": [
+          "bat_ears"
+        ]
+      }
+    },
+    {
+      "category": "species.tail",
+      "slot": "species.tail.form",
+      "values": {
+        "cat": [
+          "cat_tail",
+          "cat_tails"
+        ],
+        "fox": [
+          "fox_tail",
+          "fox_tails"
+        ],
+        "rabbit": [
+          "rabbit_tail",
+          "bunny_tail"
+        ],
+        "dog": [
+          "dog_tail",
+          "dog_tails"
+        ],
+        "horse": [
+          "horse_tail"
+        ],
+        "wolf": [
+          "wolf_tail"
+        ],
+        "dragon": [
+          "dragon_tail"
+        ],
+        "devil": [
+          "devil_tail",
+          "demon_tail"
+        ],
+        "mouse": [
+          "mouse_tail",
+          "rat_tail"
+        ],
+        "fish": [
+          "fish_tail"
+        ]
+      }
+    },
+    {
+      "category": "species.horns",
+      "slot": "species.horns.form",
+      "values": {
+        "antlers": [
+          "antlers",
+          "antler"
+        ],
+        "demon": [
+          "demon_horns",
+          "devil_horns"
+        ],
+        "dragon": [
+          "dragon_horns"
+        ],
+        "cow": [
+          "cow_horns",
+          "ox_horns"
+        ],
+        "ram": [
+          "ram_horns",
+          "sheep_horns"
+        ],
+        "goat": [
+          "goat_horns"
+        ]
+      }
+    },
+    {
+      "category": "species.wings",
+      "slot": "species.wings.form",
+      "values": {
+        "feather": [
+          "feathered_wings",
+          "feather_wings",
+          "angel_wings",
+          "bird_wings"
+        ],
+        "bat": [
+          "bat_wings",
+          "batwing",
+          "batwings",
+          "demon_wings",
+          "devil_wings"
+        ],
+        "fairy": [
+          "fairy_wings"
+        ],
+        "insect": [
+          "insect_wings"
+        ],
+        "dragon": [
+          "dragon_wings"
+        ]
+      }
+    },
+    {
+      "category": "apparel.sleeves",
+      "slot": "apparel.sleeves.length",
+      "values": {
+        "none": [
+          "sleeveless",
+          "no_sleeves"
+        ],
+        "short": [
+          "short_sleeves",
+          "short_sleeve"
+        ],
+        "long": [
+          "long_sleeves",
+          "long_sleeve",
+          "sleeves_past_wrists",
+          "sleeves_past_fingers",
+          "sleeves_past_hands"
+        ]
+      }
+    },
+    {
+      "category": "composition.framing",
+      "slot": "composition.framing",
+      "values": {
+        "full": [
+          "full_body"
+        ],
+        "upper": [
+          "upper_body",
+          "bust_shot"
+        ],
+        "lower": [
+          "lower_body"
+        ],
+        "cowboy": [
+          "cowboy_shot"
+        ],
+        "close-up": [
+          "close-up",
+          "closeup",
+          "close_up",
+          "portrait",
+          "headshot_(composition)",
+          "headshot"
+        ]
+      }
+    },
+    {
+      "category": "composition.angle",
+      "slot": "composition.angle.vertical",
+      "values": {
+        "above": [
+          "from_above",
+          "view_from_above",
+          "viewed_from_above",
+          "high_angle"
+        ],
+        "below": [
+          "from_below",
+          "view_from_below",
+          "viewed_from_below",
+          "low_angle"
+        ]
+      }
+    },
+    {
+      "category": "eyes.pupils",
+      "slot": "eyes.pupil.shape",
+      "values": {
+        "heart": [
+          "heart-shaped_pupils",
+          "heart_shaped_pupils"
+        ],
+        "star": [
+          "star-shaped_pupils",
+          "star_shaped_pupils"
+        ],
+        "diamond": [
+          "diamond-shaped_pupils",
+          "diamond_shaped_pupils"
+        ],
+        "slit": [
+          "slit_pupils",
+          "vertical_pupils"
+        ],
+        "round": [
+          "round_pupils",
+          "solid_circle_pupils"
+        ],
+        "flower": [
+          "flower-shaped_pupils",
+          "flower_shaped_pupils"
+        ],
+        "cross": [
+          "cross-shaped_pupils",
+          "cross_shaped_pupils"
+        ],
+        "rectangular": [
+          "rectangular_pupils"
+        ]
+      }
+    }
+  ],
+  "headwearForms": {
+    "witch_hat": [
+      "witch_hat"
+    ],
+    "mob_cap": [
+      "mob_cap"
+    ],
+    "beret": [
+      "beret"
+    ],
+    "fedora": [
+      "fedora"
+    ],
+    "bonnet": [
+      "bonnet"
+    ],
+    "top_hat": [
+      "top_hat"
+    ],
+    "straw_hat": [
+      "straw_hat"
+    ],
+    "cowboy_hat": [
+      "cowboy_hat"
+    ],
+    "baseball_cap": [
+      "baseball_cap"
+    ],
+    "baker_cap": [
+      "baker_cap"
+    ],
+    "sailor_hat": [
+      "sailor_hat",
+      "sailor_cap"
+    ],
+    "military_hat": [
+      "military_cap",
+      "military_hat",
+      "officer_cap"
+    ],
+    "beanie": [
+      "beanie",
+      "knit_cap"
+    ],
+    "helmet": [
+      "helmet"
+    ],
+    "crown": [
+      "crown",
+      "tiara"
+    ],
+    "bucket_hat": [
+      "bucket_hat"
+    ]
+  },
+  "headwearModifierPattern": "^(?:(?:(?:black|white|brown|red|orange|yellow|green|blue|purple|pink|aqua|cyan|turquoise|grey|gray|silver|gold(?:en)?|blond(?:e)?|amber|hazel|lavender|violet|magenta|teal|beige|cream|maroon|navy|multicolored|multicolor|two-tone|two_tone|three-tone|gradient|rainbow)|dark|light|pale|bright|large|small|oversized|mini|leather|lace|straw|silk|metal|patterned|striped|checkered|ribboned|frilled|floral|fur|fluffy|felt|decorated|ornate)_)+",
+  "multiColorMarkers": {
+    "hair": [
+      "gradient_hair",
+      "multicolored_hair",
+      "multicolor_hair",
+      "two-tone_hair",
+      "three-tone_hair",
+      "split-color_hair",
+      "split_hair_colors",
+      "streaked_hair",
+      "colored_inner_hair",
+      "colored_hair_tips",
+      "rainbow_hair",
+      "ombre_hair"
+    ],
+    "eyes": [
+      "heterochromia",
+      "odd_eyes",
+      "odd_eye",
+      "two-tone_eyes",
+      "three-tone_eyes",
+      "multicolored_eyes",
+      "gradient_eyes",
+      "mismatched_eyes"
+    ]
+  },
+  "garmentColorSlots": {
+    "shirt": {
+      "category": "apparel.top",
+      "forms": [
+        "shirt",
+        "blouse",
+        "dress_shirt",
+        "t-shirt",
+        "t_shirt"
+      ]
+    },
+    "skirt": {
+      "category": "apparel.bottom",
+      "forms": [
+        "skirt",
+        "miniskirt",
+        "mini_skirt",
+        "pleated_skirt"
+      ]
+    },
+    "pants": {
+      "category": "apparel.bottom",
+      "forms": [
+        "pants",
+        "trousers",
+        "slacks",
+        "jeans"
+      ]
+    },
+    "dress": {
+      "category": "apparel.fullbody",
+      "forms": [
+        "dress",
+        "gown",
+        "long_dress",
+        "short_dress",
+        "frilled_dress",
+        "off-shoulder_dress"
+      ]
+    },
+    "jacket": {
+      "category": "apparel.outerwear",
+      "forms": [
+        "jacket",
+        "blazer",
+        "hooded_jacket"
+      ]
+    },
+    "coat": {
+      "category": "apparel.outerwear",
+      "forms": [
+        "coat",
+        "fur_coat",
+        "trenchcoat",
+        "trench_coat"
+      ]
+    },
+    "vest": {
+      "category": "apparel.top",
+      "forms": [
+        "vest",
+        "sweater_vest"
+      ]
+    },
+    "hoodie": {
+      "category": "apparel.top",
+      "forms": [
+        "hoodie"
+      ]
+    },
+    "sweater": {
+      "category": "apparel.top",
+      "forms": [
+        "sweater",
+        "pullover"
+      ]
+    },
+    "shoes": {
+      "category": "apparel.footwear",
+      "forms": [
+        "shoes",
+        "shoe",
+        "pumps",
+        "loafers"
+      ]
+    },
+    "boots": {
+      "category": "apparel.footwear",
+      "forms": [
+        "boots",
+        "boot"
+      ]
+    },
+    "thighhighs": {
+      "category": "apparel.legwear",
+      "forms": [
+        "thighhighs",
+        "thighhigh",
+        "thigh_highs",
+        "thigh_high"
+      ]
+    },
+    "socks": {
+      "category": "apparel.legwear",
+      "forms": [
+        "socks",
+        "sock",
+        "ankle_socks",
+        "kneehighs",
+        "kneehigh"
+      ]
+    },
+    "gloves": {
+      "category": "apparel.gloves",
+      "forms": [
+        "gloves",
+        "glove",
+        "opera_gloves",
+        "long_gloves"
+      ]
+    },
+    "neck_bow": {
+      "category": "accessories.neck",
+      "forms": [
+        "neck_bow",
+        "neck_ribbon"
+      ]
+    }
+  },
+  "garmentColors": {
+    "black": "black",
+    "white": "white",
+    "brown": "brown",
+    "red": "red",
+    "orange": "orange",
+    "yellow": "yellow",
+    "gold": "yellow",
+    "golden": "yellow",
+    "green": "green",
+    "blue": "blue",
+    "purple": "purple",
+    "pink": "pink",
+    "aqua": "aqua",
+    "cyan": "aqua",
+    "gray": "grey",
+    "grey": "grey",
+    "silver": "grey",
+    "beige": "beige",
+    "navy": "navy",
+    "maroon": "maroon"
+  }
+}

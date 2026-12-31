@@ -1,3 +1,4 @@
+import { characterLabel, seriesLabel } from "../../shared/character-localization";
 import { useEffect, useState } from "react";
 import {
   X,
@@ -218,8 +219,8 @@ function TargetEditor({ id, onClose }: { id: string; onClose: () => void }) {
                   );
                 }}
               >
-                <strong>{ref.name}</strong>
-                <span>{ref.series}</span>
+                <strong>{characterLabel(ref)}</strong>
+                <span>{seriesLabel(ref.series)}</span>
                 <small>{ref.features.slice(0, 5).join(" · ")}</small>
                 <i title={ref.sourceUrl}>{characterSourceLabel[ref.source]}</i>
               </button>
@@ -236,7 +237,7 @@ function TargetEditor({ id, onClose }: { id: string; onClose: () => void }) {
       )}
       {replacement && (
         <div className="replacement-chip">
-          目标：{replacement.name} · {replacement.series}
+          目标：{characterLabel(replacement)} · {seriesLabel(replacement.series)}
           <button
             aria-label="取消角色替换"
             onClick={() => setReplacement(null)}

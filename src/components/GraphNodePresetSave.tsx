@@ -20,6 +20,8 @@ export default function GraphNodePresetSave({
   const [draft, setDraft] = useState<{ name: string; include: boolean } | null>(
     null,
   );
+  const presets=useAi(s=>s.config?.graphNodePresets);
+  const [asDefault,setAsDefault]=useState(true);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
   async function save() {
@@ -41,10 +43,10 @@ export default function GraphNodePresetSave({
       await useAi
         .getState()
         .savePresetConfig("graphNodePresets", (current) =>
-          saveGraphPreset(graphNodePresetsSchema, current, preset),
+          saveGraphPreset(graphNodePresetsSchema, asDefault?current.map(p=>({...p,blankDefault:undefined})):current, {...preset,blankDefault:asDefault||undefined}),
         );
       setDraft(null);
-      setMessage("已存入「项目资源 → 预设」");
+      setMessage(asDefault?"已设为空白创作默认预设":"已保存节点预设");
     } catch (cause) {
       setMessage(presetSaveError(cause));
     } finally {
@@ -76,6 +78,7 @@ export default function GraphNodePresetSave({
             />
             一并保存{instructionName}
           </label>
+          <label className="graph-preset-toggle"><input type="checkbox" checked={asDefault} disabled={saving} onChange={e=>setAsDefault(e.target.checked)}/>用于新建空白创作</label>
           <div className="graph-preset-row">
             <button
               type="button"
@@ -118,6 +121,14 @@ export default function GraphNodePresetSave({
           </button>
         </div>
       )}
+      {!draft && !!presets?.length && <label>空白创作默认预设
+        <select value={presets.find(p=>p.blankDefault)?.id??""} disabled={saving} onChange={async e=>{
+          const id=e.currentTarget.value;
+          setSaving(true);
+          try{await useAi.getState().savePresetConfig("graphNodePresets",items=>items.map(p=>({...p,blankDefault:p.id===id||undefined})));setMessage("");}
+          catch(error){setMessage(presetSaveError(error));}finally{setSaving(false);}
+        }}><option value="">无</option>{presets.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select>
+      </label>}
       {message && (
         <small
           className={draft ? "graph-preset-error" : "hint"}

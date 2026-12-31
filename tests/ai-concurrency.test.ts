@@ -212,6 +212,7 @@ test("Canvas scope, two bounded stages, per-source ordering, partial failures an
       ...(await service.config()),
       wdModel: model,
       model: "vision-fixture",
+      wdDevice: "cpu",
       wdConcurrency: 2,
       llmConcurrency: 3,
     });

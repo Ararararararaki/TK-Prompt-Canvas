@@ -1,3 +1,4 @@
+import {wdFilterSchema} from "./wd-filter";
 import { z } from "zod";
 import {
   graphPromptOptionsSchema,
@@ -39,7 +40,11 @@ const instructionPreset = z.object({
 const nodePresetFields = {
   ...presetFields,
   promptOptions: graphPromptOptionsSchema,
+  blankDefault:z.boolean().optional(),
+  wdFilter:wdFilterSchema.optional(),
+  imageTagSource:z.enum(["wd14","imported"]).optional(),
   instruction: instruction.optional(),
+  instructionEnabled:z.boolean().optional(),
 };
 const nodePreset = z.discriminatedUnion("kind", [
   z.object({
@@ -164,6 +169,7 @@ export function captureGraphNodePreset(
     ...(node.kind === "transform"
       ? { kind: node.kind, role: node.role }
       : { kind: node.kind }),
+    wdFilter:node.wdFilter,imageTagSource:node.imageTagSource,
     promptOptions: {
       ...options,
       skill: options?.skill ?? "caption",
@@ -174,7 +180,7 @@ export function captureGraphNodePreset(
           ? graphOutputSize(project, node, false)
           : undefined),
     },
-    ...(includeInstruction ? { instruction: node.instruction } : {}),
+    ...(includeInstruction ? { instruction: node.instruction, ...(node.instructionEnabled===false?{instructionEnabled:false}:{}) } : {}),
   };
 }
 
@@ -187,9 +193,12 @@ export function applyGraphNodePreset(
   const { kind, ...existing } = node;
   const settings = {
     ...existing,
+    wdFilter:preset.wdFilter,imageTagSource:preset.imageTagSource,
     instruction: preset.instruction ?? node.instruction,
+    instructionEnabled:node.instructionEnabled===false?false:preset.instructionEnabled??node.instructionEnabled,
     promptOptions: {...preset.promptOptions,
       ...(effective?.wd14===false?{wd14:false}:{}),
+      ...(effective?.llm===false?{llm:false}:{}),
     },
   };
   if (preset.kind === "transform")

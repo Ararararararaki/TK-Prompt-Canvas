@@ -4,6 +4,7 @@ import { loraItemSchema } from "./loras";
 import { graphPromptOptionsSchema } from "./graph-prompt-options";
 import {
   definePromptGraph,
+  graphTagFilterSchema,
   emptyPromptGraph,
   graphRoles,
 } from "./prompt-graph";
@@ -12,6 +13,7 @@ const finite = z.number().finite();
 const id = z.string().min(1).max(100);
 export const characterReferenceSchema = z.object({
   id: z.string().min(1).max(300),
+  localizedName: z.string().max(300).optional(),
   name: z.string().min(1).max(300),
   aliases: z.array(z.string().max(300)).max(80).optional(),
   series: z.string().max(500).default(""),
@@ -110,6 +112,7 @@ export const assetSchema = z.object({
   managed: z.boolean().default(false),
   /** False keeps a node-referenced image working without listing it in Project Assets. */
   inLibrary: z.boolean().optional(),
+  libraryFolder: z.string().max(32772).optional(),
   metadata: assetMetadataSchema.optional(),
 });
 export const isLibraryAsset = (asset: Pick<Asset, "inLibrary">) =>
@@ -219,10 +222,11 @@ export const materialSchema = z.object({
   id, name:z.string().trim().min(1).max(200), text:z.string().max(20000), assetId:id.optional(),
   imageInput:z.boolean(), categories:z.array(z.string().trim().min(1).max(40)).max(64),
   note:z.string().max(2000), starred:z.boolean(), updated:z.number(),
-  recipe:z.object({node:promptGraphSchema,groupId:id}).optional(),
+  recipe:z.object({node:promptGraphSchema,groupId:id,mainInput:z.object({tagFilter:graphTagFilterSchema.optional(),imageTagSource:z.enum(["wd14","imported"]).optional()}).optional()}).optional(),
 });
 export type Material=z.infer<typeof materialSchema>;
 export const materialsSchema=z.array(materialSchema).max(5000);
+import { assetFolderSchema } from "./asset-folders";
 export const projectSchema = z
   .object({
     schemaVersion: z.literal(SCHEMA_VERSION),
@@ -234,6 +238,8 @@ export const projectSchema = z
       background: z.string().regex(/^#[a-fA-F0-9]{6}$/),
     }),
     assets: z.array(assetSchema).max(20000),
+    assetFolders: z.array(assetFolderSchema).max(100000).optional(),
+    folderCheckpoint: z.object({id:z.string().uuid(),assetOffset:z.number().int().min(0).max(20000).optional(),offset:z.number().int().min(0).max(100000)}).optional(),
     nodes: z.array(nodeSchema).max(20000),
     regions: z.array(regionSchema).max(20000).default([]),
     composition: z

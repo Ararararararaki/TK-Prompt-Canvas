@@ -21,6 +21,7 @@ import { useStore } from "../core/store";
 import { Dialog } from "./Controls";
 import CharacterLookup from "./CharacterLookup";
 import GraphPromptSettings from "./GraphPromptSettings";
+import { TagSourceEvidence } from "./TagSourceEvidence";
 import GraphModelOutput from "./GraphModelOutput";
 import GraphInstructionPresets from "./GraphInstructionPresets";
 import { roleHelp, roleLabels } from "./graph-roles";
@@ -303,14 +304,7 @@ export default function QuickImagePrompt({
           />
         )}
         {!!evidence?.length && (
-          <details className="graph-wd-evidence">
-            <summary>WD14 初始标签</summary>
-            {evidence.map((entry) => (
-              <p key={entry.assetId}>
-                {entry.tags.join(", ") || "这张图没有超过当前阈值的标签"}
-              </p>
-            ))}
-          </details>
+          <TagSourceEvidence sources={evidence} tokenInfo={status}/>
         )}
       </div>
     </Dialog>,

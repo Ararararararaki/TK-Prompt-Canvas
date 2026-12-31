@@ -1,3 +1,4 @@
+import { SendPuzzle } from "./Fusion";
 import { useMemo, useState } from "react";
 import {
   Copy,
@@ -39,6 +40,7 @@ export default function MossPanel() {
     <div className="moss-panel" data-testid="moss-panel">
       <div className="moss-validation">
         <div className="moss-status">
+          <SendPuzzle />
           {errors.length ? (
             <AlertTriangle size={15} />
           ) : (

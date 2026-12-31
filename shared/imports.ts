@@ -6,6 +6,7 @@ export type ImportSummary = {
   roots: string[];
   phase:
     "scanning" | "importing" | "paused" | "completed" | "cancelled" | "failed";
+  directories?: number;
   found: number;
   processed: number;
   imported: number;
@@ -14,4 +15,4 @@ export type ImportSummary = {
   current: string;
   limited: boolean;
 };
-export type ImportPage = { assets: Asset[]; next: number; total: number };
+export type ImportPage = { assets: Asset[]; next: number; total: number; folders?:import("./asset-folders").AssetFolder[]; nextFolder?:number };

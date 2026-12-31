@@ -1,3 +1,4 @@
+import { StageCardArt, stageCardArt } from "./StageCardArt";
 import { FilterMenu, displayName } from "./StudioTools";
 import { useState, useEffect, useMemo, type PointerEvent } from "react";
 import { createPortal } from "react-dom";
@@ -9,6 +10,7 @@ import {
   Plus,
   Search,
   Star,
+  Trash2,
   X,
 } from "lucide-react";
 import { type Asset } from "../../shared/model";
@@ -49,9 +51,6 @@ export function payloadFor(card: Card): ResourcePayload {
     assetId: card.assetId,
   };
 }
-function imageUrl(id: string) {
-  return "tkasset://image/" + id;
-}
 const report = (e: unknown) =>
   useStore.getState().notify(String(e).slice(-220));
 export function MaterialEditor({
@@ -59,11 +58,15 @@ export function MaterialEditor({
   close,
   reload,
   details,
+  canRemove,
+  remove,
 }: {
   card: Card;
   close: () => void;
   reload: () => void;
   details: (id: string) => void;
+  canRemove: (c: Card) => boolean;
+  remove: (cards: Card[]) => Promise<string[]>;
 }) {
   const [value, set] = useState(card),
     [asset, setAsset] = useState<Asset>(),
@@ -211,11 +214,8 @@ export function MaterialEditor({
           tabIndex={0}
           title="拖入左侧图片或在这里按 Ctrl+V"
         >
-          {value.assetId ? (
-            <img src={imageUrl(value.assetId)} alt="卡片封面" />
-          ) : (
-            <span>拖入图片</span>
-          )}
+          <StageCardArt assetId={value.assetId} portrait={value.characterThumb}
+            alt="卡片封面" fallback={<span>拖入图片</span>} />
           <div>
             <button
               onClick={() =>
@@ -257,12 +257,60 @@ export function MaterialEditor({
               : "图片参与反推（关闭时仅作封面）"}
           </label>
         )}
+        {value.live?.kind === "reference" && value.live.source.kind === "character" && (
+          <label title="使用人物库头像重新打标，保留选定的标准角色身份。关闭后沿用人物库已有标签。">
+            <input
+              type="checkbox"
+              aria-label="WD14 重新反推"
+              checked={value.live.source.usePortraitTags === true}
+              disabled={busy || !value.live.source.character.thumb}
+              onChange={(e) => {
+                const state = useStore.getState();
+                const graph = state.project.promptGraph;
+                const node = graph.nodes.find(n => n.id === value.live?.id);
+                if (node?.kind !== "reference" || node.source.kind !== "character") return;
+                const updated = { ...node, source: { ...node.source, usePortraitTags: e.target.checked ? true : undefined } };
+                if (state.command({kind: "prompt-graph", graph: {...graph, nodes: graph.nodes.map(n => n.id === updated.id ? updated : n)}}))
+                  set(v => ({...v, live: updated}));
+              }}
+            />
+            WD14 重新反推
+          </label>
+        )}
         {value.live && !textNode && (
-          <small>
-            {value.imageInput
-              ? "处理使用工作流原图，封面仅用于检索。"
-              : "封面仅用于检索，已连接的方案同步使用节点内容。"}
-          </small>
+          <>
+            <small>
+              {value.live.kind === "reference" && value.live.source.kind === "character"
+                ? "人物库角色优先使用已有标签，缺少特征时可用人物库头像做 WD14 反推。"
+                : value.live.kind === "reference" && value.live.source.kind === "image"
+                  ? "原图参与反推；另外设置的封面仅用于显示。"
+                  : "反推使用已连接的上游图片、标签及文本；单独设置的封面默认不参与。"}
+            </small>
+            {value.assetId &&
+              !(value.live.kind === "reference" && value.live.source.kind === "image" &&
+                value.live.source.assetId === value.assetId) && (
+                <button
+                  type="button"
+                  className="graph-button"
+                  disabled={busy || !value.name.trim()}
+                  title="将当前显示图片另存为独立的图片反推素材，不改动工作流原卡片"
+                  onClick={() => perform(async () => {
+                    const imageCard: Card = {
+                      ...newMaterial(),
+                      name: (value.name + " · 图片").slice(0, 200),
+                      assetId: value.assetId,
+                      imageInput: true,
+                      categories: value.categories,
+                    };
+                    if (!storeCard(imageCard, asset)) return;
+                    useStore.getState().notify("已添加图片反推素材；原工作流卡片保持不变");
+                    close();
+                  })}
+                >
+                  <ImagePlus size={13} /> 封面另存为反推素材
+                </button>
+              )}
+          </>
         )}
         <input
           aria-label="素材卡名称"
@@ -417,34 +465,18 @@ export function MaterialEditor({
             存入个人库
           </button>
         )}
-        {!value.live &&
-          (isPersonal
-            ? !!card.name
-            : p.materials.some((m) => m.id === card.id)) && (
-            <button
-              onClick={() =>
-                perform(async () => {
-                  if (isPersonal) {
-                    if (
-                      !window.confirm(
-                        "从个人库移除此卡？已使用的方案不受影响。",
-                      )
-                    )
-                      return;
-                    await window.desktop.removePersonalMaterial(card.id);
-                    reload();
-                  } else
-                    useStore.getState().command({
-                      kind: "materials",
-                      materials: p.materials.filter((m) => m.id !== card.id),
-                    });
-                  close();
-                })
-              }
-            >
-              移除
-            </button>
-          )}
+        {canRemove(card) && (
+          <button
+            disabled={busy}
+            aria-label="删除卡片"
+            title={value.live ? "删除工作流节点及连线" : "删除素材卡，不删除原始文件"}
+            onClick={() => perform(async () => {
+              if ((await remove([card])).length) close();
+            })}
+          >
+            <Trash2 size={13} /> 删除
+          </button>
+        )}
       </footer>
     </aside>,
     document.querySelector(".app") ?? document.body,
@@ -456,6 +488,8 @@ export function StageLibrary({
   edit,
   drag,
   context,
+  canRemove,
+  remove,
   apply,
   stage,
   replace,
@@ -487,6 +521,8 @@ export function StageLibrary({
     thumb?: string,
   ) => void;
   context: (e: React.MouseEvent, c: Card) => void;
+  canRemove: (c: Card) => boolean;
+  remove: (cards: Card[]) => Promise<string[]>;
   apply: (c: Card[], whole?: boolean) => void;
   stage: (c: Card) => void;
   replace?: (c: Card) => void;
@@ -547,6 +583,18 @@ export function StageLibrary({
       matchesGraphSearch(q, [c.name, c.note, c.text, ...c.categories]),
   );
   const picked = shown.filter((c) => selected.includes(c.id));
+  const deletable = picked.filter(canRemove);
+  const [deleting, setDeleting] = useState(false);
+  async function deletePicked(targets: Card[]) {
+    if (deleting) return;
+    setDeleting(true);
+    try {
+      const removed = await remove(targets);
+      setSelected(current => current.filter(id => !removed.includes(id)));
+    } finally {
+      setDeleting(false);
+    }
+  }
   return (
     <div className="stage-library">
       <div className="stage-catalog-controls">
@@ -620,6 +668,14 @@ export function StageLibrary({
             存入个人库 {picked.length}
           </button>
         )}
+        {deletable.length > 0 && (
+          <button className="graph-button" disabled={deleting}
+            onClick={() => void deletePicked(deletable)}
+            aria-label="删除所选素材"
+            title="删除所选素材卡，不删除原图">
+            <Trash2 size={13} /> 删除所选 {deletable.length}
+          </button>
+        )}
         {picked.length > 0 && (
           <button
             className="graph-button graph-primary"
@@ -653,7 +709,7 @@ export function StageLibrary({
         }}
       >
         {shown.map((c) => {
-          const thumb = c.assetId ? imageUrl(c.assetId) : undefined;
+          const thumb = stageCardArt(c.assetId, c.characterThumb);
           const toggle = () =>
             setSelected((a) =>
               a.includes(c.id) ? a.filter((i) => i !== c.id) : [...a, c.id],
@@ -691,24 +747,35 @@ export function StageLibrary({
               }}
               onKeyDown={(e) => {
                 if (e.target === e.currentTarget && e.key === "Enter") edit(c);
-                if (e.key === " ") {
+                if (e.target === e.currentTarget && e.key === " ") {
                   e.preventDefault();
                   toggle();
                 }
+                if (e.target === e.currentTarget && e.key === "Delete" && canRemove(c)) {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  void deletePicked(selected.includes(c.id) ? deletable : [c]);
+                }
               }}
             >
-              {thumb ? (
-                <img loading="lazy" src={thumb} alt="" draggable={false} />
-              ) : (
-                <span className="tile-copy">
-                  {c.text || c.note || c.categories.join(" ")}
-                </span>
-              )}
+              <StageCardArt assetId={c.assetId} portrait={c.characterThumb}
+                fallback={<span className="tile-copy">{c.text || c.note || c.categories.join(" ")}</span>} />
               <strong>
                 {c.starred ? "★ " : ""}
                 {displayName(c.name)}
               </strong>
               <div data-dock-action="1" className="tile-actions">
+                {canRemove(c) && (
+                  <button
+                    title={c.live ? "删除工作流节点及连线" : "删除卡片，不删除原图"}
+                    aria-label={"删除 " + c.name}
+                    disabled={deleting}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      void deletePicked([c]);
+                    }}
+                  ><Trash2 size={13} /></button>
+                )}
                 <button
                   title={c.starred ? "取消收藏" : "收藏"}
                   aria-label={"收藏 " + c.name}
@@ -755,7 +822,7 @@ export function StageLibrary({
                 >
                   <Check size={13} />
                 </button>
-                {thumb && (
+                {c.assetId && (
                   <button
                     title="作为主图"
                     aria-label={"作为主图 " + c.name}
@@ -764,7 +831,7 @@ export function StageLibrary({
                     <ImagePlus size={14} />
                   </button>
                 )}
-                {thumb && replace && (
+                {c.assetId && replace && (
                   <button
                     title="替换当前主图，保留方案并清空本次要求"
                     aria-label={"替换主图 " + c.name}

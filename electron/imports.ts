@@ -6,6 +6,7 @@ import type { Asset } from "../shared/model";
 import type { ImportSummary, ImportPage } from "../shared/imports";
 import { assetSchema } from "../shared/model";
 import { z } from "zod";
+import { importedFolder } from "../shared/asset-folders";
 import { supported } from "./assets";
 
 const limit = 20000;
@@ -77,6 +78,7 @@ export class FolderImports {
       projectId: s.projectId,
       roots: s.roots,
       phase: s.phase,
+      directories: s.seen.length,
       found: s.files.length,
       processed: s.cursor,
       imported: s.assets.length,
@@ -164,11 +166,12 @@ export class FolderImports {
     await this.persist();
     return this.status();
   }
-  async page(id: string, offset: number): Promise<ImportPage> {
+  async page(id: string, offset: number, folderOffset?: number): Promise<ImportPage> {
     await this.restore();
     const s = this.state;
     if (!s || s.id !== id) throw Error("导入任务不存在");
     return {
+      ...(folderOffset===undefined ? {} : {folders:s.seen.slice(folderOffset,folderOffset+500).map(d=>importedFolder(d,s.roots)).filter(f=>f!==null),nextFolder:Math.min(folderOffset+500,s.seen.length)}),
       assets: s.assets.slice(offset, offset + 500),
       next: Math.min(offset + 500, s.assets.length),
       total: s.assets.length,
@@ -181,7 +184,7 @@ export class FolderImports {
   }
   private async run() {
     const s = this.state!,
-      seen = new Set(s.seen),
+      seen = new Set(s.seen.map(canonical)),
       files = new Set(s.files.map(canonical));
     try {
       if (s.stage === "scanning") {
@@ -190,6 +193,7 @@ export class FolderImports {
             key = canonical(dir);
           if (seen.has(key)) continue;
           seen.add(key);
+          s.seen.push(dir);
           s.current = dir;
           try {
             const entries = (
@@ -221,7 +225,7 @@ export class FolderImports {
           } catch (e) {
             this.error(dir + "：" + String(e));
           }
-          s.seen = [...seen];
+
           if (seen.size % 20 === 0) await this.persist();
           await setImmediate();
         }

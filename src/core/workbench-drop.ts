@@ -251,3 +251,6 @@ export function flyCardToSelector(
   };
   requestAnimationFrame(step);
 }
+
+// Keep UI focus with the existing undo snapshots without retaining a second graph.
+export const stageFocusHistory = new WeakMap<import("../../shared/model").Project["promptGraph"],import("../../shared/agent/stage").Focus>()

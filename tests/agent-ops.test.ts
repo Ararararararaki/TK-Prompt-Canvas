@@ -239,7 +239,8 @@ test("capabilities 自描述包含版本、op 目录、坐标约定、素材与 
     policy: defaultPolicy,
   });
   expect(doc.version).toBe(agentVersion);
-  expect(doc.ops).toHaveLength(16);
+  expect(doc.ops).toHaveLength(19);
+  expect(doc.ops.map(o=>o.op)).toEqual(expect.arrayContaining(["recipe","create-region","transfer"]));
   expect(doc.ops.map((o) => o.op)).toContain("place");
   expect(doc.coordinates.space).toBe("canvas-world");
   expect(doc.assets[0]).toMatchObject({ id: "a1", width: 400, height: 300 });

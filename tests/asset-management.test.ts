@@ -192,6 +192,13 @@ describe("AssetRegistry saveCopy and special filenames", () => {
     expect(original.width).toBe(400);
     expect(original.height).toBe(600);
 
+    // Source identity can be reused; visibility/folders belong to the project that set them.
+    await registry.register(srcFile,{...original,inLibrary:false,libraryFolder:"private-project-group"});
+    const importedElsewhere=await registry.register(srcFile);
+    expect(importedElsewhere.id).toBe(original.id);
+    expect(importedElsewhere.inLibrary).toBeUndefined();
+    expect(importedElsewhere.libraryFolder).toBeUndefined();
+
     const cropped = await registry.saveCopy(
       original.id,
       [0.25, 0.25, 0.5, 0.5],

@@ -44,7 +44,7 @@ export class AssetRegistry {
       (e) => e.asset.path === absolute && e.asset.hash === hash,
     )?.asset;
     const a: Asset = existing ??
-      registered ?? {
+      (registered && {...registered, libraryFolder:undefined, inLibrary:undefined}) ?? {
         id: crypto.randomUUID(),
         name: path.basename(absolute),
         path: absolute,

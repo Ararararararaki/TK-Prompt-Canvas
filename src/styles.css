@@ -6176,3 +6176,16 @@ select {
 .gallery-tag-chips button:hover { color:var(--accent); background:var(--accent-soft); }
 .gallery-tag-chips button[aria-label^="屏蔽 "]:hover { color:var(--danger); }
 .gallery-hover:has(.gallery-tag-chips) .gallery-hover-image img {max-height:min(43vh,330px);}
+
+.layout-bar:not(:empty) {
+ position:absolute; left:50%; transform:translateX(-50%); top:42px;
+ display:flex; align-items:center; gap:4px; padding:5px; z-index:14;
+ width:max-content; max-width:96%; flex-wrap:wrap;
+ background:var(--panel); border:1px solid var(--line-strong); border-radius:8px;
+}
+.layout-bar span {max-width:320px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.layout-bar button,.prompt-meta-row button,.inspector-properties > div:first-child > button {padding:4px}
+.layout-bar button:hover,.prompt-meta-row button.active {color:var(--accent);background:var(--accent-soft)}
+.canvas-tools {white-space:nowrap; max-width:98%; overflow-x:auto}
+.library.library-renovated .resource-tabs {overflow-x:auto; gap:3px}
+.toast button {white-space:nowrap}

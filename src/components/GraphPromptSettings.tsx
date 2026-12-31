@@ -1,3 +1,4 @@
+import { WdPerformance } from "./WdPerformance";
 import { useEffect, useState } from "react";
 import { BookOpen, RefreshCw } from "lucide-react";
 import type { AiConfig } from "../../shared/ai";
@@ -226,7 +227,15 @@ export default function GraphPromptSettings({
   onReset?: () => void;
   onConnectionSettings?: () => void;
 }) {
+  const localOnly = options.llm === false;
   const config = useAi((state) => state.config);
+  const [wdModels,setWdModels]=useState<Awaited<ReturnType<typeof window.desktop.aiModels>>>([]);
+  const [wdError,setWdError]=useState("");
+  useEffect(()=>{let alive=true;void window.desktop.aiModels().then(rows=>{if(alive)setWdModels(rows)}).catch(e=>{if(alive)setWdError(message(e))});return()=>{alive=false};},[]);
+  const changeWd=(patch:Partial<import("../../shared/ai").AiConfig>)=>{
+    useAi.getState().patch(patch);
+    void useAi.getState().save().then(()=>setWdError("")).catch(e=>setWdError(message(e)));
+  };
   const defaults = useStore(
     (state) => state.project.workspace.graphPromptDefaults,
   );
@@ -239,6 +248,8 @@ export default function GraphPromptSettings({
       .getState()
       .initialize()
       .catch((cause) => setError(message(cause)));
+  }, []);
+  useEffect(() => {
     void refreshSkills();
   }, []);
   const current = options.skill;
@@ -279,6 +290,70 @@ export default function GraphPromptSettings({
   }
   return (
     <section className="graph-prompt-settings" aria-label="反推模型与 Skill">
+      <div className="graph-prompt-row" role="group" aria-label="反推方式">
+        <label className="graph-prompt-toggle">
+          <input
+            type="checkbox"
+            aria-label="使用 LLM"
+            checked={options.llm!==false}
+            onChange={(e) => onChange({ ...options, llm: e.target.checked ? undefined : false })}
+          />
+          使用 LLM
+        </label>
+        <label
+          className="graph-prompt-toggle"
+          title={localOnly ? "复制 AI 请求时附上本地反推标签。正常本地出词仍按图片标签来源处理。" : "先用 WD14 给图片打标，生成提示词和复制 AI 请求都会带上标签。"}
+        >
+          <input
+            type="checkbox"
+            aria-label={localOnly?"复制请求附 WD14":"WD14 预反推"}
+            checked={options.wd14 !== false}
+            onChange={(e) => onChange({ ...options, wd14: e.target.checked ? undefined : false })}
+          />
+          {localOnly?"复制请求附 WD14":"WD14 预反推"}
+        </label>
+      </div>
+      {config && (localOnly || options.wd14!==false) && (
+        <>
+          <label>
+            WD14 模型
+            <select aria-label="右栏 WD14 模型" value={config.wdModel} onChange={e=>changeWd({wdModel:e.target.value})}>
+              <option value="">选择 ONNX + CSV</option>
+              {!!config.wdModel&&!wdModels.some(m=>m.id===config.wdModel)&&<option value={config.wdModel}>{config.wdModel.split(/[\\/]/).pop()}</option>}
+              {wdModels.map(m=><option key={m.id} value={m.id}>{m.name} · {Math.round(m.bytes/1024/1024)}MB</option>)}
+            </select>
+          </label>
+          <div className="ai-thresholds">
+            <label>设备
+              <select aria-label="右栏 WD14 设备" value={config.wdDevice}
+                onChange={e=>changeWd({wdDevice:e.target.value as import("../../shared/ai").AiConfig["wdDevice"]})}>
+                <option value="auto">自动（优先 GPU）</option>
+                <option value="cuda">GPU（CUDA）</option>
+                <option value="cpu">CPU</option>
+              </select>
+            </label>
+            <label>并发 / 批量
+              <select aria-label="右栏 WD14 并发" value={config.wdConcurrency}
+                onChange={e=>changeWd({wdConcurrency:Number(e.target.value)})}>
+                {[1,2,3,4].map(n=><option key={n} value={n}>{n}</option>)}
+              </select>
+            </label>
+          </div>
+          <small>自动优先 GPU，不可用时回落 CPU；GPU 共用模型会话，CPU 可并发。</small>
+          <WdPerformance config={config} change={changeWd}/>
+          <div className="ai-thresholds">
+            <label>通用阈值<input type="number" aria-label="右栏 WD14 通用阈值" min={0} max={1} step={0.01}
+              key={"wd-general-"+config.threshold} defaultValue={config.threshold}
+              onBlur={e=>{const v=Number(e.currentTarget.value);if(e.currentTarget.value!==""&&Number.isFinite(v)&&v>=0&&v<=1&&v!==config.threshold)changeWd({threshold:v});else e.currentTarget.value=String(config.threshold)}} onKeyDown={e=>{if(e.key==="Enter")e.currentTarget.blur()}} /></label>
+            <label>角色阈值<input type="number" aria-label="右栏 WD14 角色阈值" min={0} max={1} step={0.01}
+              key={"wd-character-"+config.characterThreshold} defaultValue={config.characterThreshold}
+              onBlur={e=>{const v=Number(e.currentTarget.value);if(e.currentTarget.value!==""&&Number.isFinite(v)&&v>=0&&v<=1&&v!==config.characterThreshold)changeWd({characterThreshold:v});else e.currentTarget.value=String(config.characterThreshold)}} onKeyDown={e=>{if(e.key==="Enter")e.currentTarget.blur()}} /></label>
+          </div>
+          {wdError&&<small role="alert">{wdError}</small>}
+          <small>参数自动保存；仅选择 WD14 的图片或人物卡使用本模型，导入或人物库标签不运行模型。</small>
+        </>
+      )}
+      {localOnly&&<small>仅本地标签 · 按所选来源出词，Skill 保留可编辑。</small>}
       <label>
         扩写 Skill
         <div className="graph-prompt-row">
@@ -411,46 +486,37 @@ export default function GraphPromptSettings({
           </select>
         </label>
       )}
-      {config && (
-        <GraphModelPicker
-          key={connectionCatalogKey(config)}
-          config={config}
-          model={options.model}
-          onChange={(model) => onChange({ ...options, model })}
-          onConnectionSettings={
-            onConnectionSettings ??
-            (() => window.dispatchEvent(new Event("ai:settings")))
-          }
-        />
-      )}
-      <label
-        className="graph-prompt-toggle"
-        title="开启时先用 WD14 给图片打标，再把标签和图片一起给所选模型。关闭后只发送图片，不调用 WD14。"
-      >
-        <input
-          type="checkbox"
-          checked={options.wd14 !== false}
-          onChange={(e) =>
-            onChange({ ...options, wd14: e.target.checked ? undefined : false })
-          }
-        />
-        WD14 预反推
-      </label>
-      <small>角色方位用于指导生成。收到正文直接保留，不自动重试。</small>
-      {format === "tags" && (
-        <small>纯标签无法可靠表达多人站位，建议选自然语言或 Layout。</small>
-      )}
-      {format === "layout" && (
-        <GraphResolution
-          label="Layout"
-          size={layout}
-          update={(layoutSize) => onChange({ ...options, layoutSize })}
-          reset={
-            options.layoutSize
-              ? () => onChange({ ...options, layoutSize: undefined })
-              : undefined
-          }
-        />
+      {!localOnly && (
+        <>
+          {config && (
+            <GraphModelPicker
+              key={connectionCatalogKey(config)}
+              config={config}
+              model={options.model}
+              onChange={(model) => onChange({ ...options, model })}
+              onConnectionSettings={
+                onConnectionSettings ??
+                (() => window.dispatchEvent(new Event("ai:settings")))
+              }
+            />
+          )}
+          <small>角色方位用于指导生成。收到正文直接保留，不自动重试。</small>
+          {format === "tags" && (
+            <small>纯标签无法可靠表达多人站位，建议选自然语言或 Layout。</small>
+          )}
+          {format === "layout" && (
+            <GraphResolution
+              label="Layout"
+              size={layout}
+              update={(layoutSize) => onChange({ ...options, layoutSize })}
+              reset={
+                options.layoutSize
+                  ? () => onChange({ ...options, layoutSize: undefined })
+                  : undefined
+              }
+            />
+          )}
+        </>
       )}
       <div className="graph-prompt-row">
         <button

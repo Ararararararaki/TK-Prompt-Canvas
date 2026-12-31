@@ -47,7 +47,34 @@ const visual = z
 
 const xy = z.object({ x: num, y: num });
 
+import { commandsFromLayoutRecipe, recipeIds } from "../scene/layout-recipes";
+import {
+  commandsFromLayoutToPuzzle,
+  commandsFromPuzzleGroupToLayout,
+  areaCommand,
+} from "../scene/fusion";
+import { projectPuzzleWorkspace } from "./projection";
 export const opSchema = z.discriminatedUnion("op", [
+  z.object({ op: z.literal("recipe"), recipeId: z.enum(recipeIds) }),
+  z.object({
+    op: z.literal("create-region"),
+    name: z.string().optional(),
+    label: z.enum(["character", "object", "text", "reference"]),
+    x: z.number(),
+    y: z.number(),
+    width: z.number().positive(),
+    height: z.number().positive(),
+    caption: z.string().optional(),
+    text: z.string().optional(),
+    ownerNodeId: z.string().optional(),
+  }),
+  z.object({
+    op: z.literal("transfer"),
+    direction: z.enum(["puzzle-to-layout", "layout-to-puzzle"]),
+    boardId: z.string().optional(),
+    groupId: z.string().optional(),
+    ids: z.array(z.string()).optional(),
+  }),
   // 放置素材到画布。x/y 为世界坐标；省略时按 24px 间距、每行 4 个自动排布。
   z.object({
     op: z.literal("place"),
@@ -275,6 +302,50 @@ export function compileOps(project: Project, input: OpInput[]): CompileResult {
   // 逐条编译。place 的自动排布在单条 op 内完成，不跨调用保持游标状态。
   for (const op of ops) {
     switch (op.op) {
+      case "recipe":
+        commands.push(...commandsFromLayoutRecipe(project, op.recipeId));
+        break;
+      case "create-region":
+        commands.push(
+          areaCommand(
+            [
+              {
+                name: op.name || "创作区域",
+                description: op.caption || op.name || "创作区域",
+                text: op.text ?? "",
+                layoutLabel: op.label,
+                x: op.x,
+                y: op.y,
+                width: op.width,
+                height: op.height,
+              },
+            ],
+            op.ownerNodeId ? nodeOf(op.ownerNodeId) : undefined,
+          ),
+        );
+        break;
+      case "transfer": {
+        if (op.direction === "layout-to-puzzle")
+          commands.push(
+            ...commandsFromLayoutToPuzzle(project, op.ids ?? []).commands,
+          );
+        else {
+          const b = projectPuzzleWorkspace(project).boards.find(
+            (b) =>
+              (!op.boardId || b.imageNode.id === op.boardId) &&
+              b.groups.some((g) => !op.groupId || g.id === op.groupId),
+          );
+          if (!b) throw Error("拼图方案不存在");
+          commands.push(
+            ...commandsFromPuzzleGroupToLayout(
+              project,
+              b.imageNode.id,
+              op.groupId ?? b.groups[0].id,
+            ).commands,
+          );
+        }
+        break;
+      }
       case "place": {
         // 自动排布用统一单元格（本批最大宽高），避免不同尺寸导致行列漂移。
         const auto = op.items.filter(

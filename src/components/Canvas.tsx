@@ -1,3 +1,4 @@
+import { placeCard, useLayoutTools } from "./Fusion";
 import {
   memo,
   useCallback,
@@ -330,6 +331,7 @@ function preventSceneMiddleClick(event: ReactMouseEvent<HTMLDivElement>) {
 }
 
 export default function Canvas() {
+  const tools = useLayoutTools();
   const [previewCanvas, setPreviewCanvas] = useState<{
     width: number;
     height: number;
@@ -825,6 +827,15 @@ export default function Canvas() {
             { x: e.clientX - rect.left, y: e.clientY - rect.top },
             v,
           );
+        const card = e.dataTransfer.getData("application/x-tk-material");
+        if (card) {
+          try {
+            placeCard(JSON.parse(card), at);
+          } catch {
+            useStore.getState().notify("无法读取卡片");
+          }
+          return;
+        }
         const objectKey = e.dataTransfer.getData("application/x-tk-object");
         const characterKey = e.dataTransfer.getData(
           "application/x-tk-character",
@@ -1009,6 +1020,9 @@ export default function Canvas() {
               />
             )}
           </Group>
+          <Group x={v.x} y={v.y} scaleX={v.zoom} scaleY={v.zoom}>
+            {tools.boxes}
+          </Group>
         </Layer>
       </Stage>
       {tool === "select" && (
@@ -1016,7 +1030,9 @@ export default function Canvas() {
       )}
       <RegionDrawing />
       <TargetPopover width={size.width} height={size.height} />
+      {tools.bar}
       <div className="canvas-tools">
+        {tools.button}
         <button
           aria-label="选择工具"
           className={tool === "select" ? "active" : ""}

@@ -1,3 +1,4 @@
+import { characterLabel, seriesLabel } from "../../shared/character-localization";
 import { useRef, useState } from "react";
 import { Play, ScanLine, Settings2, Square, X } from "lucide-react";
 import { useAi } from "../core/ai";
@@ -269,9 +270,9 @@ export default function InterrogationControls() {
                 className={character?.id === ref.id ? "selected" : ""}
                 onClick={() => selectCharacter(ref)}
               >
-                <strong>{ref.name}</strong>
+                <strong>{characterLabel(ref)}</strong>
                 <small>
-                  {ref.series} · {characterSourceLabel[ref.source]}
+                  {seriesLabel(ref.series)} · {characterSourceLabel[ref.source]}
                 </small>
               </button>
             ))}

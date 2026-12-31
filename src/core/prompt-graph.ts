@@ -1,3 +1,4 @@
+import { useAi } from "./ai";
 import { generatedVersion } from "./prompt-history";
 import { create } from "zustand";
 import type { Asset, CharacterReference } from "../../shared/model";
@@ -16,13 +17,15 @@ import {
   graphNodeText,
   graphReplacementInputs,
   graphTask,
+  localGraphPlan,
+  usesLocalTagOutput,
   isGenerationNode,
   type GraphInferenceReply,
   type PromptGraph,
 } from "../../shared/prompt-graph";
 import { useStore } from "./store";
 
-type RunStatus = { state: "running" | "failed"; error?: string };
+type RunStatus = { state: "running" | "failed"; error?: string; localOnly?: boolean };
 export const usePromptGraphRun = create<{
   statuses: Record<string, RunStatus>;
 }>(() => ({ statuses: {} }));
@@ -193,8 +196,12 @@ function visit(projectId: string, id: string, force: boolean): Promise<string> {
           ? "请在画廊节点选一张输出图"
           : "请为引用卡添加有效的图片、文字或角色",
       );
-    setRunStatus(id, { state: "running" });
+    const localOnly=usesLocalTagOutput(initial,node);
+    setRunStatus(id, { state: "running",localOnly });
 
+    if(localOnly){
+      const plan=localGraphPlan(initial,id);if(plan.problem)throw Error(plan.problem);
+    }else{
     const replacement = graphReplacementInputs(initial.promptGraph, node);
     if (replacement?.problem) throw Error(replacement.problem);
     const inputs = enabledGraphInputs(initial.promptGraph, id);
@@ -210,6 +217,7 @@ function visit(projectId: string, id: string, force: boolean): Promise<string> {
       throw Error(`「${name}」需要处理，已完成的支线已保留`);
     }
 
+    }
     const project = currentProject(projectId);
     const latest = project.promptGraph.nodes.find((item) => item.id === id);
     if (!latest || latest.disabled || latest.kind !== node.kind)
@@ -219,7 +227,8 @@ function visit(projectId: string, id: string, force: boolean): Promise<string> {
       project.promptGraph,
       latest,
     );
-    if (latestReplacement?.problem) throw Error(latestReplacement.problem);
+    if (!localOnly && latestReplacement?.problem) throw Error(latestReplacement.problem);
+    if(localOnly !== usesLocalTagOutput(project,latest)) throw Error("模式已变化，请重新运行");
     const task = graphTask(project, id);
     if (!task) throw Error("上游内容已变化，请重新运行");
 
@@ -237,7 +246,8 @@ function visit(projectId: string, id: string, force: boolean): Promise<string> {
       if (!text.trim()) throw Error("上游没有可输出的提示词");
       result = { text };
     } else {
-      result = await window.desktop.promptGraphRun(project, id);
+      // Regenerate the composition. Image scores have independent cache keys.
+      result = await window.desktop.promptGraphRun(project,id);
     }
     const current = currentProject(projectId);
     const now = current.promptGraph.nodes.find((item) => item.id === id);
@@ -301,14 +311,20 @@ export async function runPromptGraph(
   force = false,
 ): Promise<string> {
   try {
+    await useAi.getState().flushConfig();
     return await visit(useStore.getState().project.id, targetId, force);
   } catch {
     return "";
   }
 }
 
+export async function cancelLocalPromptGraph(id:string){
+  if(!usePromptGraphRun.getState().statuses[id]?.localOnly)return false;
+  return window.desktop.promptGraphCancelLocal(useStore.getState().project.id,id);
+}
+
 /** Run the same WD14 and caption pipeline without adding temporary cards to the saved canvas. */
-export function runQuickImagePrompt(
+export async function runQuickImagePrompt(
   asset: Asset,
   role: GraphRole,
   character: CharacterReference | null,
@@ -343,6 +359,7 @@ export function runQuickImagePrompt(
     identityId: identity?.id,
   };
   const inputs = identity ? [reference, identity] : [reference];
+  await useAi.getState().flushConfig();
   return window.desktop.promptGraphRun(
     {
       ...project,

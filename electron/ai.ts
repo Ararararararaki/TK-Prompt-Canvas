@@ -1,3 +1,6 @@
+import { classifyTag } from "../shared/tag-taxonomy";
+import { filterWd14,composeLocalGraphTags,previewLocalCardTags, type ReadImage, type ReadPortrait, type LocalTagLookup } from "../shared/local-compose";
+import { ocIdentity, selectionRank, type CardTagPreview } from "../shared/oc-card-tags";
 import { publishJobFile } from "./job-file";
 import {boundCaption,directionOf,suppliedTag} from "../shared/person-binding";
 import fs from "node:fs/promises";
@@ -14,9 +17,12 @@ import {
   TEXT_TO_IMAGE_CONTRACT,
   standaloneCaption,
 } from "../shared/prompt-output";
+import type { CharacterArtwork } from "./character-artwork";
 import type { CharacterResearch } from "./character-research";
 import {
   enabledGraphInputs,
+  usesLocalTagOutput,
+  localGraphPlan,
   graphReplacementInputs,
   graphOutputSize,
   graphTask,
@@ -50,6 +56,7 @@ import {
 import {
   regionSchema,
   type Project,
+  type CharacterReference,
   type SceneNode,
   type Asset,
   type Crop,
@@ -65,7 +72,7 @@ import {
 import { promptTarget, type PromptTarget } from "../shared/scene/regions";
 import { revision } from "../shared/scene/commands";
 import { worldMatrix, bounds, descendants } from "../shared/scene/geometry";
-import { AssetRegistry, MAX_INPUT_PIXELS } from "./assets";
+import { AssetRegistry, MAX_INPUT_PIXELS, hashFile } from "./assets";
 
 // 本机回环网关偶发空正文或超时；这类失败重试一次不产生外部计费。远端连接保持不自动重试。
 type VisionPart = { type: string; text?: string; image_url?: { url: string } };
@@ -150,6 +157,7 @@ function localEndpoint(url: string): boolean {
 }
 import { PythonWorker } from "./python";
 import { WorkerPool, type InferenceWorker } from "./worker-pool";
+import { Wd14Batcher } from "./wd14-batcher";
 import { composeAiSkill, normalizeAiDescription } from "../shared/ai-presets";
 import {
   salvageJson,
@@ -177,19 +185,26 @@ const tagResultSchema = z.object({
   scores: z.record(z.string(), z.number().finite()),
   provider: z.string(),
   elapsed: z.number().finite(),
+  rawGeneral: z.array(z.tuple([z.string(),z.number().finite()])).max(60000).optional(),
+  rawCharacters: z.array(z.tuple([z.string(),z.number().finite()])).max(60000).optional(),
+  fallbackReason: z.string().optional(),
 });
 const exists = async (file: string) =>
   fs.access(file).then(
     () => true,
     () => false,
   );
+import {normalizeLayoutDraft,layoutDraftToCommands} from "../shared/layout-draft";
 export class AiService {
   private wd: Pick<PythonWorker, "call" | "stop">;
   private llm: Pick<PythonWorker, "call" | "stop">;
   private active = new Map<string, AiJob>();
+  private localGraphJobs = new Map<string,{id:string;status:AiJob["status"]}>();
   private queue: AiEntry[] = [];
   private running = false;
   private wdPool: WorkerPool;
+  private wdBatcher: Wd14Batcher;
+  private wdInFlight=new Map<string,Promise<{result:z.infer<typeof tagResultSchema>;cached:boolean}>>();
   private visionPool: WorkerPool;
   private writes = new Map<string, Promise<void>>();
   private configWrite: Promise<unknown> = Promise.resolve();
@@ -205,13 +220,17 @@ export class AiService {
       visionFactory?: () => InferenceWorker;
     },
     private research?: CharacterResearch,
+    private characterArtwork?: Pick<CharacterArtwork,"preview">,
+    private localTagDictionary?: ()=>Promise<string|undefined>,
   ) {
     this.wd = workers?.wd || new PythonWorker(resources, root);
     this.llm = workers?.llm || new PythonWorker(resources, root);
     this.wdPool = new WorkerPool(
       workers?.wdFactory ||
         (() => workers?.wd || new PythonWorker(resources, root)),
+      aiConfigSchema.parse({}).wdIdleSeconds*1000,
     );
+    this.wdBatcher=new Wd14Batcher(this.wdPool);
     this.visionPool = new WorkerPool(
       workers?.visionFactory ||
         (() => workers?.llm || new PythonWorker(resources, root)),
@@ -266,6 +285,7 @@ export class AiService {
     }
     const config = aiConfigSchema.parse(initial);
     await this.write(file, config);
+    this.wdPool.setIdleMs(config.wdIdleSeconds*1000);
     return config;
   }
   saveConfig(input: unknown, key?: string) {
@@ -297,12 +317,13 @@ export class AiService {
         throw Error("AI 设置备份校验失败；未覆盖原设置");
     }
     await this.write(file, config);
+    this.wdPool.setIdleMs(config.wdIdleSeconds*1000);
     return config;
   }
   async models() {
     return this.wd.call<AiModel[]>(
       "models",
-      { directories: (await this.config()).modelDirs },
+      { directories: [...(await this.config()).modelDirs, path.join(this.folder,"models")] },
       30000,
     );
   }
@@ -391,23 +412,260 @@ export class AiService {
       elapsed: number;
     }>("chat", { connection: { ...await this.connection(), retryEmptyLength: false }, messages, maxTokens: 4096 });
   }
+  async draftLayout(
+    project: Project,
+    brief: string,
+    resolvedCharacters: string[] = [],
+  ) {
+    return this.layoutReply(project, brief, resolvedCharacters);
+  }
+  async decomposeImageRegions(
+    project: Project,
+    nodeId: string,
+    instruction = "",
+  ) {
+    const image = project.nodes.find((n) => n.id === nodeId);
+    if (!image?.sourceAssetId) throw Error("请选择图片");
+    const registered = this.registry.entries.get(image.sourceAssetId)?.asset;
+    if (!registered) throw Error("请重新载入图片");
+    const original = await this.registry.original(image.sourceAssetId);
+    const source = sharp(original, {
+      limitInputPixels: MAX_INPUT_PIXELS,
+    }).autoOrient();
+    if (image.crop) {
+      const { width, height } = registered;
+      const [x, y, w, h] = image.crop;
+      const left = Math.min(width - 1, Math.floor(x * width));
+      const top = Math.min(height - 1, Math.floor(y * height));
+      source.extract({
+        left,
+        top,
+        width: Math.max(1, Math.min(width - left, Math.round(w * width))),
+        height: Math.max(1, Math.min(height - top, Math.round(h * height))),
+      });
+    }
+    const jpeg = await source
+      .resize(1280, 1280, { fit: "inside", withoutEnlargement: true })
+      .flatten({ background: "#f4f2ed" })
+      .jpeg({ quality: 85 })
+      .toBuffer();
+
+    return this.layoutReply(
+      project,
+      "拆出图中关键区域。" + instruction,
+      [],
+      nodeId,
+      jpeg,
+    );
+  }
+  private async layoutReply(
+    p: Project,
+    brief: string,
+    tags: string[],
+    targetNodeId?: string,
+    jpeg?: Buffer,
+  ) {
+    const { width, height } = p.canvas;
+    const content: VisionPart[] = [
+      { type: "text", text: JSON.stringify({ 需求: brief, 已核实角色: tags }) },
+    ];
+    if (jpeg)
+      content.push({
+        type: "image_url",
+        image_url: { url: "data:image/jpeg;base64," + jpeg.toString("base64") },
+      });
+    const messages = [
+      {
+        role: "system",
+        content: `只返回 JSON 对象 {width,height,summary,canvas:"single",items:[{name,label,caption,text,bbox:[x1,y1,x2,y2]}]}。宽高为16倍数，${jpeg ? "固定1024×1024，图片横纵各自映射到0至1024" : "默认" + width + "×" + height}。框使用该尺寸像素。summary 是整体描述，label 只用 character、object、text，caption 写外观位置和字体样式，text 逐字记录画面文字。仅能使用提供的已核实角色标签，未命中只写自然语言外貌，不猜名字或标签。`,
+      },
+      { role: "user", content },
+    ];
+    const c = await this.connection();
+    if (c.transport === "bridge" && !jpeg) {
+      const blank = await graphTextContext();
+      content.push({
+        type: "image_url",
+        image_url: {
+          url: "data:image/jpeg;base64," + blank.toString("base64"),
+        },
+      });
+    }
+    const response =
+      c.transport === "bridge"
+        ? await this.llm.call<VisionReply>(
+            "bridge-annotate",
+            {
+              url: c.bridgeUrl,
+              provider: c.provider,
+              model: c.model,
+              reasoningEffort: c.reasoningEffort,
+              ...this.bridgeRequest(messages, c.outputLimit),
+            },
+            180000,
+          )
+        : await this.chat(messages);
+    let draft;
+    try {
+      const raw =
+        salvageJson(response.text)?.value ?? JSON.parse(response.text);
+      draft = normalizeLayoutDraft(
+        raw,
+        jpeg ? 1024 : width,
+        jpeg ? 1024 : height,
+      );
+    } catch {
+      throw Error("模型返回的区域格式不完整，请重试或简化描述");
+    }
+    const { problems } = layoutDraftToCommands(p, draft, { targetNodeId });
+    return { draft, problems };
+  }
+  /** This entry never calls connection(), vault, vision or any LLM worker. */
+  async runLocalGraphNode(project:Project,id:string,freshTags=false):Promise<GraphInferenceReply>{
+    const {value,...metrics}=await this.withLocalReaders(project,project.id+"/"+id,(read,portrait,lookup)=>composeLocalGraphTags(project,id,read,portrait,lookup),freshTags);
+    return {...value,...metrics};
+  }
+  async previewGraphCard(project:Project,id:string,from:string,freshTags=false):Promise<CardTagPreview>{
+    const source=localGraphPlan(project,id,from).sources.find(s=>s.edge.from===from);
+    if(!source)throw Error("这张卡已移除");
+    const {value,tokenInfo}=await this.withLocalReaders(project,"card/"+crypto.randomUUID(),(read,portrait,lookup)=>previewLocalCardTags(source,read,portrait,lookup),freshTags);
+    return {...value,tokenInfo};
+  }
+  private async withLocalReaders<T>(project:Project,key:string,consume:(read:ReadImage,portrait:ReadPortrait,lookup:LocalTagLookup)=>Promise<T>,freshTags=false){
+    if(this.localGraphJobs.has(key))throw Error("当前组合正在本地打标");
+    const job:{id:string;status:AiJob["status"]}={id:crypto.randomUUID(),status:"running"};
+    this.localGraphJobs.set(key,job);
+    const check=()=>{if(job.status==="cancelled")throw Error("任务已取消");};
+    try{
+      const config=await this.config();
+      this.wdPool.configure(config.wdDevice === "cpu" ? config.wdConcurrency : 1);
+      const wd14:NonNullable<GraphInference["wd14"]>=[];
+      let taggingSources=0,taggingCacheHits=0;
+      const started=Date.now(),providers=new Set<string>();
+      const recordTagging=(r:{cached:boolean;result:z.infer<typeof tagResultSchema>})=>{taggingSources++;if(r.cached)taggingCacheHits++;providers.add(r.result.provider==="CPUExecutionProvider"&&r.result.fallbackReason?"CPU (GPU unavailable)":r.result.provider);};
+      const examined = new Map<string,{tags:string[];characters:string[]}>();
+      const pendingPortraits=new Map<string,Promise<{tags:string[];characters:string[]}>>();
+      let dictionary:Record<string,unknown>|undefined;
+      let reverse:Map<string,string|null>|undefined;
+      const lookup=async(text:string)=>{
+        if(dictionary===undefined){
+          dictionary={};
+          try {
+            const file=await this.localTagDictionary?.();
+            if(file && (await fs.stat(file)).size<=32*1024*1024){
+              const raw=JSON.parse(await fs.readFile(file,"utf8"));
+              if(raw && typeof raw==="object" && !Array.isArray(raw))dictionary=raw;
+            }
+          } catch { /* optional read-only local bilingual data; unrecognized input is reported and preserved */ }
+        }
+        const key=text.normalize("NFKC").trim();
+        const isTag=(v:unknown):v is string=>typeof v==="string"&&/^[A-Za-z0-9][A-Za-z0-9_ ()'!.+\-:/]{0,150}$/.test(v);
+        const table=dictionary??{};
+        const direct=Object.hasOwn(table,key)?table[key]:undefined;
+        if(isTag(direct))return direct;
+        if(!reverse){
+          reverse=new Map();
+          for(const [en,zh] of Object.entries(table)){
+            if(!isTag(en)||typeof zh!=="string"||!/\p{Script=Han}/u.test(zh))continue;
+            const name=zh.normalize("NFKC").trim(), previous=reverse.get(name), tag=tagKey(en);
+            if(previous===undefined)reverse.set(name,tag);
+            else if(previous!==tag)reverse.set(name,null);
+          }
+        }
+        return reverse.get(key)??undefined;
+      };
+      const result=await consume(async image=>{
+        check();
+        const imageKey=JSON.stringify([image.assetId,image.crop??[0,0,1,1],image.imageTagSource??"wd14"]);
+        const reused=examined.get(imageKey);if(reused)return reused;
+        const saved=project.assets.find(a=>a.id===image.assetId);
+        if(!saved)throw Error("来源图已移除");
+        if(image.imageTagSource==="imported"){
+          const tags=[...new Set((saved.metadata?.tags??[]).map(tagKey).filter(Boolean))];
+          if(!tags.length)throw Error("这张图没有导入标签，可在图片标签来源选择 WD14 反推。");
+          const characters=tags.filter(t=>classifyTag(t).category==="identity.character"),clean={tags,characters};
+          examined.set(imageKey,clean);if(wd14.length<8)wd14.push({assetId:saved.id,sourceName:saved.name,tags:tags.slice(0,60),characters:characters.slice(0,32),cached:false,origin:"imported"});
+          return clean;
+        }
+        if(!config.wdModel)throw Error("这张图还没有可用的 WD14 模型结果。请先选择模型，或将图片标签来源切为「使用导入标签」。");
+        const registered=this.registry.entries.get(image.assetId)?.asset;
+        if(!registered||registered.hash!==saved.hash)throw Error("来源图离线或已变化，请重新导入");
+        const r=await this.sourceTags(saved,config,job,image.crop,freshTags);
+        const tags=r.result.tags,characters=r.result.characters??[],cached=r.cached;recordTagging(r);
+        check();
+        const clean={tags:tags.map(tagKey).filter(Boolean),characters:characters.map(tagKey).filter(Boolean)};
+        examined.set(imageKey,clean);if(wd14.length<8)wd14.push({assetId:saved.id,sourceName:saved.name,tags:clean.tags.slice(0,60),characters:clean.characters.slice(0,32),cached,origin:cached?"model-cache":"inference"});
+        return clean;
+      }, async (character:CharacterReference)=>{
+        check();
+        if(!character.thumb)throw Error("人物库没有可用于 WD14 的预览图");
+        if(!config.wdModel)throw Error("需在 AI 描述助手的 WD14 标签页选择模型");
+        if(!this.characterArtwork)throw Error("人物预览服务不可用");
+        // The preview is already a local, validated cache file. Do not materialize into the project.
+        const file=await this.characterArtwork.preview(character);
+        check();
+        const hash=await hashFile(file), imageKey="portrait:"+hash;
+        const cached=examined.get(imageKey);if(cached)return cached;
+        const pending=pendingPortraits.get(imageKey);if(pending)return pending;
+        const work=(async()=>{
+          const read=await this.fileTags(file,hash,config,job,undefined,freshTags);
+          check();recordTagging(read);
+          const clean={tags:read.result.tags.map(tagKey).filter(Boolean),characters:(read.result.characters??[]).map(tagKey).filter(Boolean)};
+          examined.set(imageKey,clean);
+          if(wd14.length<8)wd14.push({assetId:"portrait-"+hash.slice(0,32),sourceName:character.name,tags:clean.tags.slice(0,60),characters:clean.characters.slice(0,32),cached:read.cached,origin:read.cached?"model-cache":"inference"});
+          return clean;
+        })();pendingPortraits.set(imageKey,work);try{return await work}finally{pendingPortraits.delete(imageKey)}
+      },lookup);
+      check();
+      const actualModel=taggingSources?path.basename(config.wdModel).replace(/\.onnx$/i,""):"";
+      return {value:result,
+        model:actualModel?actualModel+" · 本地打标":"本地已有标签组合",
+        tokenInfo:actualModel?(actualModel+" · 阈值 "+config.threshold+" / "+config.characterThreshold+" · "+taggingSources+" 图（"+(taggingSources-taggingCacheHits)+" 实跑，"+taggingCacheHits+" 缓存）"+(wd14.some(v=>v.origin==="imported")?"；另含导入标签":"")+" · "+[...providers].map(p=>p.startsWith("CUDA")?"GPU CUDA":p==="CPUExecutionProvider"?"CPU":p.startsWith("CPU")?"CPU（GPU 不可用）":p).join(" / ")+" · "+(Date.now()-started<100?(Date.now()-started)+"ms":((Date.now()-started)/1000).toFixed(1)+"s")).slice(0,250):
+          wd14.some(r=>r.origin==="imported")?"导入标签 · 未调用 WD14":"库 / 文字标签 · 未调用模型",
+        ...(wd14.length?{wd14}:{})};
+    }finally{
+      this.localGraphJobs.delete(key);
+    }
+  }
+  cancelLocalGraph(projectId:string,id:string){
+    const job=this.localGraphJobs.get(projectId+"/"+id);
+    if(!job)return false;
+    job.status="cancelled";
+    this.wdBatcher.cancel(job.id,"任务已取消");
+    return true;
+  }
+
+  async runPromptGraphNode(project: Project,id: string,freshTags?:boolean,copyOnly?:false): Promise<GraphInferenceReply>;
+  async runPromptGraphNode(project: Project,id: string,freshTags:false,copyOnly:true): Promise<{text:string;images:number;wdImages:number;missingWd:number[]}>;
   async runPromptGraphNode(
     project: Project,
     id: string,
-  ): Promise<GraphInferenceReply> {
+    freshTags=false,
+    copyOnly=false,
+  ): Promise<GraphInferenceReply|{text:string;images:number;wdImages:number;missingWd:number[]}> {
+    // Copy the current inputs, even if a manually edited output is locked.
+    if(copyOnly)project={...project,promptGraph:{...project.promptGraph,nodes:project.promptGraph.nodes.map(n=>n.id===id?{...n,manual:undefined}:n)}};
     const node = project.promptGraph.nodes.find((item) => item.id === id);
     if (!node || (node.kind !== "transform" && node.kind !== "combine"))
       throw Error("此卡片无需调用模型");
+    if(!copyOnly && usesLocalTagOutput(project,node)) return this.runLocalGraphNode(project,id,freshTags);
     const replacement = graphReplacementInputs(project.promptGraph, node);
     if (replacement?.problem) throw Error(replacement.problem);
     const task = graphTask(project, id);
-    if (!task?.inputs.length) throw Error("工作流卡片还没有可用的上游内容");
-    const images = task.inputs.filter((item) => item.kind === "image");
+    const upstreamIds = enabledGraphInputs(project.promptGraph, id);
+    const exportPlan=copyOnly && (usesLocalTagOutput(project,node)||!task)?localGraphPlan(project,id):undefined;
+    if(exportPlan?.problem)throw Error(exportPlan.problem);
+    if(exportPlan?.sources.some(s=>s.problem))throw Error(exportPlan.sources.find(s=>s.problem)!.problem);
+    const inputs=exportPlan?exportPlan.sources.flatMap(local=>local.evidence.map(item=>({item,from:local.edge.from,local}))):
+      (task?.inputs??[]).map((item,i)=>({item,from:upstreamIds[i],local:undefined}));
+    if (!inputs.length && !(copyOnly&&(node.taskNote?.trim()||node.instructionEnabled!==false&&node.instruction.trim())))
+      throw Error("工作流卡片还没有可用的上游内容");
+    const images = inputs.map(s=>s.item).filter((item) => item.kind === "image");
     const imageKey = (image: (typeof images)[number]) => JSON.stringify([image.assetId, image.crop]);
     if (new Set(images.map(imageKey)).size > 8)
       throw Error("单张卡片最多处理 8 张原图，请先分开提取");
     const options = node.promptOptions ?? project.workspace.graphPromptDefaults;
-    const configured = await this.connection();
+    const configured = copyOnly ? {...await this.config(),key:""} : await this.connection();
     const connection = {
       ...configured,
       model: options?.model ?? configured.model,
@@ -429,7 +687,10 @@ export class AiService {
               30000,
             );
     const useWd14 = options?.wd14 !== false;
-    const layout = format === "layout" ? graphOutputSize(project, node) : null;
+    const missingWd = new Set<number>();
+    const taggedImages = new Set<number>();
+    const copyFilter = copyOnly && useWd14 && exportPlan ? node.wdFilter : undefined;
+    const layout = format === "layout" ? (copyOnly&&options?.layoutSize||graphOutputSize(project,node)) : null;
     const layoutRule = layout
       ? `Return one complete MOSS absolute-pixel Layout draft JSON for exactly ${layout.width} x ${layout.height}. Infer boxes from visible spatial relationships in the original or the supplied context. Keep each character as a separate item with its verified name, pose and location when that aspect is in scope. Every caption, including summary.caption and each items[].caption, must describe the final scene directly. The generator only sees this JSON. Write concrete locations, colors, and actions such as "seated to the left of a blue chair in a warm-lit room". Omit references to the inputs and instructions about keeping, following or replacing anything. Do not return Markdown.\n${SKILL_SOURCES["moss-layout-reference"].text}`
       : "";
@@ -437,17 +698,15 @@ export class AiService {
     const anchored = !!replacement?.anchor;
     const people=(replacement?.identities??[]).map((n,i)=>{
       const edge=project.promptGraph.edges.find(e=>e.from===n.id && e.to===id);
-      const source=task.inputs[enabledGraphInputs(project.promptGraph,id).indexOf(n.id)];
+      const source=inputs.find(s=>s.from===n.id)?.item;
       return {index:i+1,name:n.label,tag:source?.kind==="character"?creationCharacterTag(source.character)||undefined:source?.kind==="text"||source?.kind==="image"?(source.kind==="text"&&source.identityTags?.length===1?source.identityTags[0]:suppliedTag(source.text)):undefined,target:edge?.replaceTarget,point:edge?.point};
     });
     const bound=people.some(p=>p.target||p.point);
     const bindings=people.map(p=>({...p,side:directionOf(p)||undefined}));
     const bindingRule=bound && format==="caption"?
       'Return ONLY JSON {"people":[{"identityIndex":1,"side":"left","description":"..."}],"scene":"..."}. One entry for each NEW_IDENTITY, no duplicates. side is the viewer-relative position left, center, right or other. Respect assigned sides and points. Each description is a concrete English subject clause with the exact supplied canonical tag, appearance, original pose and clothes for this one person only. Canvas adds the side prefix. scene contains only surroundings, interaction and unassigned people. No instructions, no commentary.':"";
-    const upstreamIds = enabledGraphInputs(project.promptGraph, id);
     const owner = crypto.randomUUID();
-    const sources = task.inputs.map((item, index) => {
-      const from = upstreamIds[index];
+    const sources = inputs.map(({item,from,local}) => {
       const identityIndex =
         replacement?.identities.findIndex((source) => source.id === from) ?? -1;
       const edge=project.promptGraph.edges.find(e=>e.from===from && e.to===id);
@@ -458,9 +717,12 @@ export class AiService {
             )?.replaceTarget
           : undefined;
       return {
-        item,
+        item,local,
         scope: {
-          slot:edge?.slot, forIdentityIndex:edge?.forPerson?people.find(p=>replacement?.identities[p.index-1]?.id===edge.forPerson)?.index:undefined,
+          slot:local?.role??edge?.slot,
+          ...(copyOnly && local?.instructions.length?{sourceInstructions:local.instructions}:{}),
+          ...(copyOnly && local?.presets?.length?{sourcePreset:local.presets}:{}),
+          forIdentityIndex:edge?.forPerson?people.find(p=>replacement?.identities[p.index-1]?.id===edge.forPerson)?.index:undefined,
           purpose: !replacement
             ? undefined
             : from === replacement.anchor?.id
@@ -531,7 +793,7 @@ export class AiService {
       bound && layout?"List assigned character items first, in identityIndex order. Each character caption must contain that person's exact canonical tag when supplied. Place boxes at their assigned positions.":"",
       bindingRule,
     ].join("\n");
-    if (useWd14 && images.length) {
+    if (!copyOnly && useWd14 && images.some(i=>i.imageTagSource!=="imported")) {
       if (
         !connection.wdModel ||
         !/\.onnx$/i.test(connection.wdModel) ||
@@ -545,15 +807,47 @@ export class AiService {
         throw Error(
           "图片处理需要先用 WD14 打标。请在 WD14 设置选择完整的 ONNX 和同名 CSV 模型。",
         );
-      this.wdPool.configure(connection.wdConcurrency);
+      this.wdPool.configure(connection.wdDevice === "cpu" ? connection.wdConcurrency : 1);
     }
     const wd14: NonNullable<GraphInference["wd14"]> = [];
     const detectedNames: string[] = [];
     const evidence: unknown[] = [];
     const imageParts: VisionPart[] = [];
     const imageNumbers = new Map<string, number>();
-    const sourceTags = new Map<string, Awaited<ReturnType<AiService["sourceTags"]>>>();
-    for (const { item: image, scope } of sources) {
+    const attachments:string[]=[];
+    const portraitWarnings:string[]=[];
+    const portraitTags=new Map<string,Awaited<ReturnType<AiService["fileTags"]>>>();
+    if(copyOnly ? useWd14 : sources.some(({item})=>item.kind==="character" && item.usePortraitTags))
+      this.wdPool.configure(connection.wdDevice === "cpu" ? connection.wdConcurrency : 1);
+    type Tagged=Awaited<ReturnType<AiService["fileTags"]>>;
+    type Read<T> = Promise<{value:T}|{error:unknown}>;
+    const settle=<T>(p:Promise<T>):Read<T>=>p.then(value=>({value}),error=>({error}));
+    const unwrap=async<T>(p:Read<T>)=>{const r=await p;if("error" in r)throw r.error;return r.value};
+    const preparedImages=new Map<string,Read<Tagged>>();
+    const preparedPortraits=new Map<string,Read<{hash:string;tagged:Tagged}>>();
+    const portraitKey=(character:CharacterReference)=>JSON.stringify([character.id,character.thumb]);
+    // Resolve and prepare independent sources concurrently; compose and bind in the original order.
+    for(const {item} of sources){
+      if(item.kind==="image" && useWd14 && connection.wdModel && item.imageTagSource!=="imported"){
+        const key=imageKey(item),saved=project.assets.find(a=>a.id===item.assetId),registered=this.registry.entries.get(item.assetId)?.asset;
+        if(!preparedImages.has(key) && saved && registered?.hash===saved.hash)preparedImages.set(key,settle(this.sourceTags(saved,connection,{id:owner,status:"running"},item.crop,freshTags)));
+      }else if((!copyOnly || useWd14) && item.kind==="character" && item.usePortraitTags && connection.wdModel && this.characterArtwork && item.character.thumb){
+        const key=portraitKey(item.character);
+        if(!preparedPortraits.has(key))preparedPortraits.set(key,settle((async()=>{const file=await this.characterArtwork!.preview(item.character),hash=await hashFile(file);return {hash,tagged:await this.fileTags(file,hash,connection,{id:owner,status:"running"},undefined,freshTags)}})()));
+      }
+    }
+    const importedEvidence=(assetId:string)=>{
+      const saved=project.assets.find(a=>a.id===assetId);
+      const tags=[...new Set((saved?.metadata?.tags??[]).map(tagKey))];
+      if(!tags.length)throw Error("这张图没有导入标签，可切换到 WD14 反推。");
+      return {saved,tags,characters:tags.filter(t=>classifyTag(t).category==="identity.character")};
+    };
+    const attach=(key:string,label:string)=>{
+      let number=imageNumbers.get(key);
+      if(number===undefined){number=attachments.length+1;imageNumbers.set(key,number);attachments.push(label);}
+      return number;
+    };
+    for (const { item: image, scope,local } of sources) {
       const { purpose } = scope;
       if (image.kind === "text") {
         evidence.push({ ...image, ...scope });
@@ -561,75 +855,71 @@ export class AiService {
       }
       if (image.kind === "character") {
         const { name, series, trigger, features, outfit } = image.character;
-        evidence.push({
-          kind: "character",
-          ...scope,
-          canonicalTag: creationCharacterTag(image.character),
-          name,
-          series,
-          trigger,
-          features,
-          outfit,
-        });
+        if(image.usePortraitTags){
+          const imageNumber=copyOnly && image.character.thumb ? attach("portrait:"+portraitKey(image.character),name+"（人物头像）") : undefined;
+          let visual:string[]=[];
+          if(!copyOnly || useWd14)try{
+            if(!connection.wdModel)throw Error("请先选择 WD14 模型");
+            if(!this.characterArtwork||!image.character.thumb)throw Error("人物预览不可用");
+            const {hash,tagged}=await unwrap(preparedPortraits.get(portraitKey(image.character))!);
+            const existing=portraitTags.get(hash);
+            portraitTags.set(hash,tagged);
+            const names=new Set((tagged.result.characters??[]).map(tagKey));
+            visual=tagged.result.tags.map(tagKey).filter(t=>!names.has(t)).slice(0,120);
+            if(!existing && wd14.length<8)wd14.push({assetId:"portrait-"+hash.slice(0,32),sourceName:name,tags:tagged.result.tags.slice(0,60),characters:(tagged.result.characters??[]).slice(0,32),cached:tagged.cached,origin:tagged.cached?"model-cache":"inference"});
+          }catch(e){portraitWarnings.push((name+"：WD14 重新反推未取得标签，保留选定身份。"+String((e as Error).message)).slice(0,500))}
+          if(imageNumber && useWd14)(visual.length?taggedImages:missingWd).add(imageNumber);
+          evidence.push({kind:"character",...scope,imageNumber,canonicalTag:creationCharacterTag(image.character),name,series,trigger,
+            // Do not silently substitute the old library appearance after opting into actual portrait tagging.
+            wd14PortraitTags:visual,features:[],outfit:[]});
+        }else evidence.push({kind:"character",...scope,canonicalTag:creationCharacterTag(image.character),name,series,trigger,features,outfit});
+        continue;
+      }
+      if(image.imageTagSource==="imported"){
+        const {saved,tags,characters:names}=importedEvidence(image.assetId);
+        evidence.push({kind:"text",text:tags.join(", "),source:"imported tags",...scope});
+        if(wd14.length<8)wd14.push({assetId:image.assetId,sourceName:saved?.name,tags:tags.slice(0,60),characters:names.slice(0,32),cached:false,origin:"imported"});
         continue;
       }
       const key = imageKey(image);
       const number = imageNumbers.get(key);
       const registered = this.registry.entries.get(image.assetId)?.asset;
       const saved = project.assets.find((asset) => asset.id === image.assetId);
-      if (!registered || !saved || registered.hash !== saved.hash)
+      if (!saved || (!copyOnly && (!registered || registered.hash !== saved.hash)))
         throw Error("来源图离线或已变化，请重新导入");
+      const imageNumber = copyOnly ? attach(key,saved.name+(image.crop?"（需按裁切区域附图）":"")) : number ?? imageParts.length + 1;
       let tagEvidence: { tags: string[]; characters: string[] } | undefined;
       if (useWd14) {
-        let tagged: Awaited<ReturnType<AiService["sourceTags"]>>;
-        try {
-          tagged = sourceTags.get(key) ?? await this.sourceTags(
-            saved,
-            connection,
-            { id: owner, status: "running" },
-            image.crop,
-          );
-        } catch (error) {
-          throw Error(
-            "WD14 初次打标失败：" +
-              (error instanceof Error ? error.message : String(error)),
-          );
+        const pending=preparedImages.get(key);
+        const read=pending ? await pending : {error:new Error("模型或来源图不可用")};
+        if ("error" in read) {
+          if(!copyOnly)throw Error("WD14 初次打标失败：" + (read.error instanceof Error ? read.error.message : String(read.error)));
+          missingWd.add(imageNumber);
+        } else {
+          const tagged=read.value;
+          const {result}=tagged;
+          const raw={tags:[...result.tags].sort((a,b)=>(result.scores[b]??0)-(result.scores[a]??0)),characters:result.characters??[]};
+          const filtered=copyFilter && local?.role==="free" && !local.edge.slot ? filterWd14(raw,copyFilter) : raw;
+          const classifications=new Set(filtered.characters.map(tagKey));
+          const names=filtered.tags.map(tagKey).filter(tag=>classifications.has(tag));
+          const keepNames=includesIdentity && (anchored ? purpose==="NEW_IDENTITY" : !explicitNames.length);
+          const candidates=keepNames ? names.slice(0,32) : [];
+          detectedNames.push(...candidates);
+          if(!number)wd14.push({assetId:image.assetId,tags:filtered.tags.slice(0,60),characters:names.slice(0,32),cached:tagged.cached,origin:tagged.cached?"model-cache":"inference"});
+          tagEvidence={tags:filtered.tags.filter(tag=>!classifications.has(tagKey(tag))).slice(0,60),characters:candidates};
+          if(copyOnly && (tagEvidence.tags.length || candidates.length))taggedImages.add(imageNumber);
         }
-        sourceTags.set(key, tagged);
-        const { result } = tagged;
-        const ranked = [...result.tags].sort(
-          (a, b) => (result.scores[b] ?? 0) - (result.scores[a] ?? 0),
-        );
-        const classifications = new Set((result.characters ?? []).map(tagKey));
-        const names = ranked
-          .map(tagKey)
-          .filter((tag) => classifications.has(tag));
-        const keepNames =
-          includesIdentity &&
-          (anchored ? purpose === "NEW_IDENTITY" : !explicitNames.length);
-        const candidates = keepNames ? names.slice(0, 32) : [];
-        detectedNames.push(...candidates);
-        if (!number) wd14.push({
-          assetId: image.assetId,
-          tags: ranked.slice(0, 60),
-          characters: names.slice(0, 32),
-          cached: tagged.cached,
-        });
-        tagEvidence = {
-          tags: ranked
-            .filter((tag) => !classifications.has(tagKey(tag)))
-            .slice(0, 60),
-          characters: candidates,
-        };
       }
       evidence.push({
         kind: "image",
-        imageNumber: number ?? imageParts.length + 1,
+        imageNumber,
+        ...(copyOnly && image.crop?{sourceCrop:image.crop}:{}),
+        ...(copyOnly && !tagEvidence?{note:"WD14 was not run or unavailable. Use the attached image directly."}:{}),
         description:image.text,
         ...scope,
         ...(tagEvidence ? { wd14: tagEvidence } : {}),
       });
-      if (number) continue;
+      if (copyOnly || number || !registered) continue;
       imageNumbers.set(key, imageParts.length + 1);
       const original = await this.registry.original(image.assetId);
       const source = sharp(original, {
@@ -658,17 +948,22 @@ export class AiService {
       });
     }
     const input = JSON.stringify({
+      ...(copyFilter?.append.trim() && sources.some(({item,local})=>item.kind==="image" && item.imageTagSource!=="imported" && local?.role==="free" && !local.edge.slot) ? {userAddedTags:copyFilter.append.trim()} : {}),
       operation: node.kind,
       // With the whole cast paused, only the original and active aspect cards apply.
       aspect: node.kind === "transform"
         ? node.role === "replacement" && !replacement ? "free" : node.role
         : null,
-      instruction: node.instruction,
+      instruction: node.instructionEnabled===false?undefined:node.instruction,
       taskNote:node.taskNote?.trim()||undefined,bindings:bindings.length?bindings:undefined,
       ...(layout ? { layoutCanvas: layout } : {}),
       evidence,
     });
     if (input.length > 80000) throw Error("单步输入过长，请先拆分并归纳");
+    if(copyOnly){
+      const attachmentNote=attachments.length?"\n\nReference images (attach these in order when sending this request):\n"+attachments.map((label,i)=>"Image "+(i+1)+": "+label).join("\n"):"";
+      return {text:system+"\n\nTask input:\n"+JSON.stringify(JSON.parse(input),null,2)+attachmentNote,images:attachments.length,wdImages:taggedImages.size,missingWd:[...missingWd]};
+    }
     // The DSH annotate protocol requires one image even for a text-only synthesis.
     if (bridged && !imageParts.length) {
       const blank = await graphTextContext();
@@ -715,7 +1010,7 @@ export class AiService {
         output = compilePrompt(draft);
       } catch {
         // Keep the response for editing, even when it cannot become a Layout.
-        return {text:raw,tokenInfo:reply.tokenInfo,model:reply.model || connection.model,...(wd14.length ? {wd14} : {})};
+        return {text:raw,tokenInfo:reply.tokenInfo,model:reply.model || connection.model,...(wd14.length ? {wd14} : {}),...(portraitWarnings.length?{warnings:portraitWarnings.slice(0,40)}:{})};
       }
     }
     const identityTags = anchored
@@ -726,7 +1021,7 @@ export class AiService {
     const retainNames =
       node.kind === "transform" &&
       node.role === "free" &&
-      node.instruction.trim()
+      node.instructionEnabled!==false && node.instruction.trim()
         ? []
         : identityTags;
     const text = layout
@@ -753,6 +1048,7 @@ export class AiService {
       model: reply.model || connection.model,
       ...(usedNames.length ? { identityTags: usedNames } : {}),
       ...(wd14.length ? { wd14 } : {}),
+      ...(portraitWarnings.length?{warnings:portraitWarnings.slice(0,40)}:{}),
     };
   }
   private persist(job: AiJob) {
@@ -782,7 +1078,9 @@ export class AiService {
       try {
         const active = this.active.get(file.slice(0, -5));
         if (active) {
-          result.push(structuredClone(active));
+          const snapshot=structuredClone(active);
+          if(snapshot.status==="failed" || snapshot.status==="completed")await this.writes.get(snapshot.id);
+          result.push(snapshot);
           continue;
         }
         const job: AiJob = JSON.parse(
@@ -946,54 +1244,49 @@ export class AiService {
     config: AiConfig,
     job: Pick<AiJob, "id" | "status">,
     crop?: Crop,
+    freshTags=false,
   ) {
     if (!config.wdModel)
       throw Error("视觉反推前需要 WD14 初次打标，请先在 WD14 页选择模型");
-    const original = await this.registry.original(asset.id),
-      model = await fs.stat(config.wdModel),
+    const original = await this.registry.original(asset.id);
+    return this.fileTags(original,asset.hash,config,job,crop,freshTags);
+  }
+  private async fileTags(original:string,hash:string,config:AiConfig,job:Pick<AiJob,"id"|"status">,crop?:Crop,freshTags=false) {
+    if (!config.wdModel)throw Error("请先在 AI 设置的 WD14 打标页选择 ONNX + CSV 模型");
+    const model = await fs.stat(config.wdModel),
       labels = await fs.stat(config.wdModel.replace(/\.onnx$/i, ".csv"));
-    const cacheKey = crypto
-      .createHash("sha256")
-      .update(
-        JSON.stringify([
-          asset.hash,
-          config.wdModel,
-          model.mtimeMs,
-          model.size,
-          labels.mtimeMs,
-          config.threshold,
-          config.characterThreshold,
-          "cpu",
-          crop ?? null,
-        ]),
-      )
-      .digest("hex");
-    const file = path.join(this.folder, "tags", cacheKey + ".json");
-    try {
-      const result = tagResultSchema.parse(
-        JSON.parse(await fs.readFile(file, "utf8")),
-      );
-      return { result, cached: true };
-    } catch {}
+    const base = crypto.createHash("sha256").update(JSON.stringify([
+      "wd14-probabilities-v1",hash,config.wdModel,model.mtimeMs,model.size,labels.mtimeMs,labels.size,config.wdDevice,crop??null,
+    ])).digest("hex");
+    const file=path.join(this.folder,"tags",base+".json");
+    const filteredFile=path.join(this.folder,"tags",base+"-"+config.threshold+"-"+config.characterThreshold+".json");
+    const filter=(r:z.infer<typeof tagResultSchema>)=>{
+      if(!r.rawGeneral||!r.rawCharacters)return r;
+      const ranked=(pairs:[string,number][],threshold:number)=>pairs.filter(([,p])=>p>=threshold).sort((a,b)=>b[1]-a[1]);
+      const chars=ranked(r.rawCharacters,config.characterThreshold),general=ranked(r.rawGeneral,config.threshold);
+      // Do not pass entire probability arrays into prompt/IPC results; they remain in the cache.
+      const {rawGeneral,rawCharacters,...summary}=r;
+      return {...summary,tags:[...chars,...general].map(([name])=>name),characters:chars.map(([name])=>name),scores:Object.fromEntries([...chars,...general].map(([name,p])=>[name,Math.round(p*1e5)/1e5]))};
+    };
+    this.wdPool.setIdleMs(config.wdIdleSeconds*1000);
+    for(const cachedFile of freshTags||!config.wdReuseScores?[]:[file,filteredFile])try{
+      const result=tagResultSchema.parse(JSON.parse(await fs.readFile(cachedFile,"utf8")));
+      return {result:filter(result),cached:true};
+    }catch{}
     if (job.status === "cancelled") throw Error("任务已取消");
-    const result = await this.wdPool.call<{
-      tags: string[];
-      characters?: string[];
-      scores: Record<string, number>;
-      provider: string;
-      elapsed: number;
-    }>(job.id, "wd14", {
-      path: original,
-      options: {
-        model: config.wdModel,
-        device: "cpu",
-        threshold: config.threshold,
-        character_threshold: config.characterThreshold,
-        ...(crop ? { crop } : {}),
-      },
-    });
-    await this.write(file, result);
-    return { result, cached: false };
+    const inflightKey=job.id+":"+base+":"+config.threshold+":"+config.characterThreshold;
+    const existing=this.wdInFlight.get(inflightKey);if(existing)return existing;
+    const request=(async()=>{
+      const result=tagResultSchema.parse(await this.wdBatcher.call(job.id,{
+        path:original,options:{model:config.wdModel,device:config.wdDevice,threshold:config.threshold,
+          character_threshold:config.characterThreshold,raw_scores:true,...(crop?{crop}:{})},
+      },config.wdDevice==="cpu"?1:config.wdConcurrency));
+      if(job.status==="cancelled")throw Error("任务已取消");
+      await this.write(result.rawGeneral&&result.rawCharacters?file:filteredFile,result);
+      return {result:filter(result),cached:false};
+    })();
+    this.wdInFlight.set(inflightKey,request);
+    try{return await request}finally{this.wdInFlight.delete(inflightKey)}
   }
   private async resolveCharacter(
     entry: AiEntry,
@@ -1242,7 +1535,7 @@ export class AiService {
     try {
       if (cancelled()) return;
       job.status = "running";
-      this.wdPool.configure(config.wdConcurrency);
+      this.wdPool.configure(config.wdDevice === "cpu" ? config.wdConcurrency : 1);
       this.visionPool.configure(config.llmConcurrency);
       job.model = job.kind === "wd14" ? config.wdModel : config.model;
       job.initial = [];
@@ -2098,13 +2391,14 @@ export class AiService {
     job.status = "cancelled";
     this.queue = this.queue.filter((v) => v.job.id !== id);
     if (running) {
-      this.wdPool.cancel(id);
+      this.wdBatcher.cancel(id,"任务已取消");
       this.visionPool.cancel(id);
     }
     await this.persist(job);
     if (!running) this.active.delete(id);
   }
   async stop() {
+    for(const job of this.localGraphJobs.values())job.status="cancelled";
     this.queue = [];
     for (const job of this.active.values()) {
       job.status = "cancelled";
@@ -2112,7 +2406,7 @@ export class AiService {
     }
     this.wd.stop();
     this.llm.stop();
-    this.wdPool.stop();
+    this.wdBatcher.stop("应用正在关闭");
     this.visionPool.stop();
   }
 }

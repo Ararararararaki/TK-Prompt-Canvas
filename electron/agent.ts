@@ -1,3 +1,12 @@
+import {
+  StageService,
+  type Services,
+  type StageInput,
+  type Compiled,
+} from "./stage-service";
+import { stageOp, type Focus } from "../shared/agent/stage";
+import type { ExecuteRequest } from "../shared/agent/contract";
+import { mkdirSync, writeFileSync, readFileSync, unlinkSync } from "node:fs";
 import http, { type IncomingMessage, type ServerResponse } from "node:http";
 import crypto from "node:crypto";
 import fs from "node:fs/promises";
@@ -27,14 +36,22 @@ import {
 type Chat = (messages: unknown[]) => Promise<{ text: string }>;
 
 /** 主进程与渲染进程之间的桥。渲染进程是唯一能出图与改场景的地方。 */
+import {compileScene as compileLayout} from "../shared/moss/adapter"
+const problems=(p:Project)=>compileLayout(p,{clip:true}).issues.map(i=>i.message)
 export type AgentBridge = {
   export(
     maxEdge: number,
   ): Promise<{ png: string; width: number; height: number }>;
-  apply(commands: Command[], summary: string): Promise<void>;
+  apply(
+    commands: Command[],
+    summary: string,
+    expected?: string,
+    focus?: Focus,
+  ): Promise<void>;
 };
 
 type Config = {
+  services?: Services;
   bridge: AgentBridge | null;
   app: { name: string; version: string };
   workflow: { comfyUrl: string | null };
@@ -75,7 +92,21 @@ export class AgentService {
     this.agentPolicy = { ...this.agentPolicy, ...patch };
     return this.policy();
   }
-  publish(p: Project, selection: string[]) {
+  readonly puzzle = new StageService(
+    () => {
+      if (!this.scene) throw Error("画布尚未发布");
+      return this.scene;
+    },
+    () => {
+      if (!this.config.services) throw Error("桌面服务未就绪");
+      return this.config.services;
+    },
+    () => this.policy(),
+    (p, i, c) => this.commit(p, i, c, true),
+  );
+  publish(p: Project, selection: string[], focus?: Focus) {
+    if (p.id !== this.scene?.id) this.puzzle.reset();
+    if (focus) this.puzzle.active = focus;
     this.scene = projectSchema.parse(p);
     this.selection = selection.filter((id) => p.nodes.some((n) => n.id === id));
     return this.status();
@@ -93,9 +124,10 @@ export class AgentService {
     if (!this.scene) throw Error("画布尚未发布");
     const p = this.scene;
     return {
-      revision: revision(p),
+      revision: revision(p), problems:problems(p),
       id: p.id,
       name: p.name,
+      stage: this.puzzle.state(),
       canvas: p.canvas,
       prompt: p.prompt,
       nodes: p.nodes,
@@ -112,14 +144,20 @@ export class AgentService {
   }
   capabilities() {
     if (!this.scene) throw Error("画布尚未发布");
-    return capabilities({
-      app: this.config.app,
-      project: this.scene,
-      selection: this.selection,
-      url: this.status().url,
-      policy: this.policy(),
-      workflow: this.config.workflow,
-    });
+    return {
+      stage: {
+        schema: z.toJSONSchema(stageOp),
+        boards: this.puzzle.state().boards.length,
+      },
+      ...capabilities({
+        app: this.config.app,
+        project: this.scene,
+        selection: this.selection,
+        url: this.status().url,
+        policy: this.policy(),
+        workflow: this.config.workflow,
+      }),
+    };
   }
   async plans() {
     const dir = path.join(this.root, "agent", "plans");
@@ -151,6 +189,7 @@ export class AgentService {
     commands: Command[],
     summary: string,
     before: Project,
+    focus?: Focus,
   ): Promise<AgentPlan> {
     const after = executeBatch(before, commands, "agent").project;
     const plan: AgentPlan = {
@@ -160,6 +199,7 @@ export class AgentService {
       commands,
       created: new Date().toISOString(),
       status: "pending",
+      focus,
       diff: diffProjects(before, after),
     };
     await this.write(plan);
@@ -189,8 +229,22 @@ export class AgentService {
       before = this.scene;
     if (input.revision !== revision(before))
       throw Error("画布版本已变化，请重新读取场景后再执行");
-    const { commands, notes } = compileOps(before, input.ops);
-    guardCommands(before, commands, this.agentPolicy);
+    return this.commit(before, input, compileOps(before, input.ops));
+  }
+  private async commit(
+    before: Project,
+    input: ExecuteRequest | StageInput,
+    { commands, notes, focus }: Compiled,
+    stage = false,
+  ): Promise<ExecuteResult> {
+    const trusted = stage
+      ? new Set(
+          commands.flatMap((c) =>
+            c.kind === "add" ? c.assets.map((a) => a.id) : [],
+          ),
+        )
+      : undefined;
+    guardCommands(before, commands, this.agentPolicy, trusted);
     const preview = executeBatch(before, commands, "agent").project,
       diff = diffProjects(before, preview),
       changed = summarizeDiff(diff);
@@ -227,11 +281,16 @@ export class AgentService {
         auditId,
         diff,
         changed,
-        snapshot: input.snapshot ? await this.export(1024) : undefined,
+        problems:problems(preview), snapshot:input.snapshot ? await this.export(1024) : undefined,
       };
     }
-    if (!this.policy().direct) {
-      const plan = await this.plan(commands, input.summary, before);
+    if (!this.policy().direct || (stage && notes.length)) {
+      const plan = await this.plan(
+        commands,
+        [input.summary, ...notes].join(" · "),
+        before,
+        focus,
+      );
       await audit("preview", revision(before));
       return {
         ok: true,
@@ -244,12 +303,13 @@ export class AgentService {
         diff,
         changed,
         plan: { id: plan.id, summary: plan.summary },
-        snapshot: input.snapshot ? await this.export(1024) : undefined,
+        problems:problems(preview), snapshot:input.snapshot ? await this.export(1024) : undefined,
       };
     }
     const bridge = this.config.bridge;
     if (!bridge) throw Error("桌面窗口未就绪，无法执行；请在前台打开应用");
-    await bridge.apply(commands, input.summary);
+    await bridge.apply(commands, input.summary, revision(before), focus);
+    if (focus) this.puzzle.active = focus;
     // 渲染进程应用后会立刻 publish 新场景；这里等一下最新 revision。
     const after = this.scene ? revision(this.scene) : revision(before);
     await audit("applied", after);
@@ -263,7 +323,7 @@ export class AgentService {
       auditId,
       diff,
       changed,
-      snapshot: input.snapshot ? await this.export(1024) : undefined,
+      problems:problems(this.scene??preview), snapshot:input.snapshot ? await this.export(1024) : undefined,
     };
   }
 
@@ -319,7 +379,7 @@ export class AgentService {
   }
 
   async natural(task: string) {
-    const scene = this.snapshot(),
+    const { stage: _stage, ...scene } = this.snapshot(),
       schema = z.toJSONSchema(commandSchema, { io: "input" }),
       caps = this.capabilities();
     const result = await this.chat([
@@ -370,6 +430,9 @@ export class AgentService {
     await this.write(plan);
     return plan;
   }
+  private get connection() {
+    return path.join(this.root, "agent", "connection.json");
+  }
   async start() {
     if (this.server) return this.status();
     this.token = crypto.randomBytes(32).toString("hex");
@@ -387,6 +450,22 @@ export class AgentService {
     });
     this.server = server;
     this.port = (server.address() as { port: number }).port;
+    try {
+      mkdirSync(path.dirname(this.connection), { recursive: true });
+      writeFileSync(
+        this.connection,
+        JSON.stringify({
+          url: this.status().url,
+          token: this.token,
+          pid: process.pid,
+          updatedAt: new Date().toISOString(),
+        }),
+        { mode: 0o600 },
+      );
+    } catch (e) {
+      await this.stop();
+      throw e;
+    }
     return this.status();
   }
   credentials() {
@@ -399,6 +478,15 @@ export class AgentService {
   }
   async stop() {
     const server = this.server;
+    if (server) {
+      try {
+        if (
+          JSON.parse(readFileSync(this.connection, "utf8")).token === this.token
+        )
+          unlinkSync(this.connection);
+      } catch {}
+      this.puzzle.reset();
+    }
     this.server = null;
     this.token = "";
     if (server)
@@ -446,6 +534,21 @@ export class AgentService {
       const url = new URL(req.url || "/", `http://127.0.0.1:${this.port}`),
         route = `${req.method} ${url.pathname}`;
       switch (route) {
+        case "GET /v1/stage":
+          return send(200, this.puzzle.state());
+        case "POST /v1/assets/search":
+          return send(200, await this.puzzle.search(await this.body(req)));
+        case "POST /v1/characters/search":
+          return send(200, await this.puzzle.characters(await this.body(req)));
+        case "POST /v1/gallery/search":
+          return send(200, await this.puzzle.gallery(await this.body(req)));
+        case "POST /v1/gallery/import":
+          return send(200, await this.puzzle.importImage(await this.body(req)));
+        case "POST /v1/stage/execute":
+          return send(200, await this.puzzle.execute(await this.body(req)));
+        case "POST /v1/stage/run":
+          return send(200, await this.puzzle.run(await this.body(req)));
+
         case "GET /v1/scene":
           send(200, this.snapshot());
           return;

@@ -1,3 +1,4 @@
+import { canonicalSeriesQuery, seriesSearchNames, seriesQueryMatch } from "../shared/character-localization";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { gunzipSync } from "node:zlib";
@@ -74,6 +75,7 @@ export class CharacterCatalog {
     file: string;
     mtime: number;
     aliasMtime: number;
+    translationMtime: number;
     rows: { ref: CharacterReference; search: string }[];
   } | null = null;
   constructor(
@@ -106,10 +108,14 @@ export class CharacterCatalog {
     if (aliasStat && aliasStat.size > 64 * 1024 * 1024)
       throw Error("中文别名索引过大");
     const aliasMtime = aliasStat?.mtimeMs ?? 0;
+    const dictionary = path.join(path.dirname(file), "data", "danbooru_tags_zh.json");
+    const dictionaryStat = await fs.stat(dictionary).catch(()=>null);
+    const translationMtime = dictionaryStat?.mtimeMs ?? 0;
     if (
       this.cached?.file === file &&
       this.cached.mtime === stat.mtimeMs &&
-      this.cached.aliasMtime === aliasMtime
+      this.cached.aliasMtime === aliasMtime &&
+      this.cached.translationMtime === translationMtime
     )
       return this.cached.rows;
     const aliases = new Map<string, string[]>();
@@ -122,6 +128,14 @@ export class CharacterCatalog {
           aliases.set(norm(entry.t), strings(entry.zh));
       }
     }
+    // Adjacent Toolkit's existing exact tag translations. Loose mined aliases are not display names.
+    let translations: Record<string, unknown> = {};
+    try {
+      if (dictionaryStat && dictionaryStat.size <= 32 * 1024 * 1024) {
+        const raw = JSON.parse(await fs.readFile(dictionary, "utf8"));
+        if(raw && typeof raw === "object" && !Array.isArray(raw)) translations = raw;
+      }
+    } catch { /* standalone index remains fully usable */ }
     const bytes = await fs.readFile(file);
     const json = JSON.parse(
       (file.toLowerCase().endsWith(".gz")
@@ -136,6 +150,9 @@ export class CharacterCatalog {
       .map((raw) => {
         const ref = row(raw, "local", file);
         if (!ref) return null;
+        const localized = Object.hasOwn(translations, ref.id.replace(/ /g, "_").toLowerCase())
+          ? translations[ref.id.replace(/ /g, "_").toLowerCase()] : undefined;
+        if(typeof localized === "string" && /\p{Script=Han}/u.test(localized) && localized.length <= 300) ref.localizedName = localized;
         ref.aliases = mergeAliases(
           ref.aliases,
           aliases.get(norm(ref.id)),
@@ -147,7 +164,8 @@ export class CharacterCatalog {
             [
               ref.id,
               ref.name,
-              ref.series,
+              ref.localizedName ?? "",
+              ...seriesSearchNames(ref.series),
               ...ref.features,
               ...ref.outfit,
               ...ref.aliases,
@@ -160,7 +178,7 @@ export class CharacterCatalog {
       throw Error(
         "文件中没有可识别的角色记录；支持 Anima Animadex JSON / JSON.gz 索引",
       );
-    this.cached = { file, mtime: stat.mtimeMs, aliasMtime, rows };
+    this.cached = { file, mtime: stat.mtimeMs, aliasMtime, translationMtime, rows };
     return rows;
   }
   async connect(file: string) {
@@ -216,7 +234,8 @@ export class CharacterCatalog {
       messages: [],
       source: o.online ? "Animadex 在线" : "Animadex 本地索引",
     };
-    if (o.auto && canonical && o.query.length >= 2 && !/[,，]/.test(o.query)) {
+    const localWork = file && o.query && !/[,，]/.test(o.query) ? (await this.load(file).catch(()=>[])).some(({ref})=>seriesQueryMatch(ref.series,o.query)) : false;
+    if (!localWork && o.auto && canonical && o.query.length >= 2 && !/[,，]/.test(o.query)) {
       const lookup = await canonical(o.query);
       result.messages.push(...lookup.messages);
       if (lookup.results.length) {
@@ -231,7 +250,7 @@ export class CharacterCatalog {
               const key = tagKey(ref.id);
               if (refs.has(key)) localMatches.set(key, ref);
               else if (
-                [ref.name, ref.series, ...(ref.aliases ?? [])].some(
+                [ref.name, ref.localizedName ?? "", ...seriesSearchNames(ref.series), ...(ref.aliases ?? [])].some(
                   (value) => norm(value) === queryKey,
                 )
               )
@@ -242,30 +261,32 @@ export class CharacterCatalog {
           }
         }
         const merged = [...refs.values()]
-          .filter((ref) => !o.series || ref.series === o.series)
           .map((ref) => {
             const local = localMatches.get(tagKey(ref.id));
             return local
               ? {
                   ...ref,
                   name: local.name,
+                  series: local.series,
+                  localizedName: local.localizedName ?? ref.localizedName,
                   thumb: ref.thumb || local.thumb,
                   aliases: mergeAliases(ref.aliases, local.aliases),
                 }
               : ref;
           });
         const facets = new Map<string, number>();
-        for (const ref of refs.values())
+        for (const ref of merged)
           if (ref.series)
             facets.set(ref.series, (facets.get(ref.series) ?? 0) + 1);
         return {
           ...result,
           items: merged
+            .filter((ref) => !o.series || ref.series === o.series)
             .slice(o.offset, o.offset + o.limit)
             .map((ref) => this.register(ref)),
-          total: merged.length,
+          total: merged.filter((ref) => !o.series || ref.series === o.series).length,
           series: [...facets].map(([name, count]) => ({ name, count })),
-          status: merged.length ? "ready" : "empty",
+          status: merged.some((ref) => !o.series || ref.series === o.series) ? "ready" : "empty",
           source: "Danbooru",
         };
       }
@@ -274,7 +295,7 @@ export class CharacterCatalog {
       try {
         const terms = o.query.split(/[,，]/).map(norm).filter(Boolean),
           rows = (await this.load(file)).filter((r) =>
-            terms.every((q) => r.search.includes(q)),
+            localWork ? seriesQueryMatch(r.ref.series,o.query) : terms.every((q) => r.search.includes(q)),
           );
         const facets = new Map<string, number>();
         for (const r of rows)
@@ -299,7 +320,7 @@ export class CharacterCatalog {
     }
     try {
       const params = new URLSearchParams({
-        q: [o.query, o.series].filter(Boolean).join(", "),
+        q: [canonicalSeriesQuery(o.query), o.series].filter(Boolean).join(", "),
         page: String(Math.floor(o.offset / o.limit) + 1),
         [o.online ? "page_size" : "limit"]: String(o.limit),
         sort: "count",
@@ -332,6 +353,36 @@ export class CharacterCatalog {
     }
     return result;
   }
+  async mentioned(brief: string, cards: { name: string; text: string }[]) {
+    const file = await this.localFile();
+    if (!file) return [];
+    const matches = new Map<string, Set<string>>();
+    const rows = await this.load(file);
+    const idsByTag = new Map(rows.map(({ ref }) => [tagKey(ref.id), ref.id]));
+    for (const card of cards) {
+      const tags = card.text
+        .split(/[,，\n]/)
+        .map((t) => idsByTag.get(tagKey(t)))
+        .filter((t): t is string => !!t);
+      if (tags.length)
+        matches.set(
+          card.name,
+          new Set([...(matches.get(card.name) ?? []), ...tags]),
+        );
+    }
+    for (const { ref } of rows) {
+      for (const name of [ref.name, ref.id, ...(ref.aliases ?? [])]) {
+        if (name.length < 2 || !brief.includes(name)) continue;
+        const ids = matches.get(name) ?? new Set<string>();
+        ids.add(ref.id);
+        matches.set(name, ids);
+      }
+    }
+    return [...matches]
+      .filter(([, ids]) => ids.size === 1)
+      .slice(0, 20)
+      .map(([name, ids]) => name + "=" + [...ids][0]);
+  }
   async search(query: string, online = false): Promise<CharacterSearch> {
     query = query.trim();
     if (!query || query.length > 160)
@@ -343,9 +394,10 @@ export class CharacterCatalog {
       try {
         const q = norm(query),
           rows = await this.load(file);
+        const exactWork = rows.some(({ref})=>seriesQueryMatch(ref.series,query));
         results.push(
           ...rows
-            .filter((r) => r.search.includes(q))
+            .filter((r) => exactWork?seriesQueryMatch(r.ref.series,query):r.search.includes(q))
             .sort(
               (a, b) =>
                 Number(norm(b.ref.id) === q || norm(b.ref.name) === q) -
@@ -363,7 +415,7 @@ export class CharacterCatalog {
         const url =
           localComfyUrl(await this.comfyUrl()) +
           "/anima/animadex/search?q=" +
-          encodeURIComponent(query) +
+          encodeURIComponent(canonicalSeriesQuery(query)) +
           "&limit=12";
         const payload = await requestJson(this.fetcher, url, {}, 3500);
         if (payload.success === false) throw Error("角色库尚未就绪");
@@ -380,7 +432,7 @@ export class CharacterCatalog {
       try {
         const url =
           "https://animadex.net/api/characters/search?q=" +
-          encodeURIComponent(query) +
+          encodeURIComponent(canonicalSeriesQuery(query)) +
           "&page=1&page_size=12";
         const payload = await requestJson(this.fetcher, url, {}, 12000);
         results.push(

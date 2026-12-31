@@ -45,6 +45,8 @@ export const graphPromptOptionsSchema = z.object({
   // Legacy data only. Preserve old result signatures without enabling retries.
   correctBindings:z.boolean().optional(),
   wd14: z.boolean().optional(),
+  // False selects a completely local tag composition; absent retains the legacy LLM pipeline.
+  llm: z.boolean().optional(),
   layoutSize: graphLayoutSizeSchema.optional(),
 });
 export type GraphPromptOptions = z.infer<typeof graphPromptOptionsSchema>;

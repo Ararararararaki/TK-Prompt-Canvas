@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
 import {
-  applyGraphInstructionPreset,
   deleteGraphPreset,
   GRAPH_INSTRUCTION_LIMIT,
   GRAPH_PRESET_NAME_LIMIT,
@@ -39,7 +38,7 @@ export default function GraphInstructionPresets({
   const [confirm, setConfirm] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
-  const picked = presets?.find(({ id }) => id === selected);
+  const picked = presets?.find(({ id,text }) => id === selected && text===value) ?? presets?.find(p=>p.text===value);
   const currentText = () => input.current?.value ?? value;
 
   useEffect(() => {
@@ -78,11 +77,11 @@ export default function GraphInstructionPresets({
     });
   }
 
-  function apply(preset: GraphInstructionPreset, append = false) {
+  function apply(preset: GraphInstructionPreset) {
     setError("");
     setConfirm(false);
     try {
-      onApply(applyGraphInstructionPreset(currentText(), preset, append));
+      onApply(preset.text);
       setSelected(preset.id);
     } catch (cause) {
       setError(String((cause as Error).message));
@@ -109,9 +108,9 @@ export default function GraphInstructionPresets({
           }}
         >
           <option value="">自由输入</option>
-          {presets?.map(({ id, name, mode }) => (
+          {presets?.map(({ id, name }) => (
             <option key={id} value={id}>
-              {name} · {mode === "append" ? "追加" : "替换"}
+              {name}
             </option>
           ))}
         </select>
@@ -173,14 +172,6 @@ export default function GraphInstructionPresets({
             type="button"
             className="graph-button"
             disabled={disabled || saving}
-            onClick={() => apply(picked, true)}
-          >
-            追加
-          </button>
-          <button
-            type="button"
-            className="graph-button"
-            disabled={disabled || saving}
             onClick={() => {
               setConfirm(false);
               setError("");
@@ -238,26 +229,6 @@ export default function GraphInstructionPresets({
                 })
               }
             />
-            <select
-              aria-label="预设应用方式"
-              disabled={disabled || saving}
-              value={edit.preset.mode}
-              onChange={(event) =>
-                setEdit({
-                  ...edit,
-                  preset: {
-                    ...edit.preset,
-                    mode:
-                      event.currentTarget.value === "append"
-                        ? "append"
-                        : "replace",
-                  },
-                })
-              }
-            >
-              <option value="replace">替换</option>
-              <option value="append">追加</option>
-            </select>
           </div>
           <textarea
             aria-label="预设正文"

@@ -123,6 +123,7 @@ test("Overlapping nested fragments run WD14 then exactly one vision request per 
   await service.saveConfig({
     ...cfg,
     wdModel: model,
+    wdDevice: "cpu",
     model: "vision-fixture",
     pipeline: "wd14-layout",
   });

@@ -1,3 +1,5 @@
+import { StageCardArt } from "./StageCardArt";
+
 import { displayName } from "./StudioTools";
 import { Plus, X, ChevronLeft, ChevronRight } from "lucide-react";
 import GraphInputSwitch from "./GraphInputSwitch";
@@ -153,6 +155,7 @@ export function StageLanes({
                       data-paused={ref.disabled}
                       key={ref.edgeFrom}
                       onContextMenu={(e) => cardMenu(e, ref.edgeFrom, slot)}
+                      onPointerDown={(e)=>dragCard(e,ref.edgeFrom,slot,ref.label)}
                       title={[ref.label, ref.textPreview]
                         .filter(Boolean)
                         .join("\n")}
@@ -164,7 +167,8 @@ export function StageLanes({
                       />
                       <button
                         className="stage-ref-open"
-                        title="单击编辑 · 拖到个人库保存副本"
+                        title="单击编辑原卡 · 拖到个人库保存副本"
+                        aria-label={"编辑"+slots[slot]+"卡 "+ref.label}
                         onPointerDown={(e) =>
                           dragCard(e, ref.edgeFrom, slot, ref.label)
                         }
@@ -172,15 +176,12 @@ export function StageLanes({
                           if (e.detail === 0) edit(ref.edgeFrom);
                         }}
                       >
-                        {ref.asset ? (
-                          <img
-                            draggable={false}
-                            src={"tkasset://image/" + ref.asset.id}
-                            alt={ref.label}
-                          />
-                        ) : (
-                          <span>{displayName(ref.label)}</span>
-                        )}
+                        <StageCardArt
+                          assetId={ref.node.coverAssetId ?? ref.asset?.id}
+                          portrait={ref.node.kind === "reference" && ref.node.source.kind === "character"
+                            ? ref.node.source.character.thumb : undefined}
+                        />
+                        <span>{displayName(ref.label)}</span>
                       </button>
                       <div className="stage-ref-tools">
                         <select
@@ -246,10 +247,11 @@ export function StageLanes({
                         )}
                         {items.length > 1 && (
                           <span>
-                            <button disabled={!i} onClick={() => shift(-1)}>
+                            <button aria-label={"前移 " + ref.label} disabled={!i} onClick={() => shift(-1)}>
                               <ChevronLeft size={12} />
                             </button>
                             <button
+                              aria-label={"后移 " + ref.label}
                               disabled={i === items.length - 1}
                               onClick={() => shift(1)}
                             >

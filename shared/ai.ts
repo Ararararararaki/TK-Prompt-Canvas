@@ -80,6 +80,9 @@ export const AI_LIMITS = {
 export const aiConfigSchema = z.object({
   modelDirs: z.array(z.string().max(32768)).max(20).default([]),
   wdModel: z.string().max(32768).default(""),
+  wdDevice: z.enum(["auto", "cuda", "cpu"]).default("auto"),
+  wdReuseScores: z.boolean().default(true),
+  wdIdleSeconds: z.union([z.literal(30),z.literal(120),z.literal(600)]).default(120),
   threshold: z.number().min(0).max(1).default(0.35),
   characterThreshold: z.number().min(0).max(1).default(0.85),
   source: z.enum(["dsh", "manual"]).default("dsh"),

@@ -29,6 +29,8 @@ import {
   type Asset,
 } from "../../shared/model";
 import AssetMenu from "./AssetMenu";
+import AssetFolders,{useFolderNavigation} from "./AssetFolders";
+import {allFolders, folderIndex, folderTrail,homeOf} from "../../shared/asset-folders";
 import QuickImagePrompt, { type QuickImageRequest } from "./QuickImagePrompt";
 import AssetEditor from "./AssetEditor";
 import ImagePreview from "./ImagePreview";
@@ -142,7 +144,7 @@ function beginAssetPuzzleDrag(
 ) {
   if (
     event.button !== 0 ||
-    (event.target as HTMLElement).closest(".asset-check, .asset-puzzle-quick")
+    (event.target as HTMLElement).closest(".asset-check, .asset-puzzle-quick, .af-asset-delete")
   )
     return;
   const startX = event.clientX;
@@ -284,6 +286,11 @@ export default function AssetBrowser({ query,clearQuery }: { query: string;clear
     return [...counts.entries()].sort(([a], [b]) => a.localeCompare(b));
   }, [libraryAssets]);
 
+  const catalog=useMemo(()=>folderIndex(libraryAssets,p.assetFolders),[libraryAssets,p.assetFolders]);
+  const nav=useFolderNavigation(p.id,catalog);
+  const scope=useMemo(()=>new Set([...catalog.keys()].filter(k=>folderTrail(catalog,k).some(f=>f.key===nav.id))),[catalog,nav.id]);
+  const folderKeywords=useMemo(()=>new Map([...catalog.keys()].map(k=>[k,folderTrail(catalog,k).map(f=>f.name).join(" ")])),[catalog]);
+  const legacyFlat=!p.assetFolders?.length;
   const workflow = isWorkflowView(p);
   const workflowMode = useWorkbenchMode((s) => s.workflowMode);
   const inPuzzle = workflow && workflowMode === "puzzle";
@@ -309,6 +316,9 @@ export default function AssetBrowser({ query,clearQuery }: { query: string;clear
   const filtered = useMemo(() => {
     const needle = query.trim().toLowerCase();
     const list = libraryAssets.filter((a) => {
+      const home=homeOf(a);
+      if(nav.id!==allFolders && ((needle || folder || statusFilter!=="all") ? nav.id!=="" && !scope.has(home) :
+        !(legacyFlat && !nav.id) && (catalog.has(home)?home:"")!==nav.id)) return false;
       if (
         folder &&
         !a.path.startsWith(folder + "\\") &&
@@ -321,7 +331,7 @@ export default function AssetBrowser({ query,clearQuery }: { query: string;clear
       if (!needle) return true;
       return [
         a.name,
-        a.path,
+        a.path,folderKeywords.get(home),
         a.metadata?.description,
         a.metadata?.category,
         ...(a.metadata?.tags ?? []),
@@ -350,7 +360,7 @@ export default function AssetBrowser({ query,clearQuery }: { query: string;clear
       );
     return copy;
   }, [
-    libraryAssets,
+    libraryAssets,nav.id,catalog,scope,legacyFlat,folderKeywords,
     folder,
     statusFilter,
     query,
@@ -371,8 +381,10 @@ export default function AssetBrowser({ query,clearQuery }: { query: string;clear
     if (locatingRef.current) return;
     if (scroll.current) scroll.current.scrollTop = 0;
     setView((v) => ({ ...v, top: 0 }));
-  }, [query, folder, statusFilter, prefs.sortBy, prefs.viewMode]);
+  }, [query, folder, nav.id, statusFilter, prefs.sortBy, prefs.viewMode]);
 
+  const navigateAll=useRef(()=>{});
+  navigateAll.current=()=>{nav.go(allFolders);clearQuery();};
   // Handle "Locate in Assets" requests from workflow/layout nodes.
   useEffect(() => {
     const onLocate = (event: Event) => {
@@ -380,6 +392,7 @@ export default function AssetBrowser({ query,clearQuery }: { query: string;clear
         ?.assetId;
       if (!assetId) return;
       locatingRef.current = assetId;
+      navigateAll.current();
       setFolder("");
       setStatusFilter("all");
       setSelected([assetId]);
@@ -917,6 +930,7 @@ export default function AssetBrowser({ query,clearQuery }: { query: string;clear
       )}
 
       </FilterMenu>
+      <AssetFolders nav={nav} map={catalog} assets={libraryAssets} query={query} selected={selected} empty={!filtered.length} filtered={!!folder||statusFilter!=="all"} done={()=>setSelected([])} reset={()=>{setSelected([]);setFolder("");clearQuery();hover.close();}}/>
       {(selected.length > 0 || batchMode || offlineFilteredCount > 0) && (
         <div className="asset-selection-bar">
           <button
@@ -1258,6 +1272,10 @@ export default function AssetBrowser({ query,clearQuery }: { query: string;clear
                       onLoad={() => clearBroken(a.id)}
                     />
                   )}
+                  <span className="af-asset-delete" role="button" tabIndex={0} aria-label={"从素材库删除 "+a.name} title="从素材库删除（不动硬盘原图）"
+                    onPointerDown={e=>e.stopPropagation()} onDoubleClick={e=>e.stopPropagation()}
+                    onKeyDown={e=>{if(e.key==="Enter"||e.key===" "){e.stopPropagation();e.preventDefault();requestRemove([a.id]);}}}
+                    onClick={e=>{e.stopPropagation();requestRemove([a.id]);}}><Trash2 size={13}/></span>
                   <span
                     className={"asset-check" + (chosen ? " checked" : "")}
                     title={chosen ? "取消勾选" : "勾选此素材"}
@@ -1374,9 +1392,9 @@ export default function AssetBrowser({ query,clearQuery }: { query: string;clear
             />
           )}
         </div>
-        {!filtered.length && (
+        {!filtered.length && (nav.id===allFolders || query || statusFilter!=="all" || ![...catalog.values()].some(f=>f.parent===nav.id)) && (
           <div className="library-empty">
-            {inPuzzle && (query||folder||statusFilter!=="all") ? <><p>当前筛选无匹配项</p><button className="graph-button" onClick={()=>{setFolder("");setStatusFilter("all");clearQuery()}}>清除筛选</button></>:<>
+            {nav.id!==allFolders&&!query&&!folder&&statusFilter==="all"&&nav.id ? <><p>这个文件夹还是空的</p><span>选择素材后点「归类到文件夹」，或在这里新建子文件夹。</span></> : inPuzzle && (query||folder||statusFilter!=="all") ? <><p>当前筛选无匹配项</p><button className="graph-button" onClick={()=>{setFolder("");setStatusFilter("all");clearQuery()}}>清除筛选</button></>:<>
             <p>
               {libraryAssets.length ? "没有匹配的素材" : "素材会在这里归档"}
             </p>

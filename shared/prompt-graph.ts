@@ -1,3 +1,5 @@
+import { wdFilterSchema } from "./wd-filter";
+import { TK_TAG_TAXONOMY_VERSION } from "./tag-taxonomy-version";
 import { z } from "zod";
 import type { CharacterReference, Crop, Project } from "./model";
 import {
@@ -63,6 +65,11 @@ const common = {
 const content = z.string().max(20000);
 const instruction = z.string().max(10000);
 const graphTags = z.array(z.string().min(1).max(250));
+export const graphTagFilterSchema = z.object({
+              categories: z.array(z.string().min(1).max(100)).max(512).optional(),
+              includeTags: graphTags.max(2048).optional(),
+              excludeTags: graphTags.max(2048).optional(),
+            });
 export const graphRawOutputLimit = 16_384;
 const graphModelFailureSchema = z.object({
   message: z.string().max(1000),
@@ -74,6 +81,7 @@ const graphModelFailureSchema = z.object({
 });
 const graphInference = {
   tokenInfo: z.string().max(250).optional(),
+  warnings: z.array(z.string().max(500)).max(40).optional(),
   text: z.string(),
   model: z.string().max(500).optional(),
   identityTags: graphTags.max(32).optional(),
@@ -81,15 +89,22 @@ const graphInference = {
     .array(
       z.object({
         assetId: id,
+        sourceName: z.string().max(500).optional(),
         tags: graphTags.max(60),
         characters: graphTags.max(32),
         cached: z.boolean(),
+        origin:z.enum(["inference","model-cache","imported","saved"]).optional(),
       }),
     )
     .max(8)
     .optional(),
 };
 const stageOptions = {
+  wdFilter:wdFilterSchema.optional(),
+  ocFusion:z.boolean().optional(), // legacy data only
+  imageTagSource:z.enum(["wd14","imported"]).optional(),
+  // Off retains the saved default/step requirement but does not send or interpret it.
+  instructionEnabled: z.boolean().optional(),
   taskNote: instruction.optional(),
   blankBoardId: id.optional(),
   mutedSlots: z.array(z.enum(graphRoles)).optional(),
@@ -121,7 +136,7 @@ export function definePromptGraph(
           crop: crop.optional(),
         }),
         z.object({ kind: z.literal("text"), text: content }),
-        z.object({ kind: z.literal("character"), character }),
+        z.object({ kind: z.literal("character"), character, usePortraitTags:z.boolean().optional() }),
       ]),
     }),
     z.object({
@@ -165,6 +180,9 @@ export function definePromptGraph(
             slot: z.enum(graphRoles).optional(),
             forPerson: id.optional(),
             autoDress: z.literal(true).optional(),
+            usePortraitTags:z.boolean().optional(),
+            imageTagSource:z.enum(["wd14","imported"]).optional(),
+            tagFilter: graphTagFilterSchema.optional(),
             // Local to this use in a group. Source nodes can be shared by other groups.
             muted: z.literal(true).optional(),
             solo: z.literal(true).optional(),
@@ -205,6 +223,14 @@ export function graphInputs(graph: PromptGraph, id: string): string[] {
 }
 
 export type GraphEdge = PromptGraph["edges"][number];
+/** The visible LLM switch alone selects the execution path. */
+export function mainTagSource(graph:PromptGraph,node:Extract<PromptGraphNode,{kind:"combine"|"transform"}>){
+  return node.imageTagSource??graph.edges.find(e=>e.to===node.id&&!e.slot&&!e.purpose)?.imageTagSource??"wd14";
+}
+export function usesLocalTagOutput(project:Project,node:PromptGraphNode):boolean {
+  return (node.kind==="combine" || node.kind==="transform") &&
+    (node.promptOptions??project.workspace.graphPromptDefaults)?.llm===false;
+}
 export function edgeSlot(graph: PromptGraph, edge: GraphEdge): GraphRole {
   if (edge.slot) return edge.slot;
   if (edge.purpose === "context" && !edge.slot && edge.replaceTarget) return "free";
@@ -468,8 +494,8 @@ export function createGraphNode(
 }
 
 export type GraphEvidence =
-  | { kind: "image"; assetId: string; crop?: Crop; text?: string }
-  | { kind: "character"; character: CharacterReference }
+  | { kind: "image"; assetId: string; crop?: Crop; text?: string;imageTagSource?:"wd14"|"imported" }
+  | { kind: "character"; character: CharacterReference; usePortraitTags?:boolean }
   | { kind: "text"; text: string; role?: GraphRole; identityTags?: string[] };
 export type GraphNodeStatus = "empty" | "ready" | "stale";
 type GraphState = {
@@ -534,7 +560,7 @@ function referenceState(
     evidence: source.kind === "text" ? { ...source, text } : source,
     inputs: [],
     blocked: false,
-    signature: fingerprint([source.kind, text]),
+    signature: fingerprint([source.kind, text,...(source.kind==="character" && source.usePortraitTags?["portrait-wd14",source.character.thumb]:[])]),
   };
 }
 
@@ -553,11 +579,68 @@ export function characterEvidenceText(character: CharacterReference): string {
   ].join(", ");
 }
 
+/** Local mode deliberately resolves raw active sources rather than triggering upstream LLM work.
+ * A source extracted by a transform is still scoped to its receiving slot. Manual text wins.
+ */
+export type LocalGraphSource = {
+  edge: GraphEdge;
+  role: GraphRole;
+  evidence: GraphEvidence[];
+  instructions: string[];
+  presets?: string[];
+  problem?: string;
+};
+export function localGraphPlan(project: Project, id: string, previewFrom?: string) {
+  const graph = project.promptGraph;
+  const target = graph.nodes.find(n=>n.id===id);
+  if(!target || target.disabled || (target.kind!=="combine" && target.kind!=="transform"))
+    return {sources:[] as LocalGraphSource[], problem:"无可用组合卡", instructions:[] as string[],presets:[] as string[]};
+  const assets = new Map(project.assets.map(a=>[a.id,a]));
+  const get = (key:string)=>graph.nodes.find(n=>n.id===key);
+  const activeEdges=(key:string)=>graph.edges.filter(e=>e.to===key && !edgeMuted(graph,e) && get(e.from) && !get(e.from)!.disabled);
+  const read = (key:string, ancestors:Set<string>):{evidence:GraphEvidence[];instructions:string[];presets?:string[]}=>{
+    const n=get(key);
+    if(!n || n.disabled) throw Error("来源卡已移除");
+    if(ancestors.has(key)) throw Error("本地组合的上游存在循环");
+    if(n.kind==="reference"){
+      const item=referenceState(n,assets).evidence;
+      if(!item) throw Error("请为「"+n.label+"」添加有效图片或标签");
+      return {evidence:[item],instructions:[]};
+    }
+    if(n.manual?.trim()) return {evidence:[{kind:"text",text:n.manual.trim(),...(n.kind==="transform"?{role:n.role}:{})}],instructions:[]};
+    // Nested multi-person compositions cannot safely be flattened into a single slot.
+    if(n.kind==="combine") throw Error("组合内的组合卡请先整理为手动英文标签，或开启 LLM");
+    if(n.kind!=="transform") throw Error("请选择可用的引用卡或提取卡");
+    const next=new Set(ancestors).add(key);
+    const children=activeEdges(key).map(e=>read(e.from,next));
+    if(!children.length) throw Error("提取卡「"+n.label+"」还没有来源");
+    return {evidence:children.flatMap(c=>c.evidence),instructions:[...children.flatMap(c=>c.instructions),n.taskNote??""].filter(Boolean),presets:[...children.flatMap(c=>c.presets??[]),...(n.instructionEnabled===false?[]:[n.instruction])].filter(Boolean)};
+  };
+  try{
+    const sources:LocalGraphSource[]=(previewFrom ? graph.edges.filter(e=>e.to===id && e.from===previewFrom) : activeEdges(id)).map(edge=>{
+      const role=target.kind==="transform"&&!edge.slot&&!edge.purpose?(target.role==="replacement"&&target.anchorId===edge.from?"free":target.role):edgeSlot(graph,edge);
+      try{
+        const raw=read(edge.from,new Set([id]));
+        return {edge,role,...raw,evidence:raw.evidence.map(e=>e.kind==="character"&&edge.usePortraitTags!==undefined?{...e,usePortraitTags:edge.usePortraitTags}:e.kind==="image" && (target.imageTagSource??edge.imageTagSource)?{...e,imageTagSource:target.imageTagSource??edge.imageTagSource}:e)};
+      }
+      catch(e){return {edge,role,evidence:[],instructions:[],problem:(e as Error).message};}
+    });
+    // Keep both request fields. In local mode their explicit labels can contribute, while
+    // natural-language expansion instructions stay intact and do not trigger LLM execution.
+    const instructions=[target.taskNote??""].filter(x=>x.trim());
+    const presets=target.instructionEnabled===false?[]:[target.instruction].filter(x=>x.trim());
+    if(target.instructionEnabled===false)for(const source of sources)source.presets=[];
+    if(!sources.length && !instructions.length && !presets.length && !(mainTagSource(graph,target)!=="imported" && target.wdFilter?.append.trim())) throw Error("请先连接或恢复上游卡片");
+    return {sources,instructions,presets,problem:null};
+  }catch(e){return {sources:[] as LocalGraphSource[],instructions:[] as string[],problem:(e as Error).message,ignoredInstructions:false};}
+}
+
 /** Panning changes the project snapshot, while its graph and source catalog stay the same. */
 const derived = new WeakMap<
   PromptGraph,
   {
     assets: Project["assets"];
+    sceneNodes: Project["nodes"];
     defaults: Project["workspace"]["graphPromptDefaults"];
     states: Map<string, GraphState>;
   }
@@ -566,7 +649,7 @@ function graphStates(project: Project): Map<string, GraphState> {
   const graph = project.promptGraph;
   const defaults = project.workspace.graphPromptDefaults;
   const cached = derived.get(graph);
-  if (cached?.assets === project.assets && cached.defaults === defaults)
+  if (cached?.assets === project.assets && cached.sceneNodes===project.nodes && cached.defaults === defaults)
     return cached.states;
   const nodes = new Map(graph.nodes.map((node) => [node.id, node]));
   const assets = new Map(project.assets.map((asset) => [asset.id, asset]));
@@ -587,6 +670,22 @@ function graphStates(project: Project): Map<string, GraphState> {
     if (node.kind === "reference") state = referenceState(node, assets);
     else {
       const manual = node.manual?.trim();
+      const localOnly = usesLocalTagOutput(project,node);
+      if(localOnly && !manual){
+        const plan=localGraphPlan(project,id), evidence=plan.sources.flatMap(s=>s.evidence);
+        const sourceData=evidence.filter((e):e is Extract<GraphEvidence,{kind:"image"}>=>e.kind==="image")
+          .map(e=>[assets.get(e.assetId)?.hash,assets.get(e.assetId)?.metadata, project.nodes.filter(n=>n.sourceAssetId===e.assetId).map(n=>[n.crop,n.analysis?.wd14,n.tags])]);
+        const filter=node.kind!=="output" && node.wdFilter;
+        const signature=fingerprint(["wd14-local-compose-v2",plan,sourceData,...(filter?[filter,TK_TAG_TAXONOMY_VERSION]:[])]);
+        const valid=!plan.problem && node.result?.signature===signature;
+        const text=valid? node.result!.text:"";
+        state={
+          state:text?"ready":node.result?.text?"stale":"empty",text,
+          inputs:evidence,evidence:text?{kind:"text",text,role:node.kind==="transform"?node.role:undefined,identityTags:node.result?.identityTags}:undefined,
+          signature:fingerprint([signature,text]),inputSignature:signature,blocked:!!plan.problem
+        };
+        states.set(id,state);return state;
+      }
       const upstream = manual ? [] : (inputs.get(id) ?? []).map(visit);
       const role = node.kind === "transform" ? node.role : undefined;
       const replacement = graphReplacementInputs(graph, node);
@@ -600,16 +699,19 @@ function graphStates(project: Project): Map<string, GraphState> {
         (!!replacement?.problem ||
           !upstream.length ||
           upstream.some((item) => item.state !== "ready"));
-      const evidence = upstream.flatMap((item) =>
-        item.evidence ? [item.evidence] : [],
-      );
+      const evidence = upstream.flatMap((item,i) => {
+        const e=item.evidence,edge=graph.edges.find(edge=>edge.from===inputs.get(id)?.[i]&&edge.to===id);
+        const imageTagSource=(node.kind!=="output"?node.imageTagSource:undefined)??edge?.imageTagSource;
+        return e?[e.kind==="character"&&edge?.usePortraitTags!==undefined?{...e,usePortraitTags:edge.usePortraitTags}:e.kind==="image"&&imageTagSource?{...e,imageTagSource}:e]:[];
+      });
       const options =
         node.kind === "output" ? undefined : (node.promptOptions ?? defaults);
       const signature = fingerprint([
         node.kind,
         role,
-        node.kind === "output" ? null : node.instruction,
+        node.kind === "output" ? null : node.instructionEnabled===false?"":node.instruction,
         upstream.map((item) => item.signature),
+        ...((inputs.get(id)??[]).some(from=>graph.edges.some(e=>e.from===from&&e.to===id&&e.usePortraitTags!==undefined))?[evidence.map(e=>e.kind==="character"?e.usePortraitTags:null)]:[]),
         ...(node.kind !== "output" &&
         evidence.some((item) => item.kind === "image")
           ? ["visual-wd14-v1"]
@@ -624,6 +726,7 @@ function graphStates(project: Project): Map<string, GraphState> {
           : node.kind === "transform" && node.anchorId
             ? [node.anchorId, node.identityId ?? ""]
             : []),
+        ...(evidence.some(e=>e.kind==="image"&&e.imageTagSource)?[evidence.map(e=>e.kind==="image"?e.imageTagSource:null)]:[]),
         ...(targets?.some(Boolean) ? ["bound-targets-v2",targets] : []),
         ...(node.kind!=="output" && node.taskNote?.trim() ? [node.taskNote.trim()] : []),
         ...graph.edges.filter(e=>e.to===id && !edgeMuted(graph,e) && (e.slot || e.forPerson || e.point || (e.purpose && !replacement?.anchor))).map(e=>[e.from,e.slot,e.purpose,e.forPerson,e.point]),
@@ -655,7 +758,7 @@ function graphStates(project: Project): Map<string, GraphState> {
     return state;
   };
   for (const node of graph.nodes) visit(node.id);
-  derived.set(graph, { assets: project.assets, defaults, states });
+  derived.set(graph, { assets: project.assets, sceneNodes: project.nodes, defaults, states });
   return states;
 }
 
@@ -714,7 +817,7 @@ export function graphOutputSize(
   const options = node.promptOptions ?? project.workspace.graphPromptDefaults;
   if (
     useLayoutOverride &&
-    graphSkillFormatOf(options?.skill) === "layout" &&
+    !usesLocalTagOutput(project,node) && graphSkillFormatOf(options?.skill) === "layout" &&
     options?.layoutSize
   )
     return options.layoutSize;
